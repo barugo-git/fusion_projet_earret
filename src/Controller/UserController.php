@@ -2,39 +2,40 @@
 
 namespace App\Controller;
 
-use App\Entity\PasswordUpdate;
-use App\Entity\PasswordUpdateProfile;
 use App\Entity\User;
 use App\Form\AccountType;
-use App\Form\PasswordUpdateType;
-use App\Form\PasswordUpdateUserType;
-use App\Form\RegistrationFormType;
-use App\Form\UpdateUserFormType;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Infobip\Api\SendSmsApi;
 use Infobip\Configuration;
-use Infobip\Model\SmsAdvancedTextualRequest;
-use Infobip\Model\SmsDestination;
-use Infobip\Model\SmsTextualMessage;
+use Infobip\Api\SendSmsApi;
+use App\Entity\PasswordUpdate;
+use App\Form\PasswordUpdateType;
+use App\Form\UpdateUserFormType;
 use App\Model\ProfilePhotoUpdate;
+use Infobip\Model\SmsDestination;
+use Symfony\Component\Mime\Email;
+use App\Form\RegistrationFormType;
+use App\Repository\UserRepository;
+use Symfony\Component\Mime\Address;
+use App\Form\PasswordUpdateUserType;
 use App\Form\ProfilePhotoUpdateType;
+use Infobip\Model\SmsTextualMessage;
+use App\Entity\PasswordUpdateProfile;
+use Symfony\Component\Form\FormError;
+use Doctrine\ORM\EntityManagerInterface;
+use Infobip\Model\SmsAdvancedTextualRequest;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
-use Symfony\Component\Form\FormError;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Core\Encoder\UserPasswordEncoderInterface;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 
 #[Route(path: '/users')]
@@ -83,7 +84,9 @@ class UserController extends AbstractController
                 ->htmlTemplate('mailer/index.html.twig')
                 ->context([
                     'user' => $user,
-                    'password' => $form->get('password')->getData()
+                    'password' => $form->get('password')->getData(),
+                    'lien_login' => $this->generateUrl('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL)
+
                 ]);
 
             $mailer->send($email);
@@ -114,21 +117,21 @@ class UserController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
         $photoUpdate = new ProfilePhotoUpdate();
-        
+
         $form = $this->createForm(ProfilePhotoUpdateType::class, $photoUpdate);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $photoFile = $photoUpdate->getNewPhoto();
-            
+
             if ($photoFile) {
                 $originalFilename = pathinfo($photoFile->getClientOriginalName(), PATHINFO_FILENAME);
                 $safeFilename = $slugger->slug($originalFilename);
-                $newFilename = $safeFilename.'-'.uniqid().'.'.$photoFile->guessExtension();
+                $newFilename = $safeFilename . '-' . uniqid() . '.' . $photoFile->guessExtension();
 
                 try {
                     if ($user->getPhoto()) {
-                        $oldPhotoPath = $params->get('profile_photos_directory').'/'.$user->getPhoto();
+                        $oldPhotoPath = $params->get('profile_photos_directory') . '/' . $user->getPhoto();
                         if (file_exists($oldPhotoPath)) {
                             unlink($oldPhotoPath);
                         }
@@ -145,7 +148,7 @@ class UserController extends AbstractController
                     $this->addFlash('success', 'Photo de profil mise à jour avec succès !');
                     return $this->redirectToRoute('app_index');
                 } catch (FileException $e) {
-                    $this->addFlash('error', "Erreur lors de l'upload : ".$e->getMessage());
+                    $this->addFlash('error', "Erreur lors de l'upload : " . $e->getMessage());
                 }
             }
         }

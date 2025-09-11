@@ -2,22 +2,23 @@
 
 namespace App\Command;
 
-use Symfony\Component\Console\Attribute\AsCommand;
+use DateTimeImmutable;
+use App\Service\MailService;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mime\Email;
+use App\Repository\DossierRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputOption;
+use App\Repository\MesuresInstructionsRepository;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\Mailer\MailerInterface;
-use App\Service\MailService;
-use Symfony\Component\Mime\Email;
-use Psr\Log\LoggerInterface;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Repository\ReponseMesuresInstructionsRepository;
-use App\Repository\DossierRepository;
-use App\Repository\MesuresInstructionsRepository;
-use DateTimeImmutable;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 #[AsCommand(
@@ -33,6 +34,7 @@ class AlerteMesureInstructionCommand extends Command
     private $dossierRepository;
     private $mesuresInstructionsRepository;
     private $logger;
+    private UrlGeneratorInterface $urlGenerator;
 
     private const SEUILS_ALERTE = [
         'critique' => 0,    // Jour de l'expiration
@@ -48,7 +50,8 @@ class AlerteMesureInstructionCommand extends Command
         ReponseMesuresInstructionsRepository $reponseRepository,
         DossierRepository $dossierRepository,
         LoggerInterface $logger,
-        MesuresInstructionsRepository $mesuresInstructionsRepository
+        MesuresInstructionsRepository $mesuresInstructionsRepository,
+        UrlGeneratorInterface $urlGenerator
     ) {
         parent::__construct();
 
@@ -58,6 +61,7 @@ class AlerteMesureInstructionCommand extends Command
         $this->reponseRepository = $reponseRepository;
         $this->dossierRepository = $dossierRepository;
         $this->mesuresInstructionsRepository = $mesuresInstructionsRepository;
+        $this->urlGenerator = $urlGenerator;
     }
 
     protected function configure(): void
@@ -129,9 +133,42 @@ class AlerteMesureInstructionCommand extends Command
                     $output->writeln($alerteMsg);
                     $this->logger->info($alerteMsg);
 
-                    // Envoi des mails
+                    // Envoi des mails  
                     foreach ($dossier->getUserDossiers() as $userDossier) {
                         $this->sendMailToRapporteur($userDossier, $mesure, $dossier, $niveau);
+                    }
+
+                    if ($mesure->getPartiesConcernes() == 'Requérant') {
+                        // --- 2. Envoi au requérant ---
+                        $this->sendMailToR_D($dossier, $mesure, 'Requérant', $niveau);
+
+                        // --- 3. Envoi aux conseillers du requérant ---
+                        foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
+                            $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                        }
+                    } elseif ($mesure->getPartiesConcernes() == 'Défendeur') {
+                        // --- 2. Envoi au défendeur ---
+                        $this->sendMailToR_D($dossier, $mesure, 'Défendeur', $niveau);
+
+                        // --- 3. Envoi aux conseillers du défendeur ---
+                        foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
+                            $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                        }
+                    } else {
+                        // --- 2. Envoi au requérant ---
+                        $this->sendMailToR_D($dossier, $mesure, 'Requérant', $niveau);
+
+                        // --- 3. Envoi aux conseillers du requérant ---
+                        foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
+                            $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                        }
+                        // --- 2. Envoi au défendeur ---
+                        $this->sendMailToR_D($dossier, $mesure, 'Défendeur', $niveau);
+
+                        // --- 3. Envoi aux conseillers du défendeur ---
+                        foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
+                            $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                        }
                     }
 
                     continue; // Passer à la prochaine mesure
@@ -151,6 +188,39 @@ class AlerteMesureInstructionCommand extends Command
                             // Envoi des mails
                             foreach ($dossier->getUserDossiers() as $userDossier) {
                                 $this->sendMailToRapporteur($userDossier, $mesure, $dossier, $niveau);
+                            }
+
+                            if ($mesure->getPartiesConcernes() == 'Requérant') {
+                                // --- 2. Envoi au requérant ---
+                                $this->sendMailToR_D($dossier, $mesure, 'Requérant', $niveau);
+
+                                // --- 3. Envoi aux conseillers du requérant ---
+                                foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
+                                    $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                                }
+                            } elseif ($mesure->getPartiesConcernes() == 'Défendeur') {
+                                // --- 2. Envoi au défendeur ---
+                                $this->sendMailToR_D($dossier, $mesure, 'Défendeur', $niveau);
+
+                                // --- 3. Envoi aux conseillers du défendeur ---
+                                foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
+                                    $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                                }
+                            } else {
+                                // --- 2. Envoi au requérant ---
+                                $this->sendMailToR_D($dossier, $mesure, 'Requérant', $niveau);
+
+                                // --- 3. Envoi aux conseillers du requérant ---
+                                foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
+                                    $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                                }
+                                // --- 2. Envoi au défendeur ---  
+                                $this->sendMailToR_D($dossier, $mesure, 'Défendeur', $niveau);
+
+                                // --- 3. Envoi aux conseillers du défendeur ---
+                                foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
+                                    $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $niveau);
+                                }
                             }
 
                             break; // On sort de la boucle des seuils
@@ -212,10 +282,68 @@ class AlerteMesureInstructionCommand extends Command
                 new DateTimeImmutable(),
                 $mesuresInstructions->getTermineAt()
             )->days,
-            // 'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
+            'lien' => $this->urlGenerator->generate('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL),
+
         ];
 
         $this->mailer->sendEmail($mail, $sujet, 'alerte_notification_mesure/rapporteurs/alerte-mail-user-instruction.html.twig', $context);
+        $this->logger->info("La commande app:send-mail-and-log a été exécutée. Mail envoyer à :{$mail} pour le dossier {$dossier->getReferenceDossier()}");
+    }
+
+    private function sendMailToR_D($dossier, $mesuresInstructions, $type, $niveau)
+    {
+        if ($type == 'Requérant') {
+            $mail = $dossier->getRequerant()->getEmail();
+            $destinataire = $dossier->getRequerant()->getNomComplet();
+        } elseif ($type == 'Défendeur') {
+            $mail = $dossier->getDefendeur()->getEmail();
+            $destinataire = $dossier->getDefendeur()->getNomComplet();
+        }
+
+        $sujet = "Information mesure d'instruction du dossier";
+
+        $context = [
+            'destinataire' => $destinataire,
+            'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
+            'mesureInstruction' => $mesuresInstructions->getInstruction()->getLibelle(),
+            'delais' => $mesuresInstructions->getInstruction()->getDelais(),
+            'date_debut_mesure' => $mesuresInstructions->getCreatedAt(),
+            'date_fin_mesure' => $mesuresInstructions->getTermineAt(),
+            'niveau_alert' => $niveau,
+
+            'nombre_jour_restant' => date_diff(
+                new DateTimeImmutable(),
+                $mesuresInstructions->getTermineAt()
+            )->days,
+            'lien' => $this->urlGenerator->generate('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
+        ];
+        $this->mailer->sendEmail($mail, $sujet, 'alerte_notification_mesure/requerants_defendeurs/alerte-mail-user-instruction.html.twig', $context);
+        $this->logger->info("La commande app:send-mail-and-log a été exécutée. Mail du {$type} envoyer à :{$mail} pour le dossier {$dossier->getReferenceDossier()}");
+    }
+
+    private function sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $niveau)
+    {
+        $mail = $conseiller->getEmail();
+        $sujet = "Information mesure d'instruction du dossier";
+
+        $context = [
+            'destinataire' => $conseiller->fullName(),
+            'cabinet' => $conseiller->getNomCabinet(),
+            'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
+            'mesureInstruction' => $mesuresInstructions->getInstruction()->getLibelle(),
+            'delais' => $mesuresInstructions->getInstruction()->getDelais(),
+            'date_debut_mesure' => $mesuresInstructions->getCreatedAt(),
+            'date_fin_mesure' => $mesuresInstructions->getTermineAt(),
+            'nombre_jour_restant' => date_diff(
+                new DateTimeImmutable(),
+                $mesuresInstructions->getTermineAt()
+            )->days,
+            'niveau_alert' => $niveau,
+
+            'lien' => $this->urlGenerator->generate('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
+        ];
+
+        $this->mailer->sendEmail($mail, $sujet, 'alerte_notification_mesure/conseille_requerants_defendeurs/alerte-mail-user-instruction.html.twig', $context);
         $this->logger->info("La commande app:send-mail-and-log a été exécutée. Mail envoyer à :{$mail} pour le dossier {$dossier->getReferenceDossier()}");
     }
 }

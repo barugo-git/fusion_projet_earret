@@ -7,8 +7,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1"/>
 		<meta name="format-detection" content="telephone=no, date=no, address=no, email=no"/>
 		<style>
-			type="text/css"
-			body,
+			type="text/css" body,
 			table,
 			td {
 				font-family: Helvetica, Arial, sans-serif !important;
@@ -264,7 +263,7 @@
 										Aujourd'hui est le dernier jour d'exécution de la mesure d'instruction
 										<strong>{{ mesureInstructionLibelle }}</strong>, L'instruction avait été initiée le
 										<strong>{{ mesureInstruction.createdAt|date('d/m/Y') }}</strong>.
-											                                  Le requérant
+																						                                  Le requérant
 										{{ nomRequerant }}
 										avait été notifié le
 										<strong>{{ ResponsemesureInstruction|date('d/m/Y') }}</strong>.  mais n'a pas donné suite dans les délais requis.
@@ -321,13 +320,12 @@
 								<!-- Bouton d'action -->
 								<table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; margin: 25px 0;">
 									<tr>
-								{# 		<td align="center">
+										<td align="center">
 											<a href="{{ lien }}" style="display: inline-block; background-color: #1a3a6e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif;">Consulter la mesure</a>
-										</td> #}
+										</td>
 									</tr>
 								</table>
 
-								<p style="text-align: center; margin: 0; font-family: 'Segoe UI', Arial, sans-serif; color: #64748b; font-size: 14px;">Ce lien est valable pour une durée limitée.</p>
 							</td>
 						</tr>
 					</table>
@@ -369,4 +367,3 @@
 		</table>
 	</body>
 </html>
-

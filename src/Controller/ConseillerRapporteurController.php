@@ -140,7 +140,7 @@ class ConseillerRapporteurController extends AbstractController
                 'greffier' => $nomGreffier,
                 'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
                 'mesureInstruction' => $mesureInstruction->getInstruction()->getLibelle(),
-                'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
+                'lien' => $this->generateUrl('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL)
 
             ];
 

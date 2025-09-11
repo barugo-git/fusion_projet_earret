@@ -230,9 +230,9 @@ class FrontController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $identifiant = $form->get('identifiant')->getData();
-            
+
             $dossier = $dossierRepository->createQueryBuilder('d')
-                ->where('d.externe = true AND (d.codeSuivi = :identifiant OR d.referenceDossier = :identifiant)')
+                ->where('(d.externe = true OR d.externe = false) AND (d.codeSuivi = :identifiant OR d.referenceDossier = :identifiant)')
                 ->setParameter('identifiant', $identifiant)
                 ->getQuery()
                 ->getOneOrNullResult();
