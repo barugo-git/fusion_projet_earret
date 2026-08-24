@@ -35,7 +35,8 @@ class ConseillerRapporteurController extends AbstractController
 {
     #[Route(path: '/', name: 'app_conseiller_rapporteur')]
     public function index(DossierRepository $dossierRepository): Response
-    {
+    {        //dd( $dossierRepository,$this->getUser()->getId()->toBinary());
+
         return $this->render('conseiller_rapporteur/cr_index_ouverture.html.twig', [
             'dossiers' => $dossierRepository->listeDossierOuvertParConseillerRapporteur($this->getUser()),
         ]);

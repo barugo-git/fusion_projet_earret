@@ -38,13 +38,16 @@ class RegistrationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             // Récupération du mot de passe depuis RepeatedType
             $plainPassword = $form->get('password')->getData();
+
             $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
 
             $entityManager->persist($user);
             $entityManager->flush();
 
             // Envoi du mail de confirmation
-            $this->emailVerifier->sendEmailConfirmation('app_verify_email', $user,
+            $this->emailVerifier->sendEmailConfirmation(
+                'app_verify_email',
+                $user,
                 (new TemplatedEmail())
                     ->from(new Address('infis@infos.com', 'CS'))
                     ->to($user->getEmail())

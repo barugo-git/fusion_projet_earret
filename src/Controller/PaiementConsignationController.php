@@ -176,7 +176,6 @@ class PaiementConsignationController extends AbstractController
         }
 
         $mesure = $mesuresRepo->findOneBy(['dossier' => $dossier]);
-
         if (!$mesure) {
             return $this->render('paiement_consignation/erreur.html.twig', [
                 'message' => 'Aucune mesure d\'instruction trouvée pour ce dossier.',
@@ -184,7 +183,6 @@ class PaiementConsignationController extends AbstractController
         }
 
         $reponse = $reponseRepo->findOneBy(['mesure' => $mesure]);
-
         if (!$reponse || !($dateNotification = $reponse->getDateNotification()) instanceof \DateTimeImmutable) {
             return $this->render('paiement_consignation/erreur.html.twig', [
                 'message' => 'La date de notification est invalide.',
@@ -208,15 +206,16 @@ class PaiementConsignationController extends AbstractController
     public function payer(string $dossierId, DossierConverter $dossierConverter): Response
     {
         $dossier = $dossierConverter->convert($dossierId);
-
         FedaPay::setApiKey($_ENV['FEDAPAY_API_KEY']);
         FedaPay::setEnvironment($_ENV['FEDAPAY_ENV']);
+
 
         $callbackUrl = $this->generateUrl(
             'paiement_consignation_callback',
             ['dossierId' => $dossier->getId()],
             UrlGeneratorInterface::ABSOLUTE_URL
         );
+
 
         try {
             $transaction = Transaction::create([

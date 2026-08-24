@@ -214,7 +214,7 @@ class DossierController extends AbstractController
         DossierRepository $dossierRepository,
         ArrondissementRepository $arrondissementRepository,
         RepresentantRepository $representantRepository,
-        PartieRepository                          $requerantRepository
+        PartieRepository       $requerantRepository
     ) {
         $dossier_id = $session->get('_dossier');
         if ($dossier_id) {

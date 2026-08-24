@@ -33,7 +33,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
 
     #[ORM\Column(type: 'string')]
-    #[Assert\NotBlank(message: 'Veuillez renseigner un mot de passe.')]
     private $password;
 
 

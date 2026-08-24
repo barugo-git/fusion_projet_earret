@@ -212,6 +212,7 @@ class DossierRepository extends ServiceEntityRepository
 
     public function listeDossierOuvertParConseillerRapporteur($conseilRapporteur)
     {
+        //dd($conseilRapporteur->getId()->toBinary());
         return $this->createQueryBuilder('d')
             ->innerJoin('d.affecterSection', 'u')
             ->andWhere('d.autorisation = true')

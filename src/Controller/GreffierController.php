@@ -230,7 +230,7 @@ class GreffierController extends AbstractController
             $reponsePartieValue = $form->get('reponsePartie')->getData();
             if ($reponsePartieValue) {
                 $mesuresInstructions->setEtat('CONTACTE');
-
+                /* 
                 // --- 1. Envoi aux rapporteurs (UserDossiers) ---
                 foreach ($dossier->getUserDossiers() as $userDossier) {
                     $this->sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService);
@@ -267,11 +267,13 @@ class GreffierController extends AbstractController
                     foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
                         $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
                     }
-                }
+                } */
             } else {
                 $mesuresInstructions->setEtat('NON CONTACTE');
             }
+            $entityManager->persist($reponse);
             $entityManager->persist($mesuresInstructions);
+
             $entityManager->flush();
             return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $mesuresInstructions->getDossier()->getId()]);
         }
@@ -305,7 +307,7 @@ class GreffierController extends AbstractController
             $reponsePartieValue = $form->get('reponsePartie')->getData();
             if ($reponsePartieValue) {
                 $mesuresInstructions->setEtat('CONTACTE');
-
+                /* 
                 // --- 1. Envoi aux rapporteurs (UserDossiers) ---
                 foreach ($dossier->getUserDossiers() as $userDossier) {
                     $this->sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService);
@@ -342,7 +344,7 @@ class GreffierController extends AbstractController
                     foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
                         $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
                     }
-                }
+                } */
             } else {
                 $mesuresInstructions->setEtat('NON CONTACTE');
             }
