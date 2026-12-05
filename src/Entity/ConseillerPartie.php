@@ -76,6 +76,37 @@ class ConseillerPartie
     #[ORM\ManyToOne(inversedBy: 'conseiller')]
     private ?Partie $partie = null;
 
+    /** Avocat choisi dans l'annuaire du barreau ; null pour un avocat saisi librement (non listé). */
+    #[ORM\ManyToOne(targetEntity: AvocatBarreau::class)]
+    #[ORM\JoinColumn(name: 'avocat_barreau_id', nullable: true, onDelete: 'SET NULL')]
+    private ?AvocatBarreau $avocatBarreau = null;
+
+    public function getAvocatBarreau(): ?AvocatBarreau
+    {
+        return $this->avocatBarreau;
+    }
+
+    public function setAvocatBarreau(?AvocatBarreau $avocatBarreau): static
+    {
+        $this->avocatBarreau = $avocatBarreau;
+
+        return $this;
+    }
+
+    /** Recopie les coordonnées de l'annuaire, qui priment sur une saisie libre. */
+    public function appliquerAnnuaire(): void
+    {
+        if (!$this->avocatBarreau) {
+            return;
+        }
+        $this->nomAvocat = $this->avocatBarreau->getNom();
+        $this->prenomAvocat = $this->avocatBarreau->getPrenoms();
+        $this->nomCabinet = $this->avocatBarreau->getCabinet();
+        $this->email = $this->avocatBarreau->getEmail();
+        $this->telephone = $this->avocatBarreau->getTelephone();
+        $this->adresseAvocat = $this->avocatBarreau->getAdresse();
+    }
+
     public function getNomCabinet(): ?string
     {
         return $this->nomCabinet;

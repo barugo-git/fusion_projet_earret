@@ -8,6 +8,8 @@
     <div type="button" id="add-conseil-requerent" class="btn btn-outline-primary"><i
                 class="ri-add-line align-bottom me-1"></i>Ajouter un conseil au requérant</div>
 
+{% include 'form_theme/_conseil_annuaire_script.html.twig' %}
+
 {% endblock %}
 
 {% block _dossier_requerant_requerant_conseiller_entry_row %}
@@ -21,30 +23,7 @@
         <div class="row">
             <div class="col-12">
                 <div class="row">
-                    <div class="col-md-12">
-                        {{ form_row(form.nomCabinet) }}
-                        {{ form_errors(form.nomCabinet) }}
-                    </div>
-                    <div class="col-md-6">
-                        {{ form_row(form.nomAvocat) }}
-                        {{ form_errors(form.nomAvocat) }}
-                    </div>
-                    <div class="col-md-6">
-                        {{ form_row(form.prenomAvocat) }}
-                        {{ form_errors(form.prenomAvocat) }}
-                    </div>
-                    <div class="col-md-6">
-                        {{ form_row(form.telephone) }}
-                        {{ form_errors(form.telephone) }}
-                    </div>
-                    <div class="col-md-6">
-                        {{ form_row(form.email) }}
-                        {{ form_errors(form.email) }}
-                    </div>
-                    <div class="col-md-12">
-                        {{ form_row(form.adresseAvocat) }}
-                        {{ form_errors(form.adresseAvocat) }}
-                    </div>
+                    {% include 'form_theme/_conseil_annuaire_champs.html.twig' %}
                     <div class="col-md-12 text-end mt-2">
                         <button type="button" data-action="delete" data-target="#block_{{id}}" class="btn btn-danger">Retirer</button>
                     </div>

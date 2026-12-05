@@ -1,0 +1,26 @@
+{# Filtre de la liste des avocats et masquage de la saisie libre. Délégation d'événements :
+   fonctionne aussi pour les blocs ajoutés par le prototype. Chargé une seule fois par page. #}
+<script>
+(function () {
+    if (window.annuaireAvocatsPret) { return; }
+    window.annuaireAvocatsPret = true;
+    var sansAccent = function (texte) {
+        return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    };
+    document.addEventListener('input', function (e) {
+        if (!e.target.classList || !e.target.classList.contains('avocat-filtre')) { return; }
+        var select = e.target.parentNode.querySelector('select.avocat-annuaire');
+        if (!select) { return; }
+        var terme = sansAccent(e.target.value.trim());
+        Array.prototype.forEach.call(select.options, function (option) {
+            option.hidden = option.value !== '' && terme !== '' && sansAccent(option.text).indexOf(terme) === -1;
+        });
+    });
+    document.addEventListener('change', function (e) {
+        if (!e.target.classList || !e.target.classList.contains('avocat-annuaire')) { return; }
+        var bloc = e.target.closest('.form-group');
+        var libre = bloc ? bloc.querySelector('.avocat-saisie-libre') : null;
+        if (libre) { libre.classList.toggle('d-none', e.target.value !== ''); }
+    });
+})();
+</script>

@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+            <h4 class="card-title mb-0 flex-grow-1">Annuaire des avocats du barreau <span class="text-muted fs-6">({{ total }})</span></h4>
+            <a href="{{ path('app_avocat_barreau_import') }}" class="btn btn-outline-primary"><i class="ri-file-excel-2-line"></i> Importer le tableau de l'Ordre</a>
+            <a href="{{ path('app_avocat_barreau_new') }}" class="btn btn-success"><i class="ri-add-line"></i> Ajouter un avocat</a>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                Les avocats inscrits sont proposés au requérant lors du dépôt d'un recours, pour lui-même et pour le défendeur.
+                Leurs coordonnées servent à l'envoi du code de suivi : tenez l'email à jour.
+            </p>
+            <form method="get" class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <input type="search" name="q" value="{{ terme }}" class="form-control" placeholder="Nom, prénoms, cabinet, email ou n° d'inscription" aria-label="Rechercher un avocat">
+                </div>
+                <div class="col-auto"><button class="btn btn-primary" type="submit">Rechercher</button></div>
+                {% if terme %}<div class="col-auto"><a class="btn btn-light" href="{{ path('app_avocat_barreau_index') }}">Tout afficher</a></div>{% endif %}
+            </form>
+
+            {% if avocats is empty %}
+                <p class="text-muted mb-0">{{ terme ? 'Aucun avocat ne correspond à la recherche.' : 'L\'annuaire est vide : importez le tableau de l\'Ordre ou ajoutez un avocat.' }}</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle table-nowrap mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>N°</th>
+                            <th>Avocat</th>
+                            <th>Cabinet</th>
+                            <th>Email</th>
+                            <th>Téléphone</th>
+                            <th>Statut</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for avocat in avocats %}
+                            <tr class="{{ avocat.actif ? '' : 'text-muted' }}">
+                                <td>{{ avocat.numeroInscription ?? '—' }}</td>
+                                <td>Me {{ avocat.nom|upper }} {{ avocat.prenoms }}</td>
+                                <td>{{ avocat.cabinet ?? '—' }}</td>
+                                <td>
+                                    {% if avocat.email %}{{ avocat.email }}{% else %}<span class="badge bg-warning-subtle text-warning">sans email</span>{% endif %}
+                                </td>
+                                <td>{{ avocat.telephone ?? '—' }}</td>
+                                <td>
+                                    {% if avocat.actif %}
+                                        <span class="badge bg-success-subtle text-success">Inscrit</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary">Retiré</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ path('app_avocat_barreau_edit', {id: avocat.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('app_avocat_barreau_statut', {id: avocat.id}) }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('statut' ~ avocat.id) }}">
+                                        <input type="hidden" name="q" value="{{ terme }}">
+                                        <button class="btn btn-sm {{ avocat.actif ? 'btn-outline-danger' : 'btn-outline-success' }}" type="submit">
+                                            {{ avocat.actif ? 'Retirer' : 'Réinscrire' }}
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if pages > 1 %}
+                    <nav class="mt-3" aria-label="Pages de l'annuaire">
+                        <ul class="pagination mb-0">
+                            {% for p in 1..pages %}
+                                <li class="page-item {{ p == page ? 'active' }}">
+                                    <a class="page-link" href="{{ path('app_avocat_barreau_index', {q: terme, page: p}) }}">{{ p }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

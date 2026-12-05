@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Importer le tableau de l'Ordre des avocats</h4>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">
+                        Le fichier Excel (.xlsx) ou CSV doit avoir une ligne d'en-tête avec au moins une colonne
+                        « Nom » ou « Nom et prénoms ». Colonnes reconnues : N° d'inscription, Nom, Prénoms, Cabinet,
+                        Email, Téléphone, Adresse. Seule la première feuille est lue.
+                    </p>
+                    <p class="text-muted">
+                        Un avocat déjà présent est reconnu par son n° d'inscription, sinon par son email, sinon par
+                        ses nom et prénoms : sa fiche est mise à jour, pas dupliquée. Une cellule vide n'efface pas
+                        une information déjà connue.
+                    </p>
+                    <p><a href="{{ path('app_avocat_barreau_modele') }}"><i class="ri-download-2-line"></i> Télécharger le modèle de tableau</a></p>
+
+                    {{ form_start(form) }}
+                    {{ form_row(form.fichier) }}
+                    {{ form_row(form.simulation) }}
+                    {{ form_row(form.desactiverAbsents) }}
+                    <div class="hstack gap-2 justify-content-end mt-3">
+                        <a href="{{ path('app_avocat_barreau_index') }}" class="btn btn-light">Retour à l'annuaire</a>
+                        <button type="submit" class="btn btn-primary">Lancer l'import</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        {% if rapport %}
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">
+                            {{ rapport.simulation ? 'Résultat de la simulation (rien n\'a été enregistré)' : 'Import terminé' }}
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            {{ rapport.lignes }} ligne(s) lue(s). Colonnes reconnues :
+                            {% for champ, intitule in colonnes %}« {{ intitule }} »{{ not loop.last ? ', ' }}{% endfor %}.
+                        </p>
+                        <ul class="list-unstyled mb-3">
+                            <li><strong>{{ rapport.crees }}</strong> avocat(s) {{ rapport.simulation ? 'à ajouter' : 'ajouté(s)' }}</li>
+                            <li><strong>{{ rapport.modifies }}</strong> fiche(s) {{ rapport.simulation ? 'à mettre à jour' : 'mise(s) à jour' }}</li>
+                            <li><strong>{{ rapport.inchanges }}</strong> fiche(s) inchangée(s)</li>
+                            <li><strong>{{ rapport.desactives }}</strong> avocat(s) {{ rapport.simulation ? 'à retirer' : 'retiré(s)' }} de la liste</li>
+                        </ul>
+                        {% if rapport.simulation %}
+                            <div class="alert alert-info mb-3">Si le résultat convient, décochez « Simulation », choisissez à nouveau le fichier et relancez l'import.</div>
+                        {% endif %}
+                        {% for titre, messages in {'Lignes ignorées': rapport.erreurs, 'À vérifier': rapport.avertissements} %}
+                            {% if messages is not empty %}
+                                <h6 class="mt-3">{{ titre }} ({{ messages|length }})</h6>
+                                <ul class="small mb-0">
+                                    {% for message in messages|slice(0, 100) %}<li>{{ message }}</li>{% endfor %}
+                                    {% if messages|length > 100 %}<li>… et {{ messages|length - 100 }} autre(s).</li>{% endif %}
+                                </ul>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

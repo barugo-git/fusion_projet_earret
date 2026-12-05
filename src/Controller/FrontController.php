@@ -16,6 +16,7 @@ use App\Repository\PartieRepository;
 use App\Security\AccesPartie;
 use App\Repository\RepresentantRepository;
 use App\Service\CodeGenerator;
+use App\Service\EnvoiCodeSuivi;
 use App\Service\FileUploader;
 use App\Service\MailService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -134,7 +135,8 @@ class FrontController extends AbstractController
         DossierRepository $dossierRepository,
         FileUploader $fileUploader,
         CodeGenerator $codeGenerator,
-        MailService $mailService
+        MailService $mailService,
+        EnvoiCodeSuivi $envoiCodeSuivi
     ): Response {
         $dossier_id = $session->get('_dossier');
 
@@ -171,16 +173,8 @@ class FrontController extends AbstractController
             $dossier->setDateEnregistrement(new \DateTime());
             $dossierRepository->add($dossier, true);
 
-            if ($dossier->getRequerant()->getEmail()) {
-                $mail = $dossier->getRequerant()->getEmail();
-                $sujet = 'Votre recours a été bien enregistré';
-                $context = [
-                    'requerent' => $dossier->getRequerant()->getPrenoms() . ' ' . $dossier->getRequerant()->getNom(),
-                    'codeSuivi' => $codeSuivi,
-                    'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL),
-                ];
-                $mailService->sendEmail($mail, $sujet, 'resume.html.twig', $context);
-            }
+            // Code de suivi : au requérant et à ses avocats choisis dans l'annuaire du barreau.
+            $envoiCodeSuivi->envoyerAuRequerant($dossier);
 
             $sujet = 'Recours déposé sur la plateforme';
             $mail = 'juridiction@coursupreme.bj';

@@ -1,0 +1,21 @@
+{# Choix de l'avocat dans l'annuaire du barreau, puis saisie libre si l'avocat n'est pas listé.
+   Inclus dans les thèmes des collections de conseils (requérant et défendeur). #}
+{% set choisi = form.avocatBarreau.vars.value is not empty %}
+<div class="col-md-12">
+    <label class="form-label" for="{{ form.avocatBarreau.vars.id }}">{{ form.avocatBarreau.vars.label }}</label>
+    <input type="search" class="form-control mb-1 avocat-filtre" placeholder="Rechercher par nom ou cabinet…"
+           aria-label="Filtrer la liste des avocats" autocomplete="off">
+    {{ form_widget(form.avocatBarreau) }}
+    {{ form_errors(form.avocatBarreau) }}
+    <small class="text-muted">Les coordonnées d'un avocat de l'annuaire sont reprises automatiquement.</small>
+</div>
+<div class="col-md-12 avocat-saisie-libre{{ choisi ? ' d-none' }}">
+    <div class="row">
+        <div class="col-md-12">{{ form_row(form.nomCabinet) }}</div>
+        <div class="col-md-6">{{ form_row(form.nomAvocat) }}</div>
+        <div class="col-md-6">{{ form_row(form.prenomAvocat) }}</div>
+        <div class="col-md-6">{{ form_row(form.telephone) }}</div>
+        <div class="col-md-6">{{ form_row(form.email) }}</div>
+        <div class="col-md-12">{{ form_row(form.adresseAvocat) }}</div>
+    </div>
+</div>

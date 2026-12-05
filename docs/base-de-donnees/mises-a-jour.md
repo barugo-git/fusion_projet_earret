@@ -28,3 +28,51 @@ Retour arrière (perd les codes déjà remis aux défendeurs) :
 ```sql
 ALTER TABLE dossier DROP INDEX UNIQ_DOSSIER_CODE_SUIVI_DEFENDEUR, DROP code_suivi_defendeur;
 ```
+
+## 2026-12-05 — Annuaire des avocats du barreau (lot 1)
+
+L'administrateur tient l'annuaire (saisie ou import du tableau Excel de l'Ordre). Au dépôt d'un
+recours, l'avocat d'une partie peut être choisi dans l'annuaire : ses coordonnées vérifiées sont
+recopiées dans `conseiller_partie`, qui garde le lien vers la fiche.
+
+```sql
+CREATE TABLE avocat_barreau (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    nom VARCHAR(255) NOT NULL,
+    prenoms VARCHAR(255) DEFAULT NULL,
+    cabinet VARCHAR(255) DEFAULT NULL,
+    numero_inscription VARCHAR(50) DEFAULT NULL,
+    email VARCHAR(180) DEFAULT NULL,
+    telephone VARCHAR(50) DEFAULT NULL,
+    adresse VARCHAR(255) DEFAULT NULL,
+    actif TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    updated_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    UNIQUE INDEX UNIQ_AVOCAT_BARREAU_NUMERO (numero_inscription),
+    INDEX IDX_AVOCAT_BARREAU_NOM (nom),
+    PRIMARY KEY (id)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+
+ALTER TABLE conseiller_partie
+    ADD avocat_barreau_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    ADD INDEX IDX_CONSEILLER_PARTIE_AVOCAT_BARREAU (avocat_barreau_id),
+    ADD CONSTRAINT FK_CONSEILLER_PARTIE_AVOCAT_BARREAU FOREIGN KEY (avocat_barreau_id)
+        REFERENCES avocat_barreau (id) ON DELETE SET NULL;
+```
+
+Vérification :
+
+```sql
+SHOW CREATE TABLE avocat_barreau;
+SHOW COLUMNS FROM conseiller_partie LIKE 'avocat_barreau_id';
+```
+
+Retour arrière (les coordonnées recopiées dans `conseiller_partie` sont conservées) :
+
+```sql
+ALTER TABLE conseiller_partie
+    DROP FOREIGN KEY FK_CONSEILLER_PARTIE_AVOCAT_BARREAU,
+    DROP INDEX IDX_CONSEILLER_PARTIE_AVOCAT_BARREAU,
+    DROP avocat_barreau_id;
+DROP TABLE avocat_barreau;
+```

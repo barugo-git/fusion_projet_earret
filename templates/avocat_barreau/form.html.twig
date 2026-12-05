@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">{{ avocat.id ? 'Modifier ' ~ avocat.libelle : 'Ajouter un avocat à l\'annuaire' }}</h4>
+        </div>
+        <div class="card-body">
+            {{ form_start(form) }}
+            <div class="row">
+                <div class="col-md-4">{{ form_row(form.numeroInscription) }}</div>
+                <div class="col-md-4">{{ form_row(form.nom) }}</div>
+                <div class="col-md-4">{{ form_row(form.prenoms) }}</div>
+                <div class="col-md-6">{{ form_row(form.cabinet) }}</div>
+                <div class="col-md-6">{{ form_row(form.adresse) }}</div>
+                <div class="col-md-6">{{ form_row(form.email) }}</div>
+                <div class="col-md-6">{{ form_row(form.telephone) }}</div>
+                <div class="col-md-12">{{ form_row(form.actif) }}</div>
+            </div>
+            <div class="hstack gap-2 justify-content-end mt-3">
+                <a href="{{ path('app_avocat_barreau_index') }}" class="btn btn-light">Annuler</a>
+                <button type="submit" class="btn btn-success">Enregistrer</button>
+            </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

@@ -19,6 +19,7 @@ use App\Service\FileUploader;
 use App\Form\AffecterUserType;
 use App\Form\DossierModifType;
 use App\Service\CodeGenerator;
+use App\Service\EnvoiCodeSuivi;
 use App\Entity\AffecterSection;
 use App\Entity\AffecterStructure;
 use App\Form\AffecterSectionType;
@@ -277,7 +278,7 @@ class DossierController extends AbstractController
         DossierRepository $dossierRepository,
         FileUploader $fileUploader,
         CodeGenerator $codeGenerator,
-        MailService $mailService
+        EnvoiCodeSuivi $envoiCodeSuivi
     ) {
         $dossier_id = $session->get('_dossier');
         if ($dossier_id) {
@@ -300,35 +301,12 @@ class DossierController extends AbstractController
                 $codeSuivi = $dossierRepository->genererCodeSuivi($codeGenerator);
                 $dossier->setCodeSuivi($codeSuivi);
 
-                if ($dossier->getRequerant()->getEmail()) {
-                    $mail = $dossier->getRequerant()->getEmail();
-                    $sujet = 'Votre recours a été bien enregistré';
-
-                    $context = [
-                        'requerent' => $dossier->getRequerant()->getPrenoms() . ' ' . $dossier->getRequerant()->getNom(),
-                        'codeSuivi' => $codeSuivi,
-                        'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL),
-
-                    ];
-
-                    $mailService->sendEmail($mail, $sujet, 'resume.html.twig', $context);
-
-
-                    $sujet = 'Votre recours a été bien enregistré';
-
-                    $context = [
-                        'requerent' => $dossier->getRequerant()->getPrenoms() . ' ' . $dossier->getRequerant()->getNom(),
-                        'codeSuivi' => $codeSuivi,
-                        'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL),
-
-                    ];
-
-                    $mailService->sendEmail($mail, $sujet, 'resume.html.twig', $context);
-                }
-
                 $dossier->setCreatedBy($this->getUser());
                 $dossier->setEtatDossier('RECOURS');
                 $dossierRepository->add($dossier, true);
+
+                // Code de suivi : au requérant (un seul email, il partait en double) et à ses avocats de l'annuaire.
+                $envoiCodeSuivi->envoyerAuRequerant($dossier);
                 $this->addFlash('success', 'La réquete a été enregistrée avec success');
                 return $this->redirectToRoute('app_dossier_index', [], Response::HTTP_SEE_OTHER);
             }

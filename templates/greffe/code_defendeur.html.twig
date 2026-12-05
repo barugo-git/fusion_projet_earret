@@ -22,20 +22,33 @@
 
                     <h5 class="mt-4">Coordonnées connues</h5>
                     <table class="table table-sm align-middle">
-                        <thead class="table-light"><tr><th>Qui</th><th>Téléphone</th><th>Email</th></tr></thead>
+                        <thead class="table-light"><tr><th>Qui</th><th>Téléphone</th><th>Email</th><th></th></tr></thead>
                         <tbody>
                         {% if defendeur %}
                             <tr>
                                 <td>Défendeur : {{ defendeur.type == 'moral' ? defendeur.intitule : (defendeur.nom ~ ' ' ~ defendeur.prenoms) }}</td>
                                 <td>{{ defendeur.telephone ?: '—' }}</td>
                                 <td>{{ defendeur.email ?: '—' }}</td>
+                                <td></td>
                             </tr>
                         {% endif %}
                         {% for avocat in avocats %}
+                            {# Un avocat choisi dans l'annuaire : coordonnées à jour de l'annuaire, vérifiées par l'Ordre. #}
+                            {% set fiche = avocat.avocatBarreau %}
+                            {% set tel = fiche ? (fiche.telephone ?: avocat.telephone) : avocat.telephone %}
+                            {% set mail = fiche ? (fiche.email ?: avocat.email) : avocat.email %}
                             <tr>
-                                <td>Avocat : Me {{ avocat.nomAvocat }} {{ avocat.prenomAvocat }}</td>
-                                <td>{{ avocat.telephone ?: '—' }}</td>
-                                <td>{{ avocat.email ?: '—' }}</td>
+                                <td>
+                                    Avocat : Me {{ avocat.nomAvocat }} {{ avocat.prenomAvocat }}
+                                    {% if fiche %}<span class="badge bg-success-subtle text-success ms-1" title="Coordonnées issues de l'annuaire du barreau">annuaire</span>{% else %}<span class="badge bg-light text-muted ms-1" title="Saisi par le requérant, non vérifié">saisie libre</span>{% endif %}
+                                </td>
+                                <td>{{ tel ?: '—' }}</td>
+                                <td>{{ mail ?: '—' }}</td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-primary utiliser-avocat"
+                                            data-nom="{{ ('Me ' ~ avocat.nomAvocat ~ ' ' ~ avocat.prenomAvocat)|trim }}"
+                                            data-telephone="{{ tel }}" data-email="{{ mail }}">Utiliser</button>
+                                </td>
                             </tr>
                         {% endfor %}
                         </tbody>
@@ -80,4 +93,22 @@
             </div>
         </div>
     </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        // Pré-remplit le formulaire avec les coordonnées d'un avocat connu. Rien n'est envoyé :
+        // le greffier appelle d'abord l'avocat, puis enregistre la remise.
+        document.addEventListener('click', function (e) {
+            var bouton = e.target.closest('.utiliser-avocat');
+            if (!bouton) { return; }
+            var radio = document.querySelector('input[name="form[qualite]"][value="avocat"]');
+            if (radio) { radio.checked = true; }
+            document.getElementById('form_nomAvocat').value = bouton.dataset.nom || '';
+            document.getElementById('form_telephone').value = bouton.dataset.telephone || '';
+            document.getElementById('form_email').value = bouton.dataset.email || '';
+            document.getElementById('form_telephone').focus();
+        });
+    </script>
 {% endblock %}
