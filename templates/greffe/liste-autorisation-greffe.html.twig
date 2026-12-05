@@ -79,6 +79,12 @@
                                                         </a>
                                                     </li>
                                                    {% endif %}
+                                                    {# Remise du code de suivi au défendeur (greffier du dossier). #}
+                                                    <li>
+                                                        <a href="{{ path('greffier_code_defendeur',{'id':dossier.id}) }}" class="dropdown-item">
+                                                            <i class="ri-key-2-line"></i> Code de suivi du défendeur
+                                                        </a>
+                                                    </li>
                                                     {% if dossier.consignation == false  %}
                                                     <li>
                                                         <a href="{{ path('greffier_dossier_consignation',{'id':dossier.id}) }}" class="dropdown-item">

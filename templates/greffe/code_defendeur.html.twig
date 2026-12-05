@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Code de suivi du défendeur — {{ dossier.referenceDossier }}</h4>
+                </div>
+                <div class="card-body">
+                    {% for type, messages in app.flashes %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ type == 'error' ? 'danger' : type }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endfor %}
+
+                    <div class="text-center my-3">
+                        <div class="text-muted small">Code à remettre au défendeur ou à son avocat</div>
+                        <div style="font-family: Consolas, Menlo, monospace; font-size: 2rem; letter-spacing: .3rem; font-weight: 700;">{{ code }}</div>
+                        <div class="text-muted small">Majuscules et chiffres, sans O, 0, I, 1 ni L : il se dicte sans ambiguïté.</div>
+                    </div>
+
+                    <h5 class="mt-4">Coordonnées connues</h5>
+                    <table class="table table-sm align-middle">
+                        <thead class="table-light"><tr><th>Qui</th><th>Téléphone</th><th>Email</th></tr></thead>
+                        <tbody>
+                        {% if defendeur %}
+                            <tr>
+                                <td>Défendeur : {{ defendeur.type == 'moral' ? defendeur.intitule : (defendeur.nom ~ ' ' ~ defendeur.prenoms) }}</td>
+                                <td>{{ defendeur.telephone ?: '—' }}</td>
+                                <td>{{ defendeur.email ?: '—' }}</td>
+                            </tr>
+                        {% endif %}
+                        {% for avocat in avocats %}
+                            <tr>
+                                <td>Avocat : Me {{ avocat.nomAvocat }} {{ avocat.prenomAvocat }}</td>
+                                <td>{{ avocat.telephone ?: '—' }}</td>
+                                <td>{{ avocat.email ?: '—' }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if defendeur and not defendeur.telephone and avocats|length == 0 %}
+                        <div class="alert alert-warning">
+                            Aucun numéro connu : imprimez l'avis et remettez-le par courrier ou par huissier.
+                        </div>
+                    {% endif %}
+
+                    <h5 class="mt-4">Enregistrer la remise du code</h5>
+                    <p class="text-muted small">
+                        Si vous obtenez une adresse email, le code y est envoyé automatiquement ; sinon dictez-le.
+                        Les coordonnées saisies servent aux avis suivants (conclusions, audience).
+                    </p>
+                    {{ form_start(form) }}
+                        <div class="mb-3">{{ form_row(form.qualite) }}</div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">{{ form_row(form.nomAvocat, {'attr': {'class': 'form-control'}}) }}</div>
+                            <div class="col-md-6 mb-3">{{ form_row(form.telephone, {'attr': {'class': 'form-control'}}) }}</div>
+                        </div>
+                        <div class="mb-3">{{ form_row(form.email, {'attr': {'class': 'form-control'}}) }}</div>
+                        <div class="mb-3">{{ form_row(form.canal, {'attr': {'class': 'form-select'}}) }}</div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="submit" class="btn btn-primary">Enregistrer la remise</button>
+                            <a href="{{ path('greffier_code_defendeur_avis', {id: dossier.id}) }}" target="_blank" class="btn btn-outline-secondary">
+                                <i class="ri-printer-line"></i> Imprimer l'avis
+                            </a>
+                            <a href="{{ path('greffier_dossier_open_list') }}" class="btn btn-light">Retour</a>
+                        </div>
+                    {{ form_end(form) }}
+
+                    {% if remises|length > 0 %}
+                        <h5 class="mt-4">Remises enregistrées</h5>
+                        <ul class="list-unstyled small">
+                            {% for remise in remises %}
+                                <li>{{ remise.dateAffection|date('d/m/Y H:i') }} — {{ remise.expediteur ? remise.expediteur.userInformations : '' }} : {{ remise.motif|replace({'CODE DE SUIVI REMIS AU DEFENDEUR : ': ''}) }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -27,6 +27,18 @@ class Dossier
     /** Délai d'instruction du manuel (« six mois sauf urgence »), compté depuis la désignation du rapporteur. */
     public const DELAI_INSTRUCTION = '+6 months';
 
+    /** Délai des parties pour présenter leurs observations sur les conclusions du Parquet général (manuel 4.3). */
+    public const DELAI_OBSERVATIONS = '+30 days';
+
+    /** Nature de la pièce portant les conclusions du Parquet général (table pieces). */
+    public const NATURE_CONCLUSIONS_PG = 'RAPPORT AVOCAT GENERAL';
+
+    /** Nature des pièces d'observations déposées en ligne par chaque partie (table pieces). */
+    public const NATURE_OBSERVATIONS = [
+        'requerant' => 'OBSERVATIONS REQUERANT',
+        'defendeur' => 'OBSERVATIONS DEFENDEUR',
+    ];
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
@@ -173,6 +185,13 @@ class Dossier
      */
     #[ORM\OneToMany(mappedBy: 'Dossier', targetEntity: Mouvement::class)]
     private Collection $mouvements;
+
+    /**
+     * Code de suivi remis au défendeur par le greffe (le requérant a le sien, codeSuivi).
+     * Colonne ajoutée à la main : voir docs/base-de-donnees/mises-a-jour.md.
+     */
+    #[ORM\Column(name: 'code_suivi_defendeur', length: 20, unique: true, nullable: true)]
+    private ?string $codeSuiviDefendeur = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $statut = null;
@@ -956,6 +975,18 @@ class Dossier
         return $this;
     }
 
+    public function getCodeSuiviDefendeur(): ?string
+    {
+        return $this->codeSuiviDefendeur;
+    }
+
+    public function setCodeSuiviDefendeur(?string $codeSuiviDefendeur): static
+    {
+        $this->codeSuiviDefendeur = $codeSuiviDefendeur;
+
+        return $this;
+    }
+
     /**
      * @return Collection<int, Mouvement>
      */
@@ -1129,6 +1160,69 @@ class Dossier
         }
 
         return false;
+    }
+
+    /** Mesure de communication des conclusions du Parquet général aux parties, si elle a été demandée. */
+    public function getCommunicationConclusions(): ?MesuresInstructions
+    {
+        foreach ($this->getMesuresInstructions() as $mesure) {
+            if ($mesure->getNature() === self::NATURE_COMMUNICATION_CONCLUSIONS) {
+                return $mesure;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Fin du délai de 30 jours des observations : compté depuis la notification faite par le greffe,
+     * ou depuis la demande de communication tant que le greffe ne l'a pas notifiée.
+     */
+    public function getDateLimiteObservations(): ?\DateTimeImmutable
+    {
+        $communication = $this->getCommunicationConclusions();
+        if (!$communication) {
+            return null;
+        }
+        $depart = $communication->getReponses()?->getDateNotification() ?? $communication->getCreatedAt();
+
+        return $depart ? \DateTimeImmutable::createFromInterface($depart)->modify(self::DELAI_OBSERVATIONS) : null;
+    }
+
+    public function isDelaiObservationsEcoule(): bool
+    {
+        $limite = $this->getDateLimiteObservations();
+
+        return $limite !== null && new \DateTimeImmutable() > $limite;
+    }
+
+    /** Observations déposées en ligne par une partie ('requerant' ou 'defendeur'). */
+    public function getObservations(string $qualite): ?Pieces
+    {
+        return $this->getPieceDeNature(self::NATURE_OBSERVATIONS[$qualite] ?? '');
+    }
+
+    /** Les observations sont closes : les deux parties ont déposé, ou le délai de 30 jours est écoulé. */
+    public function isObservationsCloses(): bool
+    {
+        return $this->isDelaiObservationsEcoule()
+            || ($this->getObservations('requerant') && $this->getObservations('defendeur'));
+    }
+
+    public function getConclusionsParquet(): ?Pieces
+    {
+        return $this->getPieceDeNature(self::NATURE_CONCLUSIONS_PG);
+    }
+
+    private function getPieceDeNature(string $nature): ?Pieces
+    {
+        foreach ($this->getPiecesDoc() as $piece) {
+            if ($piece->getNaturePiece() === $nature) {
+                return $piece;
+            }
+        }
+
+        return null;
     }
 
     /** Fin du délai d'instruction de six mois, ou null si le rapporteur n'est pas encore désigné. */

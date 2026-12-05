@@ -39,6 +39,7 @@ use App\Repository\RepresentantRepository;
 use App\Repository\StatutRepository;
 use App\Repository\ArretsRepository;
 use App\Service\CodeGenerator;
+use App\Security\AccesPartie;
 use App\Service\FileUploader;
 use App\Service\MailService;
 use DateTimeImmutable;
@@ -163,8 +164,15 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/memoire-ampliatif/{id}', name: 'greffier_dossier_memoire_ampliatif')]
-    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository): Response
+    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie): Response
     {
+        // Page publique : réservée au greffe connecté ou au requérant qui a saisi son code de suivi.
+        $greffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
+        if (!$greffe && $accesPartie->qualite($dossier) !== AccesPartie::REQUERANT) {
+            $this->addFlash('error', 'Saisissez votre code de suivi pour accéder à votre dossier.');
+            return $this->redirectToRoute('front_recours_status');
+        }
+
         $form = $this->createForm(MemoireAmpliatifDossierType::class, $dossier);
         $form->handleRequest($request);
 
@@ -185,7 +193,8 @@ class GreffierController extends AbstractController
             if ($user && in_array('ROLE_GREFFIER', $user->getRoles())) {
                 return $this->redirectToRoute('greffier_dossier_open_list');
             } else {
-                return $this->redirectToRoute('app_index_front');
+                $this->addFlash('success', 'Votre document a bien été déposé.');
+                return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
             }
         }
 

@@ -199,6 +199,9 @@ class ConseillerRapporteurController extends AbstractController
             $dossier->getRapportCR() !== null => 'Le rapport de ce dossier a déjà été déposé.',
             $procedureJudiciaire && !$dossier->isFinMesuresInstruction() => 'Dans cette procédure, clôturez d\'abord l\'instruction : le rapport final se dépose après les conclusions du Parquet général et leur communication aux parties.',
             $procedureJudiciaire && !$dossier->isCommunicationConclusionsFaite() => 'Le rapport final se dépose une fois les conclusions du Parquet général communiquées aux parties par le greffe.',
+            // Manuel 4.3 : « 48 h et 30 jours » — le rapport final attend les observations des deux parties ou la fin du délai.
+            $procedureJudiciaire && !$dossier->isObservationsCloses() => 'Le rapport final se dépose après les observations des deux parties, ou à l\'expiration de leur délai le '
+                . $dossier->getDateLimiteObservations()?->format('d/m/Y') . '.',
             !$procedureJudiciaire && $dossier->isFinMesuresInstruction() => 'L\'instruction de ce dossier est déjà close.',
             !$procedureJudiciaire && $dossier->getMesuresNonTerminees() !== [] => $this->messageMesuresNonTerminees($dossier),
             default => null,

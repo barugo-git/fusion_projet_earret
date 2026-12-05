@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Dossier;
+use App\Entity\Pieces;
 use App\Form\ContactType;
 use App\Form\DossierDefendeurFromType;
 use App\Form\DossierFrontType;
@@ -12,12 +13,19 @@ use App\Form\DossierRequerantType;
 use App\Repository\ArrondissementRepository;
 use App\Repository\DossierRepository;
 use App\Repository\PartieRepository;
+use App\Security\AccesPartie;
 use App\Repository\RepresentantRepository;
 use App\Service\CodeGenerator;
 use App\Service\FileUploader;
 use App\Service\MailService;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -153,10 +161,8 @@ class FrontController extends AbstractController
                 }
             }
 
-            do {
-                $codeSuivi = $codeGenerator->Generator();
-                $existingCode = $dossierRepository->findOneBy(['codeSuivi' => $codeSuivi]);
-            } while ($existingCode !== null);
+            // Code facile à dicter, unique parmi les codes des requérants et des défendeurs.
+            $codeSuivi = $dossierRepository->genererCodeSuivi($codeGenerator);
 
             $dossier->setCodeSuivi($codeSuivi);
             $dossier->setCreatedBy(null);
@@ -213,13 +219,13 @@ class FrontController extends AbstractController
     }
 
     #[Route(path: 'depot-recours/status', name: 'front_recours_status')]
-    public function verifierStatus(Request $request, DossierRepository $dossierRepository): Response
+    public function verifierStatus(Request $request, DossierRepository $dossierRepository, AccesPartie $accesPartie): Response
     {
         $form = $this->createFormBuilder()
             ->add('identifiant', TextType::class, [
-                'label' => 'Saisissez votre code de suivi ou la référence du dossier',
+                'label' => 'Saisissez votre code de suivi',
                 'attr' => [
-                    'placeholder' => 'Entrez votre code de suivi ou référence de dossier',
+                    'placeholder' => 'Entrez votre code de suivi (requérant ou défendeur)',
                 ],
             ])
             ->getForm();
@@ -227,20 +233,36 @@ class FrontController extends AbstractController
         $form->handleRequest($request);
         $dossier = null;
         $statut = '';
+        $qualite = null;
+
+        // Retour depuis une page de dépôt : le dossier déjà ouvert par code dans cette session est réaffiché.
+        if (!$form->isSubmitted() && $request->query->get('dossier')) {
+            $dossier = $dossierRepository->find($request->query->get('dossier'));
+            $qualite = $dossier ? $accesPartie->qualite($dossier) : null;
+            if (!$qualite) {
+                $dossier = null;
+            } else {
+                $statut = $dossier->getStatut();
+            }
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $identifiant = $form->get('identifiant')->getData();
+            // Le code de suivi seul ouvre le dossier : la référence est publique (rôle d'audience, arrêts).
+            $identifiant = trim((string) $form->get('identifiant')->getData());
 
-            $dossier = $dossierRepository->createQueryBuilder('d')
-                ->where('(d.externe = true OR d.externe = false) AND (d.codeSuivi = :identifiant OR d.referenceDossier = :identifiant)')
-                ->setParameter('identifiant', $identifiant)
-                ->getQuery()
-                ->getOneOrNullResult();
-
-            if ($dossier) {
-                $statut = $dossier->getStatut();
+            if ($accesPartie->tropDEssais()) {
+                $statut = 'Trop de codes erronés. Réessayez dans un quart d\'heure.';
             } else {
-                $statut = "Aucun dossier trouvé avec cet identifiant";
+                // Code du requérant ou du défendeur : la qualité détermine les actions proposées.
+                [$dossier, $qualite] = $dossierRepository->trouverParCodeSuivi($identifiant) ?? [null, null];
+
+                if ($dossier) {
+                    $accesPartie->ouvrir($dossier, $qualite);
+                    $statut = $dossier->getStatut();
+                } else {
+                    $accesPartie->noterEchec();
+                    $statut = 'Aucun dossier trouvé avec ce code de suivi.';
+                }
             }
         }
 
@@ -248,6 +270,97 @@ class FrontController extends AbstractController
             'form' => $form->createView(),
             'status' => $statut,
             'dossier' => $dossier,
+            'qualite' => $qualite,
+        ]);
+    }
+
+    /**
+     * Dépôt en ligne, par le requérant ou le défendeur (ou son avocat), des observations sur les
+     * conclusions du Parquet général, dans les 30 jours de leur communication (manuel 4.3).
+     */
+    #[Route(path: 'depot-recours/observations/{id}', name: 'front_observations', methods: ['GET', 'POST'])]
+    public function deposerObservations(
+        Request $request,
+        Dossier $dossier,
+        AccesPartie $accesPartie,
+        FileUploader $fileUploader,
+        EntityManagerInterface $em,
+        MailService $mailService,
+        LoggerInterface $logger,
+    ): Response {
+        $qualite = $accesPartie->qualite($dossier);
+        if (!$qualite) {
+            $this->addFlash('error', 'Saisissez votre code de suivi pour accéder à votre dossier.');
+            return $this->redirectToRoute('front_recours_status');
+        }
+
+        $refus = match (true) {
+            !$dossier->getCommunicationConclusions() => 'Les conclusions du Parquet général ne vous ont pas encore été communiquées.',
+            $dossier->getObservations($qualite) !== null => 'Vos observations ont déjà été déposées.',
+            $dossier->isDelaiObservationsEcoule() => 'Le délai de dépôt des observations a expiré le ' . $dossier->getDateLimiteObservations()->format('d/m/Y') . '.',
+            default => null,
+        };
+        if ($refus) {
+            $this->addFlash('error', $refus);
+            return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
+        }
+
+        $form = $this->createFormBuilder()
+            ->add('document', FileType::class, [
+                'label' => 'Vos observations (fichier PDF, 10 Mo au plus)',
+                'constraints' => [
+                    new NotNull(message: 'Joignez vos observations.'),
+                    new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Le fichier doit être au format PDF.'),
+                ],
+            ])
+            ->add('commentaire', TextareaType::class, [
+                'label' => 'Message au greffe (facultatif)',
+                'required' => false,
+                'attr' => ['rows' => 3],
+            ])
+            ->getForm();
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $piece = (new Pieces())
+                ->setDossier($dossier)
+                ->setNaturePiece(Dossier::NATURE_OBSERVATIONS[$qualite])
+                ->setDescriptionPiece($form->get('commentaire')->getData())
+                ->setCreatedAt(new \DateTimeImmutable())
+                ->setUrl($fileUploader->upload($form->get('document')->getData(), $dossier->getReferenceDossier(), 'piecesJointes'));
+            $dossier->addPiecesDoc($piece);
+            $em->persist($piece);
+            $em->flush();
+
+            // Le rapporteur et le greffier du dossier sont prévenus ; un échec d'envoi ne bloque pas le dépôt.
+            $partie = $qualite === AccesPartie::REQUERANT ? 'du requérant' : 'du défendeur';
+            foreach ($dossier->getUserDossiers() as $membre) {
+                if (!in_array($membre->getProfil(), ['CONSEILLER RAPPORTEUR', 'GREFFIER'], true) || !$membre->getUser()) {
+                    continue;
+                }
+                try {
+                    $mailService->sendEmail($membre->getUser()->getUserIdentifier(), 'Observations déposées — dossier ' . $dossier->getReferenceDossier(), 'notification_simple.html.twig', [
+                        'titre' => 'Observations ' . $partie . ' déposées',
+                        'destinataire' => $membre->getUser()->getUserInformations(),
+                        'lignes' => [
+                            'Les observations ' . $partie . ' sur les conclusions du Parquet général ont été déposées en ligne dans le dossier ' . $dossier->getReferenceDossier() . '.',
+                            'Elles figurent parmi les pièces du dossier.',
+                        ],
+                        'lien' => $this->generateUrl('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL),
+                    ]);
+                } catch (\Throwable $e) {
+                    $logger->error('Avis de dépôt des observations non envoyé', ['dossier' => (string) $dossier->getId(), 'exception' => $e]);
+                }
+            }
+
+            $this->addFlash('success', 'Vos observations ont bien été déposées.');
+            return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
+        }
+
+        return $this->render('front/status/observations.html.twig', [
+            'dossier' => $dossier,
+            'qualite' => $qualite,
+            'form' => $form->createView(),
         ]);
     }
 

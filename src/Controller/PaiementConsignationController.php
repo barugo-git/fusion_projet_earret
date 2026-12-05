@@ -23,6 +23,7 @@ use App\Service\DossierConverter;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Psr\Log\LoggerInterface;
+use App\Security\AccesPartie;
 use App\Service\FileUploader;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -32,6 +33,8 @@ use App\Service\ExportService;
 #[Route('/paiement-consignation')]
 class PaiementConsignationController extends AbstractController
 {
+    private const MONTANT_CONSIGNATION = 15000;
+
     private EntityManagerInterface $em;
     private MailerInterface $mailer;
     private LoggerInterface $logger;
@@ -219,7 +222,7 @@ class PaiementConsignationController extends AbstractController
 
         try {
             $transaction = Transaction::create([
-                'amount' => 15000,
+                'amount' => self::MONTANT_CONSIGNATION,
                 'description' => 'Paiement de consignation pour le dossier ' . $dossier->getReferenceDossier(),
                 'currency' => ['iso' => 'XOF'],
                 'callback_url' => $callbackUrl,
@@ -266,7 +269,18 @@ class PaiementConsignationController extends AbstractController
                 throw new \RuntimeException("Dossier $dossierId introuvable");
             }
 
-            if ($isSandbox && $status === 'pending') {
+            if ($dossier->isConsignation()) {
+                return $this->renderError('La consignation pour ce dossier a déjà été payée.');
+            }
+            // Une transaction payée ne vaut que pour un seul dossier (avant : rejouable sur d'autres dossiers).
+            if ($this->paiementConsignationRepository->findOneBy(['idTransaction' => $transactionId])) {
+                $this->logger->warning('Transaction déjà utilisée', ['transaction' => $transactionId, 'dossier_id' => $dossierId]);
+                return $this->renderError('Cette transaction a déjà été utilisée pour une consignation.');
+            }
+
+            // Simulation du paiement réservée au poste de développement : en sandbox sur un serveur, n'importe
+            // qui pouvait appeler cette adresse avec un identifiant inventé et faire passer le dossier pour consigné.
+            if ($isSandbox && $status === 'pending' && $this->getParameter('kernel.environment') === 'dev') {
                 $transaction = new \FedaPay\Transaction();
                 $transaction->id = $transactionId;
                 $transaction->amount = 15000;
@@ -286,6 +300,10 @@ class PaiementConsignationController extends AbstractController
                     ]);
                     return $this->renderError("Paiement non approuvé (Statut: {$transaction->status})");
                 }
+                if ((int) $transaction->amount < self::MONTANT_CONSIGNATION) {
+                    $this->logger->error('Montant de consignation insuffisant', ['transaction' => $transactionId, 'montant' => $transaction->amount]);
+                    return $this->renderError('Le montant payé ne correspond pas à la consignation.');
+                }
             }
 
             return $this->processPayment($dossier, $transaction, $fileUploader);
@@ -299,8 +317,15 @@ class PaiementConsignationController extends AbstractController
     }
 
     #[Route(path: '/consignation/{id}', name: 'greffier_dossier_consignation')]
-    public function paiementConsigne(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository): Response
+    public function paiementConsigne(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie): Response
     {
+        // Page publique : réservée au greffe connecté ou au requérant qui a saisi son code de suivi.
+        $greffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
+        if (!$greffe && $accesPartie->qualite($dossier) !== AccesPartie::REQUERANT) {
+            $this->addFlash('error', 'Saisissez votre code de suivi pour accéder à votre dossier.');
+            return $this->redirectToRoute('front_recours_status');
+        }
+
         $form = $this->createForm(ConsignationDossierType::class, $dossier);
         $form->handleRequest($request);
 
@@ -321,7 +346,8 @@ class PaiementConsignationController extends AbstractController
                 // Si greffier, on retourne sur la page spéciale greffier
                 return $this->redirectToRoute('greffier_dossier_open_list'); // <-- Remplace par la bonne route
             } else {
-                return $this->redirectToRoute('app_index_front');
+                $this->addFlash('success', 'Votre document a bien été déposé.');
+                return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
             }
         }
 

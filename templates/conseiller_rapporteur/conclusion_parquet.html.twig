@@ -98,7 +98,14 @@
                                                     {# Procédure judiciaire (manuel 4.3) : rapport final après la communication aux parties. #}
                                                     {% if dossier.suitProcedureJudiciaire and dossier.rapportCR is null %}
                                                     <li class="dropdown-divider"></li>
-                                                    {% if dossier.communicationConclusionsFaite %}
+                                                    {% if dossier.communicationConclusions %}
+                                                    <li><span class="dropdown-item-text small text-muted">
+                                                        Observations du requérant : {{ dossier.observations('requerant') ? 'déposées le ' ~ dossier.observations('requerant').createdAt|date('d/m/Y') : 'non déposées' }}<br>
+                                                        Observations du défendeur : {{ dossier.observations('defendeur') ? 'déposées le ' ~ dossier.observations('defendeur').createdAt|date('d/m/Y') : 'non déposées' }}<br>
+                                                        Délai : {{ dossier.dateLimiteObservations ? dossier.dateLimiteObservations|date('d/m/Y') : '—' }}
+                                                    </span></li>
+                                                    {% endif %}
+                                                    {% if dossier.communicationConclusionsFaite and dossier.observationsCloses %}
                                                     <li>
                                                         <a class="dropdown-item" href="{{ path('app_conseiller_rapporteur_rapport',{'id':dossier.id}) }}">
                                                             <i class="ri-download-2-fill align-bottom me-2 text-muted"></i>
@@ -106,7 +113,7 @@
                                                         </a>
                                                     </li>
                                                     {% else %}
-                                                    <li><span class="dropdown-item-text small text-muted">Rapport final : après la communication aux parties</span></li>
+                                                    <li><span class="dropdown-item-text small text-muted">Rapport final : après la communication et les observations des parties (ou la fin du délai)</span></li>
                                                     {% endif %}
                                                     {% endif %}
 

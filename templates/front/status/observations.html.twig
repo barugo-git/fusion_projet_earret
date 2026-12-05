@@ -1,0 +1,35 @@
+{% extends 'front/status_base.html.twig' %}
+
+{% block status_content %}
+    <div class="status-card">
+        <div class="status-header">
+            <h2 class="text-white">
+                <i class="fas fa-file-upload me-3"></i> Observations sur les conclusions du Parquet général
+            </h2>
+        </div>
+        <div class="status-body">
+            <p class="mb-1"><strong>Dossier :</strong> {{ dossier.referenceDossier }}</p>
+            <p class="mb-1"><strong>Vous déposez en qualité de :</strong> {{ qualite == 'requerant' ? 'requérant' : 'défendeur' }}</p>
+            <p class="mb-4"><strong>Date limite :</strong> {{ dossier.dateLimiteObservations|date('d/m/Y') }}</p>
+
+            {{ form_start(form) }}
+                <div class="mb-3">
+                    {{ form_label(form.document, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.document, {'attr': {'class': 'form-control', 'accept': 'application/pdf'}}) }}
+                    <div class="text-danger small">{{ form_errors(form.document) }}</div>
+                </div>
+                <div class="mb-4">
+                    {{ form_label(form.commentaire, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.commentaire, {'attr': {'class': 'form-control'}}) }}
+                </div>
+                <p class="small text-muted">Une fois déposées, vos observations ne peuvent plus être remplacées en ligne.</p>
+                <div class="d-flex gap-2">
+                    <a href="{{ path('front_recours_status', {dossier: dossier.id}) }}" class="btn btn-light">Retour</a>
+                    <button type="submit" class="btn btn-status">
+                        <i class="fas fa-paper-plane me-2"></i> Déposer
+                    </button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

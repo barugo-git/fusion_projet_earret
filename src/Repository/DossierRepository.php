@@ -4,6 +4,8 @@ namespace App\Repository;
 
 use App\Entity\Dossier;
 use App\Entity\User;
+use App\Security\AccesPartie;
+use App\Service\CodeGenerator;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -20,6 +22,39 @@ class DossierRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Dossier::class);
+    }
+
+    /** Nouveau code de suivi, unique parmi les codes des requérants et des défendeurs. */
+    public function genererCodeSuivi(CodeGenerator $codeGenerator): string
+    {
+        do {
+            $code = $codeGenerator->codeSuivi();
+        } while ($this->trouverParCodeSuivi($code) !== null);
+
+        return $code;
+    }
+
+    /**
+     * Dossier ouvert par un code de suivi, avec la qualité de celui qui le détient.
+     *
+     * @return array{0: Dossier, 1: string}|null
+     */
+    public function trouverParCodeSuivi(string $saisie): ?array
+    {
+        // Saisie telle quelle d'abord (anciens codes), puis normalisée (nouveau format : K7QM-4TRZ, k7qm4trz…).
+        foreach (array_unique([trim($saisie), CodeGenerator::normaliser($saisie)]) as $code) {
+            if ($code === '') {
+                continue;
+            }
+            if ($dossier = $this->findOneBy(['codeSuivi' => $code])) {
+                return [$dossier, AccesPartie::REQUERANT];
+            }
+            if ($dossier = $this->findOneBy(['codeSuiviDefendeur' => $code])) {
+                return [$dossier, AccesPartie::DEFENDEUR];
+            }
+        }
+
+        return null;
     }
 
     public function add(Dossier $entity, bool $flush = false): void

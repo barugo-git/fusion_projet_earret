@@ -296,13 +296,8 @@ class DossierController extends AbstractController
                     $piece->setUrl($fichier);
                     $piece->setDossier($dossier);
                 }
-                do {
-                    // Générer un code aléatoire
-                    $codeSuivi = $codeGenerator->Generator();
-
-                    // Vérifier si le code existe déjà dans la base de données
-                    $existingCode = $dossierRepository->findOneBy(['codeSuivi' => $codeSuivi]);
-                } while ($existingCode !== null);
+                // Code facile à dicter, unique parmi les codes des requérants et des défendeurs.
+                $codeSuivi = $dossierRepository->genererCodeSuivi($codeGenerator);
                 $dossier->setCodeSuivi($codeSuivi);
 
                 if ($dossier->getRequerant()->getEmail()) {

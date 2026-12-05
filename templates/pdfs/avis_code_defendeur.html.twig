@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Avis au défendeur — {{ dossier.referenceDossier }}</title>
+    <style>
+        @page { size: A4; margin: 2cm; }
+        body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 12pt; color: #1e293b; line-height: 1.5; }
+        .entete { text-align: center; border-bottom: 2px solid #1a3a6e; padding-bottom: 12px; margin-bottom: 24px; }
+        .entete h1 { color: #1a3a6e; font-size: 16pt; margin: 6px 0 0; }
+        .code { text-align: center; margin: 28px 0; }
+        .code span { font-family: DejaVu Sans Mono, monospace; font-size: 26pt; letter-spacing: 6px; font-weight: bold; border: 1px solid #94a3b8; padding: 10px 20px; }
+        .pied { margin-top: 40px; font-size: 10pt; color: #64748b; border-top: 1px solid #cbd5e1; padding-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="entete">
+        {% if logo %}<img src="{{ logo }}" alt="" style="width: 64px;">{% endif %}
+        <h1>Cour suprême du Bénin</h1>
+        <div>Avis au défendeur — dossier {{ dossier.referenceDossier }}</div>
+    </div>
+
+    {% set defendeur = dossier.defendeur %}
+    {% if defendeur %}
+        <p><strong>Destinataire :</strong>
+            {{ defendeur.type == 'moral' ? defendeur.intitule : (defendeur.nom ~ ' ' ~ defendeur.prenoms) }}
+            {% if defendeur.adresse %}<br>{{ defendeur.adresse }}{% endif %}
+        </p>
+    {% endif %}
+
+    {% for ligne in lignes %}
+        <p>{{ ligne }}</p>
+    {% endfor %}
+
+    <div class="code"><span>{{ code }}</span></div>
+
+    <p><strong>Adresse de la page de suivi :</strong> {{ lien }}</p>
+
+    <div class="pied">
+        Fait le {{ 'now'|date('d/m/Y') }}. Pour toute question, adressez-vous au greffe de la Cour suprême en rappelant la référence du dossier.
+    </div>
+</body>
+</html>
