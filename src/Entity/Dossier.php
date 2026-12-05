@@ -12,6 +12,9 @@ use Symfony\Component\Uid\UuidV7 as Uuid;
 #[ORM\Entity(repositoryClass: DossierRepository::class)]
 class Dossier
 {
+    /** Libellé de l'objet « pourvoi en cassation » (table objet). */
+    public const OBJET_CASSATION = 'Recours en cassation';
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

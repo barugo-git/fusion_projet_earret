@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Dossiers transmis à ma section</h4>
+                </div>
+
+                <div class="card-body">
+                    {% if dossiers|length > 0 %}
+                        <table id="exemple" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                            <tr>
+                                <th></th>
+                                <th>N° enreg</th>
+                                <th>N° dossier</th>
+                                <th>Date d'ouverture</th>
+                                <th>Requérant</th>
+                                <th>Défendeur</th>
+                                <th>Section</th>
+                                <th>Rapporteur / greffier</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for dossier in dossiers %}
+                                {% set affectation = dossier.affecterSection %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ dossier.referenceEnregistrement }}</td>
+                                    <td>{{ dossier.referenceDossier }}</td>
+                                    <td>{{ dossier.dateOuverture ? dossier.dateOuverture|date('d/m/Y') : '' }}</td>
+                                    <td>
+                                        {% if dossier.requerant.type == 'moral' %}
+                                            {{ dossier.requerant.intitule }}
+                                        {% else %}
+                                            {{ dossier.requerant.nom ~ ' ' ~ dossier.requerant.prenoms }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ dossier.defendeur ? dossier.defendeur.nom ~ ' ' ~ dossier.defendeur.prenoms : '' }}</td>
+                                    <td>{{ affectation and affectation.section ? affectation.section.name : '' }}</td>
+                                    <td>
+                                        {% if affectation and affectation.conseillerRapporteur %}
+                                            {{ affectation.conseillerRapporteur.userInformations }}<br>
+                                            <small>{{ affectation.greffier ? affectation.greffier.userInformations : '' }}</small>
+                                        {% else %}
+                                            <span class="badge bg-warning-subtle text-warning">À désigner</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ path('admin_dossier_details', {'id': dossier.id}) }}" title="Détails du dossier">
+                                            <i class="ri-eye-fill"></i>
+                                        </a>
+                                        {% if not (affectation and affectation.conseillerRapporteur) %}
+                                            <a href="{{ path('ps_affectation', {'id': dossier.id}) }}" class="btn btn-sm btn-success ms-2">
+                                                Désigner le greffier et le rapporteur
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div class="text-center">
+                            <h5 class="mt-2">Aucun dossier transmis pour l'instant</h5>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

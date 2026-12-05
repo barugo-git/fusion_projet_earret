@@ -25,6 +25,10 @@
                                     <th class="sort" data-sort="phone">Réquerant</th>
 
                                     <th class="sort" data-sort="date">Defendeur</th>
+                                    {% if is_granted('ROLE_PCS') %}
+                                        <th class="sort">Chambre</th>
+                                    {% endif %}
+                                    <th class="sort">Section / affectation</th>
 
                                     <th class="sort" data-sort="action">Action</th>
                                 </tr>
@@ -52,6 +56,30 @@
                                         <td class="email">{{ dossier.defendeur.nom ~" "~ dossier.defendeur.prenoms }}
                                             ({{ dossier.defendeur.telephone }})
                                         </td>
+                                        {% if is_granted('ROLE_PCS') %}
+                                            <td>{{ dossier.structure ? dossier.structure.name : '' }}</td>
+                                        {% endif %}
+                                        {# Dernière transmission à un président de section (AffecterUser, motif dédié). #}
+                                        {% set transmission = null %}
+                                        {% for t in dossier.affecterUsers|filter(t => t.motif == motif_transmission) %}
+                                            {% if transmission is null or t.dateAffection >= transmission.dateAffection %}
+                                                {% set transmission = t %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% set affectation = dossier.affecterSection %}
+                                        {% set rapporteurDesigne = affectation and affectation.conseillerRapporteur %}
+                                        <td>
+                                            {% if rapporteurDesigne %}
+                                                {{ affectation.section ? affectation.section.name : '' }}<br>
+                                                <small>Rapporteur : {{ affectation.conseillerRapporteur.userInformations }}<br>
+                                                Greffier : {{ affectation.greffier ? affectation.greffier.userInformations : '—' }}</small>
+                                            {% elseif transmission %}
+                                                {{ affectation and affectation.section ? affectation.section.name : '' }}<br>
+                                                <small>Transmis à {{ transmission.destinataire.userInformations }}, en attente du choix du greffier et du rapporteur</small>
+                                            {% else %}
+                                                <span class="badge bg-warning-subtle text-warning">À transmettre</span>
+                                            {% endif %}
+                                        </td>
                                         <td>
                                             {% if  is_granted('ROLE_PCA') or is_granted('ROLE_PCJ')  or is_granted('ROLE_PCS') %}
 
@@ -67,8 +95,15 @@
                                                            href="{{ path('admin_dossier_details',{'id': dossier.id}) }}">Details du dossier</a></li>
 {#                                                    {% if dossier.structures %}#}
 {#                                                        {% else %}#}
-                                                    <li><a class="dropdown-item"
-                                                           href="{{ path('autorisation_affectation_dossier',{'id': dossier.id}) }}">Affecter le dossier</a></li>
+                                                    {# Le PCS consulte seulement. #}
+                                                    {% if (is_granted('ROLE_PCA') or is_granted('ROLE_PCJ')) and not rapporteurDesigne %}
+                                                        {% if transmission and transmission.destinataire == app.user %}
+                                                            <li><a class="dropdown-item"
+                                                                   href="{{ path('ps_affectation',{'id': dossier.id}) }}">Désigner le greffier et le rapporteur</a></li>
+                                                        {% endif %}
+                                                        <li><a class="dropdown-item"
+                                                               href="{{ path('pc_transmission_section',{'id': dossier.id}) }}">{{ transmission ? 'Retransmettre à une section' : 'Transmettre à une section' }}</a></li>
+                                                    {% endif %}
 {#                                                    {% endif %}#}
 {#                                                    <li><a class="dropdown-item"#}
 {#                                                           href="{{ path('admin_affecter_dossier_structure_new',{'id': dossier.id}) }}">A#}

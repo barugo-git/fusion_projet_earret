@@ -414,6 +414,8 @@ class DossierController extends AbstractController
 
 
     #[Route(path: '/affectation/dossier/structure/{id}', name: 'admin_affecter_dossier_structure_new', methods: ['GET', 'POST'])]
+    // Le bureau d'orientation adresse le recours à la chambre concernée (l'agent de saisie en hérite).
+    #[IsGranted('ROLE_BUREAU_ORIENTATION')]
     public function affectionStructureDossier(#[CurrentUser] User    $user, Request $request, AffecterStructureRepository $affecterStructureRepository, Dossier $dossier): Response
     {
         $affecterStructure = new AffecterStructure();
@@ -460,6 +462,8 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/affectation/dossier/section/{id}', name: 'admin_affectr_dossier_section_new', methods: ['GET', 'POST'])]
+    // L'affectation à une section revient au président de chambre (voir aussi pc_transmission_section).
+    #[IsGranted(new Expression('is_granted("ROLE_PCA") or is_granted("ROLE_PCJ")'))]
     public function affectionSectionDossier(#[CurrentUser] User    $user, Request $request, AffecterSectionRepository $affecterSectionRepository, Dossier $dossier): Response
     {
         $affecterSection = new AffecterSection();
@@ -519,6 +523,8 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/affectation-dossier-user/{id}', name: 'admin_dossier_affections_user')]
+    // Désignation des membres du dossier : président de section, ou président de chambre qui a gardé le dossier.
+    #[IsGranted(new Expression('is_granted("ROLE_PRESIDENT_DE_SECTION") or is_granted("ROLE_PCA") or is_granted("ROLE_PCJ")'))]
     public function DossierAffectationUser(Request $request, Dossier $dossier, UserDossierRepository $dossierRepository, MailerInterface $mailer)
     {
 

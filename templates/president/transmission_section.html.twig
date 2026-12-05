@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><br>
+                        {% include 'partials/_intitule_dossier.html.twig' %}
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <p class="text-muted">
+                        Transmettez le dossier à une section de la chambre en désignant son président.
+                        Il choisira le greffier et le conseiller rapporteur.
+                        Choisissez « Moi-même » pour garder le dossier et faire cette désignation vous-même.
+                    </p>
+
+                    {{ form_start(form) }}
+                    {{ form_row(form.section) }}
+                    {{ form_row(form.president) }}
+                    {{ form_row(form.annotation) }}
+
+                    <div class="text-end mt-4">
+                        <a href="{{ path('pc_dossier_ouverture') }}" class="btn btn-light me-2">Annuler</a>
+                        <button type="submit" class="btn btn-success">Transmettre le dossier</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

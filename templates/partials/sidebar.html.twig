@@ -32,6 +32,10 @@
             <div id="two-column-menu">
             </div>
             <ul class="navbar-nav" id="navbar-nav">
+                {# Le président de section est souvent aussi conseiller : son menu s'ajoute à celui de son profil. #}
+                {% if is_granted('ROLE_PRESIDENT_DE_SECTION') %}
+                    {% include ('partials/menu_president_section.html.twig') %}
+                {% endif %}
                 {% if is_granted('ROLE_SUPER_ADMIN') %}
                     {% include  ('partials/menu_super_admin.html.twig') %}
                 {% elseif  is_granted('ROLE_AGENT_DE_SAISIE') or is_granted('ROLE_BUREAU_ORIENTATION') %}
@@ -40,7 +44,7 @@
                 {% elseif  is_granted('ROLE_CONSEILLER') %}
                     {% include  ('partials/menu_conseiller_rapporteur.html.twig') %}
 
-                {% elseif  is_granted('ROLE_PCA') or is_granted('ROLE_PCJ') %}
+                {% elseif  is_granted('ROLE_PCA') or is_granted('ROLE_PCJ') or is_granted('ROLE_PCS') %}
                     {% include  ('partials/menu_president_chambre.html.twig') %}
                 {% elseif  is_granted('ROLE_GREFFIER_EN_CHEF') %}
                     {% include  ('partials/menu_greffier_en_chef.html.twig') %}

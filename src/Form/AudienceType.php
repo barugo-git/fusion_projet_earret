@@ -47,22 +47,27 @@ class AudienceType extends  ApplicationType
                         // - Chambre administrative (4.2) : les conclusions du PG suffisent.
                         // - Chambre judiciaire (4.3) : les conclusions doivent en plus avoir été
                         //   communiquées aux parties (mesure 'AVIS DEUX PARTIES' exécutée par le greffe).
+                        // - Cassation en matière administrative (4.4.1) : jugée par la chambre administrative
+                        //   mais selon la procédure de la chambre judiciaire, donc communication obligatoire.
                         // L'ancien état 'PRET POUR AUDIENCE' n'était posé nulle part : la liste restait vide.
                         $communicationFaite = 'SELECT m.id FROM ' . MesuresInstructions::class . ' m'
                             . ' WHERE m.dossier = d AND m.nature = :avisParties AND m.etat = :contacte';
+                        $procedureJudiciaire = '(chambre.codeStructure = :cj OR objet.name = :cassation)';
 
                         return $er->createQueryBuilder('d')
                             ->innerJoin('d.userDossiers', 'ud')
                             ->innerJoin('d.structure', 'chambre')
+                            ->leftJoin('d.objet', 'objet')
                             ->where('d.finMesuresInstruction = true')
                             ->andWhere('ud.user = :userId')
                             ->andWhere(
-                                '(chambre.codeStructure = :ca AND d.etatDossier IN (:etatsCA))'
-                                . ' OR (chambre.codeStructure = :cj AND d.etatDossier = :avisGreffe AND EXISTS(' . $communicationFaite . '))'
+                                '(chambre.codeStructure = :ca AND (objet.id IS NULL OR objet.name <> :cassation) AND d.etatDossier IN (:etatsCA))'
+                                . ' OR (' . $procedureJudiciaire . ' AND d.etatDossier = :avisGreffe AND EXISTS(' . $communicationFaite . '))'
                             )
-                            ->setParameter('userId', $user->getId())
+                            ->setParameter('userId', $user->getId()->toBinary())
                             ->setParameter('ca', 'CA')
                             ->setParameter('cj', 'CJ')
+                            ->setParameter('cassation', Dossier::OBJET_CASSATION)
                             ->setParameter('etatsCA', ['CONCLUSION DISPONIBLE', 'AVIS GREFFE'])
                             ->setParameter('avisGreffe', 'AVIS GREFFE')
                             ->setParameter('avisParties', 'AVIS DEUX PARTIES')

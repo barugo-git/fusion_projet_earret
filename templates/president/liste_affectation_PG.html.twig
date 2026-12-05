@@ -72,7 +72,8 @@
                                                             Détails
                                                         </a>
                                                     </li>
-                                                    {% if is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_PCA') or is_granted('ROLE_PCJ') or is_granted('ROLE_PROCUREUR_GENERAL') or is_granted('ROLE_PCS') or is_granted('ROLE_PRESIDENT_DE STRUCTURE')%}
+                                                    {# Seuls les présidents de chambre affectent au PG ; le PCS consulte seulement. #}
+                                                    {% if is_granted('ROLE_PCA') or is_granted('ROLE_PCJ') %}
                                                         <li><a class="dropdown-item"
                                                                href="{{ path('pc_affecter_dossier_au_pg',{'id': dossier.id}) }}">
                                                                 <i class="ri-arrow-right-fill align-bottom me-2 text-muted"></i>  Affecter au PG

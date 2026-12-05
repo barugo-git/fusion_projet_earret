@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><br>
+                        {% include 'partials/_intitule_dossier.html.twig' %}
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <p class="text-muted">
+                        Section : <strong>{{ affectation.section ? affectation.section.name : '' }}</strong>
+                        {% if affectation.motif %}<br>Annotation du président de chambre : {{ affectation.motif }}{% endif %}
+                    </p>
+
+                    {{ form_start(form) }}
+                    {{ form_row(form.conseillerRapporteur) }}
+                    {{ form_row(form.greffier) }}
+                    {{ form_row(form.Motif) }}
+
+                    <div class="text-end mt-4">
+                        <a href="{{ path('ps_dossiers') }}" class="btn btn-light me-2">Annuler</a>
+                        <button type="submit" class="btn btn-success">Affecter le dossier</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

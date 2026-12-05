@@ -16,6 +16,14 @@
         Dossiers ouverts
     </a>
 </li>
+{% if is_granted('ROLE_PCA') or is_granted('ROLE_PCJ') %}
+<li class="nav-item">
+    <a href="{{ path('ps_dossiers') }}" class="nav-link" data-key="t-analytics">
+        <i class="ri-folder-user-fill"></i>
+        Dossiers que je garde
+    </a>
+</li>
+{% endif %}
 <li class="nav-item">
     <a href="{{ path('pc_conclusion_parquet') }}" class="nav-link" data-key="t-analytics">
         <i class="ri-folder-add-fill"></i>

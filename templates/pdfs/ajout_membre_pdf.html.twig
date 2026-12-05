@@ -250,7 +250,7 @@
 					</tr>
 					<tr>
 						<th>Localité</th>
-						<td>{{ dossier.requerant.localite.libArrond }}</td>
+						<td>{{ dossier.requerant.localite ? dossier.requerant.localite.libArrond : "" }}</td>
 					</tr>
 					<tr>
 						<th>Adresse</th>
@@ -291,7 +291,7 @@
 					</tr>
 					<tr>
 						<th>Localité</th>
-						<td>{{ dossier.defendeur.localite.libArrond }}</td>
+						<td>{{ dossier.defendeur.localite ? dossier.defendeur.localite.libArrond : "" }}</td>
 					</tr>
 					<tr>
 						<th>Adresse</th>
