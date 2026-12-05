@@ -5,6 +5,7 @@ namespace App\Controller;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 // Include Infobip classes
 use Infobip\Configuration;
@@ -16,6 +17,7 @@ use Infobip\Model\SmsAdvancedTextualRequest;
 class PagesController extends AbstractController
 {
     #[Route(path: '/send_sms', name: 'send_sms')]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function index(): Response
     {
         // 1. Create configuration object and client

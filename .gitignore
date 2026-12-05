@@ -31,3 +31,8 @@ phpstan.neon
 ###< phpstan/phpstan ###
 
 /.idea
+
+###> donnees locales ###
+/BD/
+*.sql
+###< donnees locales ###

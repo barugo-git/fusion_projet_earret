@@ -76,6 +76,8 @@ class DossierController extends AbstractController
 
 
     #[Route(path: '/new', name: 'app_dossier_new')]
+    // Point d'entrée unique des recours (manuel 4.1.1) : même accès que le dépôt en trois étapes.
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION")'))]
     public function new(
         #[CurrentUser] User    $user,
         Request $request,
@@ -435,6 +437,7 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/transfert-dossier/{id}', name: 'admin_transfert_dossier_user', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_GREFFIER_EN_CHEF')]
     public function affectionUser(#[CurrentUser] User    $user, Request $request, AffecterUserRepository $affecterUserRepository, Dossier $dossier): Response
     {
         $affecterStructure = new AffecterUser();
@@ -581,6 +584,7 @@ class DossierController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_dossier_delete', methods: ['POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_SUPER_ADMIN")'))]
     public function delete(#[CurrentUser] User    $user, Request $request, Dossier $dossier, DossierRepository $dossierRepository): Response
     {
         if ($this->isCsrfTokenValid('delete' . $dossier->getId(), $request->request->get('_token'))) {
@@ -591,10 +595,12 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/programmer-une-audience', name: 'app_audience_new1', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function audience(#[CurrentUser] User    $user, Request $request, AudienceRepository $audienceRepository, MailerInterface $mailer, DossierRepository $dossierRepository): Response
     {
         $audience = new Audience();
-        $form = $this->createForm(AudienceType::class, $audience);
+        // Sans l'utilisateur, le formulaire ne proposait aucun dossier.
+        $form = $this->createForm(AudienceType::class, $audience, ['user' => $this->getUser()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -718,6 +724,7 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/arret/{id}', name: 'admin_arret_new', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function arrets(
         #[CurrentUser] User    $user,
         Dossier      $dossier,
@@ -906,7 +913,9 @@ class DossierController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_dossier_edit', methods: ['GET', 'POST'])]
-
+    // Les données d'enregistrement du recours relèvent du bureau d'orientation et du greffe.
+    // Le bouton « Modifier » n'est affiché qu'à l'agent de saisie et au bureau d'orientation.
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION") or is_granted("ROLE_AGENT_DE_SAISIE")'))]
     public function edit(#[CurrentUser] User    $user, Request $request, Dossier $dossier, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(DossierModifType::class, $dossier);

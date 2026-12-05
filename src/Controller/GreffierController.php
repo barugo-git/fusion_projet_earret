@@ -63,10 +63,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use function Symfony\Component\Mime\from;
 
+// Chaque action est réservée au greffe (greffier ou greffier en chef), sauf le dépôt du mémoire
+// ampliatif, fait par le requérant depuis la page de suivi (route publique dans security.yaml).
 #[Route(path: '/greffier/dossiers')]
 class GreffierController extends AbstractController
 {
     #[Route(path: '/list-recours', name: 'greffier_recours_list')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function index(DossierRepository $dossierRepository): Response
     {
         return $this->render('greffe/liste-recours-by-greffier.html.twig', [
@@ -75,6 +78,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/recours-en-d-ouverture', name: 'greffier_en_d_ouverture')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function recoursEnOuverture(DossierRepository $dossierRepository): Response
     {
         $listRecours = $dossierRepository->recourstransfererParGreffierChef($this->getUser());
@@ -84,6 +88,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/dossier-ouverture/{id}', name: 'greffier_dossier_open')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function ouvertureDossier(Request $request, Dossier $dossier, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(OuvertureDossierType::class, $dossier);
@@ -103,6 +108,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/liste-dossier-ouvert/', name: 'greffier_dossier_open_list')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function ListeDossierOuvert(DossierRepository $dossierRepository): Response
     {
         return $this->render('greffe/liste-autorisation-greffe.html.twig', [
@@ -111,6 +117,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/conclusion-parquet-pour-avis-parties/', name: 'greffier_dossier_conclusion_parquet')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function dossierConclusionParquet(DossierRepository $dossierRepository): Response
     {
         return $this->render('greffe/avis_parties.html.twig', [
@@ -119,6 +126,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/consignation/{id}', name: 'greffier_dossier_consignation')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function paiementConsigne(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(ConsignationDossierType::class, $dossier);
@@ -189,6 +197,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/memoire-en-defense/{id}', name: 'greffier_dossier_memoire_en_defense')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function memoireEnDefense(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(MemoireEnDefenseDossierType::class, $dossier);
@@ -212,6 +221,7 @@ class GreffierController extends AbstractController
         ]);
     }
     #[Route(path: '/reposnse-mesures-instruction/instruction/{id}', name: 'greffier_rapporteur_mesures_instructions_reponse')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function reponsemesuresInstruction(
         Request $request,
         DossierRepository $dossierRepository,
@@ -285,6 +295,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/reposnse-mesures-instruction/instruction/edit/{id}', name: 'greffier_rapporteur_mesures_instructions_reponse_edit')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function reponsemesuresInstructionComplete(
         Request $request,
         DossierRepository $dossierRepository,
@@ -363,6 +374,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/cloture-dossier/{id}', name: 'greffier_cloture_dossier')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function clotureDossier(Request $request, Dossier $dossier, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(ClotureDossierType::class, $dossier);
@@ -382,10 +394,12 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/programmer-une-audience', name: 'greffier_audience_new', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function audience(Request $request, AudienceRepository $audienceRepository, MailerInterface $mailer, DossierRepository $dossierRepository): Response
     {
         $audience = new Audience();
-        $form = $this->createForm(AudienceType::class, $audience);
+        // Sans l'utilisateur, le formulaire ne proposait aucun dossier.
+        $form = $this->createForm(AudienceType::class, $audience, ['user' => $this->getUser()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -458,6 +472,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/audience-programme/{id}', name: 'greffier_audience_programme', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function audienceProgramme(Audience $audience): Response
     {
         return $this->render('dossier/audience_programme.html.twig', [
@@ -466,6 +481,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/audiences/liste', name: 'greffier_audience_liste', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function listeAudience(AudienceRepository $audienceRepository): Response
     {
         $audiences = $audienceRepository->findBy([], ['id' => 'DESC']);
@@ -476,6 +492,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/dossier-audience', name: 'greffier_audience_dossier', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function dossierPasseEnAudience(DossierRepository $dossierRepository): Response
     {
         return $this->render('greffe/dossier-audience-by-greffier.html.twig', [
@@ -486,6 +503,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/deliberation-dossier/{id}', name: 'greffier_deliberation_dossier')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function deliberationDossier(Request $request, Dossier $dossier, DossierRepository $dossierRepository, DeliberationDossiersRepository $deliberationDossiersRepository): Response
     {
         $delibre = new DeliberationDossiers();
@@ -506,6 +524,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/liste-deliberation-dossier', name: 'greffier_deliberation_dossier_list')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function listeDossierDeliberes(DossierRepository $dossierRepository): Response
     {
         return $this->render('greffe/dossier-delibere-by-greffier.html.twig', [
@@ -546,6 +565,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '{id}/mise-a-jour-statut/', name: 'greffier_mise_ajour')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function ajouterMouvement(Request $request, Dossier $dossier, EntityManagerInterface $em, StatutRepository $statutRepository, MailService $mailService): Response
     {
         $mouvement = new Mouvement();
@@ -587,6 +607,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/mise-a-jour-historique/{id}', name: 'dossier_historique')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function historique(Dossier $dossier, EntityManagerInterface $em): Response
     {
         $mouvements = $dossier->getMouvements();
@@ -598,6 +619,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/mise-a-jour/{id}/update', name: 'mouvement_update')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function historiqueedit(Request $request, Mouvement $mouvement, EntityManagerInterface $em): Response
     {
         $dossier = $mouvement->getDossier();
@@ -621,6 +643,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/publier-calendrier', name: 'greffier_publie_calendrier', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function publierCalendrier(Request $request, FileUploader $fileUploader, DossierRepository $dossierRepository, MailerInterface $mailer): Response
     {
         $form = $this->createForm(CalendrierType::class, null, [
@@ -655,6 +678,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/arret/{id}', name: 'greffier_arret_new', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function arrets(
         #[CurrentUser] User    $user,
         Dossier  $dossier,

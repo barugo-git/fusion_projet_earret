@@ -20,6 +20,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Security\Http\LoginLink\LoginLinkHandlerInterface;
 
@@ -174,6 +175,7 @@ class SecurityController extends AbstractController
     }
 
     #[Route(path: '/{id}/activationcompte', name: 'actvationcompte', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function activation(Request $request, User $user,MailerInterface $mailer,EntityManagerInterface $entityManager): \Symfony\Component\HttpFoundation\RedirectResponse{
 
 //        $form = $this->createForm(UserType::class, $user);
@@ -217,6 +219,7 @@ class SecurityController extends AbstractController
 
 
     #[Route(path: '/{id}/desaactivationcompte', name: 'deactvationcompte', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function desactivation(User $user,MailerInterface $mailer,EntityManagerInterface $entityManager): \Symfony\Component\HttpFoundation\RedirectResponse{
 
 //        $form = $this->createForm(UserType::class, $user);

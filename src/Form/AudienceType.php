@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Audience;
 use App\Entity\Dossier;
+use App\Entity\MesuresInstructions;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -41,12 +42,31 @@ class AudienceType extends  ApplicationType
                 'label' => 'Dossiers à soumettre lors de l\'audience',
                 'query_builder' => function (EntityRepository $er) use ($user) {
                     if ($user) {
+                        // Mise au rôle (manuel de procédures, partie IV) : le rapport est déposé et le
+                        // Parquet général a rendu ses conclusions (intervention obligatoire, 4.1.1).
+                        // - Chambre administrative (4.2) : les conclusions du PG suffisent.
+                        // - Chambre judiciaire (4.3) : les conclusions doivent en plus avoir été
+                        //   communiquées aux parties (mesure 'AVIS DEUX PARTIES' exécutée par le greffe).
+                        // L'ancien état 'PRET POUR AUDIENCE' n'était posé nulle part : la liste restait vide.
+                        $communicationFaite = 'SELECT m.id FROM ' . MesuresInstructions::class . ' m'
+                            . ' WHERE m.dossier = d AND m.nature = :avisParties AND m.etat = :contacte';
+
                         return $er->createQueryBuilder('d')
                             ->innerJoin('d.userDossiers', 'ud')
-                            ->where('d.etatDossier = :etat')
+                            ->innerJoin('d.structure', 'chambre')
+                            ->where('d.finMesuresInstruction = true')
                             ->andWhere('ud.user = :userId')
-                            ->setParameter('etat', 'PRET POUR AUDIENCE')
-                            ->setParameter('userId', $user->getId());
+                            ->andWhere(
+                                '(chambre.codeStructure = :ca AND d.etatDossier IN (:etatsCA))'
+                                . ' OR (chambre.codeStructure = :cj AND d.etatDossier = :avisGreffe AND EXISTS(' . $communicationFaite . '))'
+                            )
+                            ->setParameter('userId', $user->getId())
+                            ->setParameter('ca', 'CA')
+                            ->setParameter('cj', 'CJ')
+                            ->setParameter('etatsCA', ['CONCLUSION DISPONIBLE', 'AVIS GREFFE'])
+                            ->setParameter('avisGreffe', 'AVIS GREFFE')
+                            ->setParameter('avisParties', 'AVIS DEUX PARTIES')
+                            ->setParameter('contacte', 'CONTACTE');
                     } else {
                         // Gérer le cas où l'utilisateur est null (peut-être une authentification requise)
                         return $er->createQueryBuilder('d')

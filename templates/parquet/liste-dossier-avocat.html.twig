@@ -69,9 +69,12 @@
                                                     <i class="ri-stack-fill"></i>
                                                 </a>
 
+                                                {# La clôture du dossier est réservée au greffe. #}
+                                                {% if is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF') %}
                                                 <a href="{{ path('greffier_cloture_dossier',{'id':dossier.id}) }}" title="Fermer le dossier">
                                                     <i class="ri-inbox-archive-line"></i>
                                                 </a>
+                                                {% endif %}
 
                                             </td>
                                         </tr>

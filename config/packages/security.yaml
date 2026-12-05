@@ -35,20 +35,9 @@ security:
                 # checkbox in the login form (see below), uncomment the
                 # following line to always enable it.
                 always_remember_me: true
-#    role_hierarchy:
-        # un membre avec le ROLE_ADMIN aura également le ROLE_USER
-
-        # Le ROLE_SUPER_ADMIN avec le ROLE_ALLOWED_TO_SWITCH qui permet de s'authentifier en se faisant passer pour n'importe quel membre. Particulièrement utile pour débugger son code.
-#        ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH,ROLE_CONSEILLER,
-#                           ROLE_SUPERVISEUR,ROLE_BUREAU_ORIENTATION,
-#                           ROLE_GREFFIER,ROLE_GREFFIER_EN_CHEF ,ROLE_PCA,
-#                           ROLE_PCJ,ROLE_PCS, ROLE_PROCUREUR_GENERAL,
-#                           ROLE_AVOCAT_GENERAL,
-#                           ROLE_PRESIDENT_DE_STRUCTURE,
-#                           ROLE_PRESIDENT_DE_SECTION,
-#        ]
-#        ROLE_SUPERVISEUR: [ROLE_BUREAU_ORIENTATION]
-#        ROLE_: [ROLE_GREFFIER]
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_USER]
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN]
 
 
 
@@ -61,12 +50,23 @@ security:
 
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
+    # Seules les pages publiques (depot en ligne, suivi, paiement, connexion) sont ouvertes.
+    # Tout le reste exige un utilisateur connecte ; les controleurs precisent ensuite le role.
+    # Seul le premier motif qui correspond est applique.
     access_control:
-    # - { path: ^/admin, roles: ROLE_ADMIN }
-    # - { path: ^/profile, roles: ROLE_USER }
-#
-#    - { path: '^/', roles: IS_AUTHENTICATED_FULLY, requires_channel: https }
-#    - { path: ^/login, roles: IS_AUTHENTICATED_ANONYMOUSLY }
+        - { path: '^/$', roles: PUBLIC_ACCESS }
+        - { path: '^/(assets|bundles)/', roles: PUBLIC_ACCESS }
+        - { path: '^/depot-recours', roles: PUBLIC_ACCESS }
+        - { path: '^/nous-contacter', roles: PUBLIC_ACCESS }
+        - { path: '^/(login|logout|lien_de_connexion|reset-password)', roles: PUBLIC_ACCESS }
+        - { path: '^/verify/email', roles: PUBLIC_ACCESS }
+        - { path: '^/ajax/localite/', roles: PUBLIC_ACCESS }
+        - { path: '^/paiement-consignation/admin', roles: ROLE_USER }
+        # Paiement en ligne, depot de la preuve de consignation et du memoire ampliatif par le requerant
+        # depuis la page de suivi. A proteger au lot 1 par le code de suivi.
+        - { path: '^/paiement-consignation/', roles: PUBLIC_ACCESS }
+        - { path: '^/greffier/dossiers/memoire-ampliatif/', roles: PUBLIC_ACCESS }
+        - { path: '^/', roles: ROLE_USER }
 
 when@test:
     security:

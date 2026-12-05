@@ -23,7 +23,6 @@ use App\Form\RapportConseillerRapporteurType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use App\Form\MesuresInstructionsConclusionsType;
 use App\Repository\MesuresInstructionsRepository;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -33,6 +32,9 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 #[IsGranted('ROLE_CONSEILLER')]
 class ConseillerRapporteurController extends AbstractController
 {
+    private const LIBELLE_COMMUNICATION_CONCLUSIONS = 'Communication des conclusions du Parquet général aux parties pour observations';
+    private const DELAI_OBSERVATIONS_CONCLUSIONS = 30;
+
     #[Route(path: '/', name: 'app_conseiller_rapporteur')]
     public function index(DossierRepository $dossierRepository): Response
     {        //dd( $dossierRepository,$this->getUser()->getId()->toBinary());
@@ -214,7 +216,8 @@ class ConseillerRapporteurController extends AbstractController
             $dossierRepository->add($dossier, true);
 
             $this->addFlash('success', 'Le rapport a été uploadé avec succès');
-            return $this->redirectToRoute('greffier_dossier_open_list');
+            // Avant : renvoyait vers la liste du greffier, désormais réservée au greffe.
+            return $this->redirectToRoute('app_conseiller_rapporteur');
         }
 
         return $this->render('conseiller_rapporteur/productionRapport.html.twig', [
@@ -233,33 +236,56 @@ class ConseillerRapporteurController extends AbstractController
     }
 
     #[Route(path: '/nouvelle-mesure-instruction-avis-parties/dossier/{id}', name: 'cr_mesure_instruction_avis_partie')]
-    public function mesuresInstructionConclusion(UserRepository $userRepository, UserDossierRepository $userDossierRepository, MesuresInstructionsRepository $mesuresInstructionsRepository, Request $request, DossierRepository $dossierRepository, Dossier $dossier): Response
+    public function mesuresInstructionConclusion(UserDossierRepository $userDossierRepository, MesuresInstructionsRepository $mesuresInstructionsRepository, InstructionsRepository $instructionsRepository, EntityManagerInterface $entityManager, Request $request, Dossier $dossier): Response
     {
-        $instructions = new MesuresInstructions();
-        $instructions->setInstruction("TRANSMETTRE LES CONCLUSIONS DU PARQUET GENERAL AUX DEUX PARTIES POUR AVIS");
-        $instructions->setDelais(90);
-        $instructions->setNature('AVIS DEUX PARTIES');
-        $instructions->setPartiesConcernes('Aux deux Parties');
+        // Manuel de procédures, 4.3 : le rapporteur fait communiquer les conclusions du Parquet général
+        // aux parties, qui ont 30 jours pour présenter leurs observations.
+        // Avant : setInstruction() recevait un texte et setDelais() n'existe pas, la page plantait.
+        $instruction = $instructionsRepository->findOneBy(['libelle' => self::LIBELLE_COMMUNICATION_CONCLUSIONS]);
+        if (!$instruction) {
+            $instruction = new Instructions();
+            $instruction->setLibelle(self::LIBELLE_COMMUNICATION_CONCLUSIONS);
+            $instruction->setDelais(self::DELAI_OBSERVATIONS_CONCLUSIONS);
+            $instruction->setActive(true);
+            // Enregistrée tout de suite pour figurer, présélectionnée, dans la liste du formulaire.
+            $entityManager->persist($instruction);
+            $entityManager->flush();
+        }
 
-        $form = $this->createForm(MesuresInstructionsConclusionsType::class, $instructions);
+        $mesure = new MesuresInstructions();
+        $mesure->setInstruction($instruction);
+        $mesure->setPartiesConcernes('Aux deux parties');
+
+        $form = $this->createForm(MesuresInstructionsType::class, $mesure);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $idgreffier = $userDossierRepository->findOneBy([
+            $greffier = $userDossierRepository->findOneBy([
                 'dossier' => $dossier,
                 'profil' => 'GREFFIER'
             ]);
-
-            $instructions->setGreffier($idgreffier->getUser());
-            $instructions->setDossier($dossier);
-
-            if (in_array('ROLE_CONSEILLER', $this->getUser()->getRoles(), true)) {
-                $instructions->setConseillerRapporteur($this->getUser());
+            if (!$greffier) {
+                $this->addFlash('error', 'Aucun greffier n\'est affecté à ce dossier.');
+                return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $dossier->getId()]);
             }
+
+            // Le rapporteur peut choisir une autre instruction ; sans choix, on garde la communication des conclusions.
+            if (!$mesure->getInstruction()) {
+                $mesure->setInstruction($instruction);
+            }
+
+            $delai = $mesure->getInstruction()->getDelais() ?? self::DELAI_OBSERVATIONS_CONCLUSIONS;
+            $mesure->setNature('AVIS DEUX PARTIES');
+            $mesure->setGreffier($greffier->getUser());
+            $mesure->setDossier($dossier);
+            $mesure->setConseillerRapporteur($this->getUser());
+            $mesure->setCreatedAt(new \DateTime());
+            $mesure->setTermineAt((new \DateTime())->modify("+{$delai} days"));
+            $mesure->setEtat('EN COURS');
 
             $dossier->setEtatDossier('AVIS GREFFE');
 
-            $mesuresInstructionsRepository->add($instructions, true);
+            $mesuresInstructionsRepository->add($mesure, true);
 
             return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $dossier->getId()]);
         }

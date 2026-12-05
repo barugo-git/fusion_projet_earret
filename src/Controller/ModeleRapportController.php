@@ -18,11 +18,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/modele/rapport')]
 class ModeleRapportController extends AbstractController
 {
     #[Route('/', name: 'app_modele_rapport_index', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function index(EntityManagerInterface $em): Response
     {
         $modeleRapports = $em->getRepository(ModeleRapport::class)->findAll();
@@ -32,6 +34,7 @@ class ModeleRapportController extends AbstractController
     }
 
     #[Route('/new', name: 'app_modele_rapport_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function new(Request $request, EntityManagerInterface $em, FileUploader $fileUploader): Response
     {
         $modele = new ModeleRapport();
@@ -70,6 +73,7 @@ class ModeleRapportController extends AbstractController
         ]);
     }
     #[Route('/sections/{structureId}', name: 'get_sections', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function getSections(SectionRepository $sectionRepository, string $structureId): JsonResponse
     {
         $sections = $sectionRepository->findBy(['structure' => $structureId]);
@@ -115,6 +119,7 @@ class ModeleRapportController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_modele_rapport_show', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function show(ModeleRapport $modele): Response
     {
         return $this->render('modele/show.html.twig', [
@@ -123,6 +128,7 @@ class ModeleRapportController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_modele_rapport_edit', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function edit(Request $request, ModeleRapport $modele, EntityManagerInterface $em, FileUploader $fileUploader): Response
     {
         $ancienFichier = $modele->getFichier(); // Conserver l'ancien fichier
@@ -158,6 +164,7 @@ class ModeleRapportController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'app_modele_rapport_delete', methods: ['POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function delete(
         Request $request,
         ModeleRapport $modele,
