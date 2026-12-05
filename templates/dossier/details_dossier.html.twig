@@ -500,7 +500,8 @@
                       {% endfor %}
                     </tbody>
                   </table>
-                  {% if dossier.statut == 'Dossier au Rôle' or dossier.finMesuresInstruction == true %}
+                  {# En procédure judiciaire, l'instruction peut être close avant le dépôt du rapport final. #}
+                  {% if dossier.rapportCR %}
                     <div class="mt-20 alert alert-border-left alert-dismissible fade show material-shadow" role="alert">
                       <h5>Resume des Conclusion du Conseiller Rapporteur :</h5>
                       {{ dossier.rapportDescriptionCR }}

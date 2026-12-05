@@ -57,10 +57,14 @@
                                                 {% endif %}
                                             </strong></td>
                                         <td>
-                                            <a  href="{{  dossier.piecesDoc[0].rapportFichier  }}"  title="Voir les conclusions du parquet" target="_blank">
+                                            {% if dossier.piecesDoc|length > 0 %}
+                                            <a  href="{{  dossier.piecesDoc|first.rapportFichier  }}"  title="Voir les conclusions du parquet" target="_blank">
                                                 <i class="ri-file-copy-2-fill align-bottom me-2 text-muted"></i> <br>
                                                 Détails
                                             </a>
+                                            {% else %}
+                                            <span class="text-muted small">Document non joint</span>
+                                            {% endif %}
 
                                         </td>
                                         <td>
@@ -76,12 +80,35 @@
                                                             Détails
                                                         </a>
                                                     </li>
+                                                    {% if not dossier.hasCommunicationConclusions %}
                                                     <li>
-                                                        <a class="dropdown-item" href="{{ path('cr_mesure_instruction_avis_partie',{'id':dossier.id}) }}" title="Voir les détails du recours">
+                                                        <a class="dropdown-item" href="{{ path('cr_mesure_instruction_avis_partie',{'id':dossier.id}) }}" title="Faire communiquer les conclusions aux parties par le greffe">
                                                             <i class="ri-eye-fill align-bottom me-2 text-muted"></i>
                                                            Transférer au Greffier
                                                         </a>
                                                     </li>
+                                                    {% else %}
+                                                    <li>
+                                                        <a class="dropdown-item" href="{{ path('greffier_mesures_instructions_dossier_list',{'id':dossier.id}) }}">
+                                                            <i class="ri-search-eye-fill align-bottom me-2 text-muted"></i>
+                                                            Suivre la communication aux parties
+                                                        </a>
+                                                    </li>
+                                                    {% endif %}
+                                                    {# Procédure judiciaire (manuel 4.3) : rapport final après la communication aux parties. #}
+                                                    {% if dossier.suitProcedureJudiciaire and dossier.rapportCR is null %}
+                                                    <li class="dropdown-divider"></li>
+                                                    {% if dossier.communicationConclusionsFaite %}
+                                                    <li>
+                                                        <a class="dropdown-item" href="{{ path('app_conseiller_rapporteur_rapport',{'id':dossier.id}) }}">
+                                                            <i class="ri-download-2-fill align-bottom me-2 text-muted"></i>
+                                                            Téléverser le rapport final
+                                                        </a>
+                                                    </li>
+                                                    {% else %}
+                                                    <li><span class="dropdown-item-text small text-muted">Rapport final : après la communication aux parties</span></li>
+                                                    {% endif %}
+                                                    {% endif %}
 
                                                 </ul>
                                             </div>

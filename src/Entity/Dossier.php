@@ -15,6 +15,18 @@ class Dossier
     /** Libellé de l'objet « pourvoi en cassation » (table objet). */
     public const OBJET_CASSATION = 'Recours en cassation';
 
+    /**
+     * Statut posé à la clôture de l'instruction : c'est lui qui fait apparaître le dossier dans la liste
+     * « Affectation au parquet » du président de chambre.
+     */
+    public const STATUT_INSTRUCTION_CLOSE = 'Dossier audiencé';
+
+    /** Nature de la mesure de communication des conclusions du Parquet général aux parties. */
+    public const NATURE_COMMUNICATION_CONCLUSIONS = 'AVIS DEUX PARTIES';
+
+    /** Délai d'instruction du manuel (« six mois sauf urgence »), compté depuis la désignation du rapporteur. */
+    public const DELAI_INSTRUCTION = '+6 months';
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
@@ -1068,6 +1080,66 @@ class Dossier
         $this->rapportCR = $rapportCR;
 
         return $this;
+    }
+
+    /**
+     * Procédure de la chambre judiciaire (manuel 4.3) : chambre judiciaire, et pourvois en cassation
+     * de la chambre administrative (4.4.1). Le rapport final vient après les conclusions du Parquet
+     * général et leur communication aux parties.
+     */
+    public function suitProcedureJudiciaire(): bool
+    {
+        return $this->getStructure()?->getCodeStructure() === 'CJ'
+            || $this->getObjet()?->getName() === self::OBJET_CASSATION;
+    }
+
+    /**
+     * Mesures d'instruction que le greffe n'a pas encore déclarées terminées
+     * (hors communication des conclusions, qui suit la clôture de l'instruction).
+     *
+     * @return MesuresInstructions[]
+     */
+    public function getMesuresNonTerminees(): array
+    {
+        return array_values(array_filter(
+            $this->getMesuresInstructions()->toArray(),
+            fn (MesuresInstructions $m) => $m->getNature() !== self::NATURE_COMMUNICATION_CONCLUSIONS
+                && !$m->getReponses()?->isTermine(),
+        ));
+    }
+
+    public function hasCommunicationConclusions(): bool
+    {
+        foreach ($this->getMesuresInstructions() as $mesure) {
+            if ($mesure->getNature() === self::NATURE_COMMUNICATION_CONCLUSIONS) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** La communication des conclusions aux parties a été exécutée par le greffe. */
+    public function isCommunicationConclusionsFaite(): bool
+    {
+        foreach ($this->getMesuresInstructions() as $mesure) {
+            if ($mesure->getNature() === self::NATURE_COMMUNICATION_CONCLUSIONS && $mesure->getEtat() === 'CONTACTE') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Fin du délai d'instruction de six mois, ou null si le rapporteur n'est pas encore désigné. */
+    public function getDateLimiteInstruction(): ?\DateTimeImmutable
+    {
+        $designation = $this->getAffecterSection()?->getDateAffectation();
+        if (!$designation || !$this->getAffecterSection()->getConseillerRapporteur()) {
+            return null;
+        }
+
+        return \DateTimeImmutable::createFromInterface($designation)->modify(self::DELAI_INSTRUCTION);
     }
 
     public function getObservationDescriptionRequerante(): ?string

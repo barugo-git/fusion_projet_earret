@@ -79,6 +79,18 @@
                                                 <span class="badge bg-danger-subtle text-danger text-uppercase">Non débutées</span>
 
                                             {% endif %}
+                                            {# Manuel, partie IV : instruction en six mois sauf urgence, depuis la désignation du rapporteur. #}
+                                            {% set limite = dossier.dateLimiteInstruction %}
+                                            {% if limite and not dossier.finMesuresInstruction %}
+                                                {% set restants = ((limite|date('U') - 'now'|date('U')) / 86400)|round(0, 'floor') %}
+                                                <div class="small mt-1 {{ restants < 0 ? 'text-danger fw-semibold' : (restants <= 30 ? 'text-warning' : 'text-muted') }}">
+                                                    {% if restants < 0 %}
+                                                        Délai de 6 mois dépassé depuis le {{ limite|date('d/m/Y') }}
+                                                    {% else %}
+                                                        Délai d'instruction : {{ limite|date('d/m/Y') }} ({{ restants }} j)
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
                                         </td>
 
                                         <td>
@@ -93,42 +105,50 @@
                                                                href="{{ path('admin_dossier_details',{'id':dossier.id}) }}">
                                                                 <i class="ri-eye-fill align-bottom me-2 text-muted"></i> Details du dossier</a>
                                                         </li>
-														 <li>
-														<a class="dropdown-item edit-list" data-edit-id="5"
-                                                           href="{{ path('app_conseiller_rapporteur_nouvelle_mesure_instruction',{'id':dossier.id}) }}">
-                                                                <i class="ri-pencil-fill align-bottom me-2 text-muted"></i> Nouvelles mesures d'instructions
-                                                            </a>
- </li>
-                                                           {% if dossier.mesuresInstructions|length > 0 %}
-                                                               <li>
-                                                            <a class="dropdown-item remove-list"
-                                                               href="{{ path('greffier_mesures_instructions_dossier_list',{'id':dossier.id}) }}">
-                                                                <i class="ri-search-eye-fill align-bottom me-2 text-muted"></i>  Voir les mesures d'instructions
-                                                            </a>
-                                                               </li>
+                                                        {# Instruction close : plus de nouvelle mesure (avant, le lien restait proposé). #}
+                                                        {% if not dossier.finMesuresInstruction %}
+                                                            <li>
+                                                                <a class="dropdown-item edit-list"
+                                                                   href="{{ path('app_conseiller_rapporteur_nouvelle_mesure_instruction',{'id':dossier.id}) }}">
+                                                                    <i class="ri-pencil-fill align-bottom me-2 text-muted"></i> Nouvelles mesures d'instructions
+                                                                </a>
+                                                            </li>
+                                                        {% endif %}
+                                                        {% if dossier.mesuresInstructions|length > 0 %}
+                                                            <li>
+                                                                <a class="dropdown-item remove-list"
+                                                                   href="{{ path('greffier_mesures_instructions_dossier_list',{'id':dossier.id}) }}">
+                                                                    <i class="ri-search-eye-fill align-bottom me-2 text-muted"></i>  Voir les mesures d'instructions
+                                                                </a>
+                                                            </li>
 
-                                                                   {% if dossier.finMesuresInstruction == false %}
-                                                               <li>
-
-                                                               <a class="dropdown-item edit-list" data-edit-id="1"
-                                                                  href="{{ path('app_conseiller_rapporteur_nouvelle_mesure_instruction',{'id':dossier.id}) }}">
-                                                                <i class="ri-pencil-fill align-bottom me-2 text-muted"></i> Nouvelles mesures d'instructions
-                                                            </a>
-                                                                </li>
-                                                           {% endif %}
-
-
-
-                                                               <li class="dropdown-divider"> </li>
-                                                               <li>
-                                                            <a class="dropdown-item edit-list" data-edit-id="1"
-                                                               href="{{ path('app_conseiller_rapporteur_rapport',{'id':dossier.id}) }}">
-                                                                <i class="ri-download-2-fill align-bottom me-2 text-muted"></i> Téléverser le rapport
-                                                            </a>
-                                                               </li>
-
-
-                                                           {% endif %}
+                                                            {% if not dossier.finMesuresInstruction %}
+                                                                <li class="dropdown-divider"> </li>
+                                                                {% if dossier.mesuresNonTerminees|length > 0 %}
+                                                                    <li><span class="dropdown-item-text small text-muted">
+                                                                        {{ dossier.mesuresNonTerminees|length }} mesure(s) pas encore terminée(s) par le greffe
+                                                                    </span></li>
+                                                                {% elseif dossier.suitProcedureJudiciaire %}
+                                                                    {# Procédure judiciaire : clôture sans rapport ; le rapport final suit les conclusions du PG. #}
+                                                                    <li>
+                                                                        <form method="post" action="{{ path('cr_cloture_instruction', {'id': dossier.id}) }}"
+                                                                              onsubmit="return confirm('Clore l\'instruction ? Plus aucune mesure ne pourra être prescrite.');">
+                                                                            <input type="hidden" name="_token" value="{{ csrf_token('cloture' ~ dossier.id) }}">
+                                                                            <button type="submit" class="dropdown-item">
+                                                                                <i class="ri-lock-fill align-bottom me-2 text-muted"></i> Clore l'instruction (dossier en état)
+                                                                            </button>
+                                                                        </form>
+                                                                    </li>
+                                                                {% else %}
+                                                                    <li>
+                                                                        <a class="dropdown-item edit-list"
+                                                                           href="{{ path('app_conseiller_rapporteur_rapport',{'id':dossier.id}) }}">
+                                                                            <i class="ri-download-2-fill align-bottom me-2 text-muted"></i> Téléverser le rapport
+                                                                        </a>
+                                                                    </li>
+                                                                {% endif %}
+                                                            {% endif %}
+                                                        {% endif %}
 
                                                     </ul>
                                                 </div>

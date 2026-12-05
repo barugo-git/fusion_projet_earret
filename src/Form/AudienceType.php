@@ -62,7 +62,8 @@ class AudienceType extends  ApplicationType
                             ->andWhere('ud.user = :userId')
                             ->andWhere(
                                 '(chambre.codeStructure = :ca AND (objet.id IS NULL OR objet.name <> :cassation) AND d.etatDossier IN (:etatsCA))'
-                                . ' OR (' . $procedureJudiciaire . ' AND d.etatDossier = :avisGreffe AND EXISTS(' . $communicationFaite . '))'
+                                // Procédure judiciaire : le rapport final suit la communication (4.3), il doit être déposé.
+                                . ' OR (' . $procedureJudiciaire . ' AND d.etatDossier = :avisGreffe AND d.rapportCR IS NOT NULL AND EXISTS(' . $communicationFaite . '))'
                             )
                             ->setParameter('userId', $user->getId()->toBinary())
                             ->setParameter('ca', 'CA')
@@ -70,7 +71,7 @@ class AudienceType extends  ApplicationType
                             ->setParameter('cassation', Dossier::OBJET_CASSATION)
                             ->setParameter('etatsCA', ['CONCLUSION DISPONIBLE', 'AVIS GREFFE'])
                             ->setParameter('avisGreffe', 'AVIS GREFFE')
-                            ->setParameter('avisParties', 'AVIS DEUX PARTIES')
+                            ->setParameter('avisParties', Dossier::NATURE_COMMUNICATION_CONCLUSIONS)
                             ->setParameter('contacte', 'CONTACTE');
                     } else {
                         // Gérer le cas où l'utilisateur est null (peut-être une authentification requise)

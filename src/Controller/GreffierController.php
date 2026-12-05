@@ -6,6 +6,7 @@ use App\Entity\Arrets;
 use App\Entity\Audience;
 use App\Entity\DeliberationDossiers;
 use App\Entity\Dossier;
+use App\Entity\DossierPiecesJointes;
 use App\Entity\MesuresInstructions;
 use App\Entity\Mouvement;
 use App\Entity\ReponseMesuresInstructions;
@@ -42,6 +43,7 @@ use App\Service\FileUploader;
 use App\Service\MailService;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Form\FormInterface;
 use Infobip\Api\SendSmsApi;
 use Infobip\Configuration;
 use Infobip\Model\SmsAdvancedTextualRequest;
@@ -229,6 +231,7 @@ class GreffierController extends AbstractController
         ReponseMesuresInstructionsRepository $reponseMesuresInstructionsRepository,
         EntityManagerInterface $entityManager,
         MailService $mailService,
+        FileUploader $fileUploader,
     ): Response {
         $reponse = new ReponseMesuresInstructions();
         $form = $this->createForm(ReponseMesureType::class, $reponse);
@@ -236,6 +239,7 @@ class GreffierController extends AbstractController
         $dossier = $mesuresInstructions->getDossier();
         if ($form->isSubmitted() && $form->isValid()) {
             $reponse->setMesure($mesuresInstructions);
+            $this->enregistrerPieces($form, $dossier, $mesuresInstructions, $fileUploader, $entityManager);
             $reponseMesuresInstructionsRepository->add($reponse, true);
             $reponsePartieValue = $form->get('reponsePartie')->getData();
             if ($reponsePartieValue) {
@@ -302,16 +306,17 @@ class GreffierController extends AbstractController
         EntityManagerInterface $entityManager,
         ReponseMesuresInstructions $reponseMesuresInstructions,
         MailService $mailService,
-        ReponseMesuresInstructionsRepository $reponseMesuresInstructionsRepository
-
+        ReponseMesuresInstructionsRepository $reponseMesuresInstructionsRepository,
+        FileUploader $fileUploader,
     ): Response {
         $form = $this->createForm(ReponseMesureType::class, $reponseMesuresInstructions);
         $form->handleRequest($request);
         $dossierId = $reponseMesuresInstructions->getMesure()->getDossier()->getId();
         $mesuresInstructions = $reponseMesuresInstructions->getMesure();
         if ($form->isSubmitted() && $form->isValid()) {
-            $reponseMesuresInstructionsRepository->add($reponseMesuresInstructions, true);
             $dossier = $mesuresInstructions->getDossier();
+            $this->enregistrerPieces($form, $dossier, $mesuresInstructions, $fileUploader, $entityManager);
+            $reponseMesuresInstructionsRepository->add($reponseMesuresInstructions, true);
 
 
             // Récupère la valeur soumise du champ (true/false)
@@ -795,6 +800,25 @@ class GreffierController extends AbstractController
             'dossier' => $dossier,
             'form' => $form,
         ]);
+    }
+
+    /**
+     * Pièces jointes par le greffe à sa réponse à une mesure d'instruction : versées au dossier.
+     * Avant : le champ existait dans le formulaire mais n'était jamais lu, les fichiers étaient perdus.
+     */
+    private function enregistrerPieces(FormInterface $form, Dossier $dossier, MesuresInstructions $mesure, FileUploader $fileUploader, EntityManagerInterface $entityManager): void
+    {
+        foreach ($form->get('pieces') as $pieceForm) {
+            $fichier = $pieceForm->get('document')->getData();
+            if (!$fichier) {
+                continue;
+            }
+            $piece = new DossierPiecesJointes();
+            $piece->setName($pieceForm->get('name')->getData() ?: 'Pièce — ' . ($mesure->getInstruction()?->getLibelle() ?? "mesure d'instruction"));
+            $piece->setUrl($fileUploader->upload($fichier, $dossier->getReferenceDossier(), 'piecesJointes'));
+            $piece->setDossier($dossier);
+            $entityManager->persist($piece);
+        }
     }
 
     private function sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService)

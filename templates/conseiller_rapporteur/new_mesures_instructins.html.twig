@@ -80,6 +80,8 @@
 						</button>
 					</div>
 
+					{# Jeton CSRF : sans lui, la demande de communication des conclusions (validée) était toujours rejetée. #}
+					{% if form._token is defined %}{{ form_widget(form._token) }}{% endif %}
 					{{ form_end(form, {'render_rest': false}) }}
 				</div>
 			</div>

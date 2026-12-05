@@ -229,10 +229,12 @@ class DossierRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('d')
             ->innerJoin('d.affecterSection', 'u')
             ->andWhere('d.autorisation = true')
-            ->andWhere('d.etatDossier  = :etat')
+            ->andWhere('d.etatDossier IN (:etat)')
             ->andWhere('u.conseillerRapporteur = :cr')
             ->setParameter('cr', $conseilRapporteur->getId()->toBinary())
-            ->setParameter('etat', "AVIS CR")
+            // AVIS GREFFE : conclusions en cours de communication aux parties. Le dossier reste visible
+            // pour que le rapporteur dépose ensuite son rapport final (procédure judiciaire).
+            ->setParameter('etat', ['AVIS CR', 'AVIS GREFFE'])
             ->getQuery()
             ->getResult();
     }

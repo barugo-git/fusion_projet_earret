@@ -63,6 +63,12 @@ class ConseillerRapporteurController extends AbstractController
         MailService $mailService
 
     ): Response {
+        $this->verifierRapporteur($dossier, $userDossierRepository);
+        if ($dossier->isFinMesuresInstruction()) {
+            $this->addFlash('error', 'L\'instruction de ce dossier est close : plus aucune mesure d\'instruction ne peut être prescrite.');
+            return $this->redirectToRoute('app_conseiller_rapporteur');
+        }
+
         $mesureInstruction = new MesuresInstructions();
         $form = $this->createForm(MesuresInstructionsType::class, $mesureInstruction);
         $form->handleRequest($request);
@@ -75,6 +81,10 @@ class ConseillerRapporteurController extends AbstractController
                 'dossier' => $dossier,
                 'profil' => 'GREFFIER'
             ]);
+            if (!$idgreffier) {
+                $this->addFlash('error', 'Aucun greffier n\'est affecté à ce dossier.');
+                return $this->redirectToRoute('app_conseiller_rapporteur');
+            }
 
             if (!empty($nouvelleInstructionLibelle) && !empty($nouvelleInstructionDelai)) {
                 $instruction = new Instructions();
@@ -173,57 +183,133 @@ class ConseillerRapporteurController extends AbstractController
         ]);
     }
 
+    /**
+     * Dépôt du rapport du conseiller rapporteur (manuel, partie IV).
+     * - Chambre administrative (4.2) : le rapport clôt l'instruction, avant les conclusions du Parquet général.
+     * - Procédure judiciaire (4.3 et 4.4.1) : l'instruction est d'abord close sans rapport (cloture-instruction) ;
+     *   le rapport final vient après les conclusions du Parquet général et leur communication aux parties.
+     */
     #[Route(path: '/rapport-mesures-instructions/{id}', name: 'app_conseiller_rapporteur_rapport')]
-    public function rapportConseillerRapporteur(Request $request, Dossier $dossier, UserRepository $userRepository, StatutRepository $statutRepository, EntityManagerInterface $em, DossierRepository $dossierRepository, FileUploader $fileUploader, UserDossierRepository $userDossierRepository): Response
+    public function rapportConseillerRapporteur(Request $request, Dossier $dossier, UserRepository $userRepository, StatutRepository $statutRepository, EntityManagerInterface $em, FileUploader $fileUploader, UserDossierRepository $userDossierRepository): Response
     {
+        $this->verifierRapporteur($dossier, $userDossierRepository);
+        $procedureJudiciaire = $dossier->suitProcedureJudiciaire();
+
+        $refus = match (true) {
+            $dossier->getRapportCR() !== null => 'Le rapport de ce dossier a déjà été déposé.',
+            $procedureJudiciaire && !$dossier->isFinMesuresInstruction() => 'Dans cette procédure, clôturez d\'abord l\'instruction : le rapport final se dépose après les conclusions du Parquet général et leur communication aux parties.',
+            $procedureJudiciaire && !$dossier->isCommunicationConclusionsFaite() => 'Le rapport final se dépose une fois les conclusions du Parquet général communiquées aux parties par le greffe.',
+            !$procedureJudiciaire && $dossier->isFinMesuresInstruction() => 'L\'instruction de ce dossier est déjà close.',
+            !$procedureJudiciaire && $dossier->getMesuresNonTerminees() !== [] => $this->messageMesuresNonTerminees($dossier),
+            default => null,
+        };
+        if ($refus) {
+            $this->addFlash('error', $refus);
+            return $this->redirectToRoute($procedureJudiciaire && $dossier->isFinMesuresInstruction() ? 'cr_conclusion_parquet' : 'app_conseiller_rapporteur');
+        }
+
         $form = $this->createForm(RapportConseillerRapporteurType::class, $dossier);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $dossier->setFinMesuresInstruction(true);
-            $dossier->setFinMesuresInstructionAt(new \DateTime());
+            $document = $form->get('document')->getData();
+            if (!$document) {
+                $this->addFlash('error', 'Joignez le rapport signé.');
+            } else {
+                $dossier->setRapportCR($fileUploader->upload($document, $dossier->getReferenceDossier(), 'piecesJointes'));
 
-            $mouvement = new Mouvement();
-            $mouvement->setDateMouvement(new \DateTime());
-            $statut = $statutRepository->findOneBy(['libelle' => 'Dossier audiencé']);
-            $mouvement->setStatut($statut);
+                if ($procedureJudiciaire) {
+                    $this->signalerAuPresidentDeChambre($dossier, 'Rapport final', $userRepository, $em);
+                } else {
+                    $this->cloreInstruction($dossier, "Rapport de fin d'instruction", $statutRepository, $userDossierRepository, $userRepository, $em);
+                }
+                $em->flush();
 
-            $greffier = $userDossierRepository->findOneBy(['dossier' => $dossier, 'profil' => ['GREFFIER', 'GREFFIER EN CHEF']]);
-            $mouvement->setUser($greffier->getUser());
-            $mouvement->setDossier($dossier);
-            //dd($dossier);
-            $dossier->setStatut($mouvement->getStatut()->getLibelle());
+                $this->addFlash('success', $procedureJudiciaire
+                    ? 'Le rapport final a été déposé : le dossier peut être mis au rôle.'
+                    : 'Le rapport a été déposé et l\'instruction est close.');
 
-            $em->persist($mouvement);
-
-            $affectation = new AffecterUser();
-            $affectation->setDossier($dossier);
-            $affectation->setExpediteur($this->getUser());
-
-            $presidentChambre = $userRepository->findOneBy(['structure' => $this->getUser()->getStructure(), 'titre' => ['PRESIDENT DE STRUCTURE']]);
-            $affectation->setDestinataire($presidentChambre);
-            $affectation->setDateAffection(new \DateTime());
-            $affectation->setMotif("Rapport de fin d'instruction");
-
-            if ($form->get('document')->getData()) {
-                $image = $form->get('document')->getData();
-                $fmane = $dossier->getReferenceDossier();
-                $fichier = $fileUploader->upload($image, $fmane, 'piecesJointes');
-                $dossier->setRapportCR($fichier);
+                return $this->redirectToRoute($procedureJudiciaire ? 'cr_conclusion_parquet' : 'app_conseiller_rapporteur');
             }
-
-            $em->persist($affectation);
-            $dossierRepository->add($dossier, true);
-
-            $this->addFlash('success', 'Le rapport a été uploadé avec succès');
-            // Avant : renvoyait vers la liste du greffier, désormais réservée au greffe.
-            return $this->redirectToRoute('app_conseiller_rapporteur');
         }
 
         return $this->render('conseiller_rapporteur/productionRapport.html.twig', [
             'dossier' => $dossier,
             'form' => $form->createView(),
         ]);
+    }
+
+    /**
+     * Procédure judiciaire : le rapporteur déclare le dossier en état, ce qui le rend transmissible
+     * au Parquet général par le président de chambre. Le rapport final viendra plus tard.
+     */
+    #[Route(path: '/cloture-instruction/{id}', name: 'cr_cloture_instruction', methods: ['POST'])]
+    public function clotureInstruction(Request $request, Dossier $dossier, UserRepository $userRepository, StatutRepository $statutRepository, EntityManagerInterface $em, UserDossierRepository $userDossierRepository): Response
+    {
+        $this->verifierRapporteur($dossier, $userDossierRepository);
+
+        $refus = match (true) {
+            !$this->isCsrfTokenValid('cloture' . $dossier->getId(), (string) $request->request->get('_token')) => 'Jeton de sécurité invalide, recommencez.',
+            !$dossier->suitProcedureJudiciaire() => 'Dans cette procédure, l\'instruction se clôt par le dépôt du rapport.',
+            (bool) $dossier->isFinMesuresInstruction() => 'L\'instruction de ce dossier est déjà close.',
+            $dossier->getMesuresNonTerminees() !== [] => $this->messageMesuresNonTerminees($dossier),
+            default => null,
+        };
+        if ($refus) {
+            $this->addFlash('error', $refus);
+            return $this->redirectToRoute('app_conseiller_rapporteur');
+        }
+
+        $this->cloreInstruction($dossier, 'Fin d\'instruction : dossier en état', $statutRepository, $userDossierRepository, $userRepository, $em);
+        $em->flush();
+
+        $this->addFlash('success', 'L\'instruction est close. Le président de chambre peut transmettre le dossier au Parquet général ; vous déposerez le rapport final après la communication de ses conclusions aux parties.');
+
+        return $this->redirectToRoute('app_conseiller_rapporteur');
+    }
+
+    private function cloreInstruction(Dossier $dossier, string $motif, StatutRepository $statutRepository, UserDossierRepository $userDossierRepository, UserRepository $userRepository, EntityManagerInterface $em): void
+    {
+        $dossier->setFinMesuresInstruction(true);
+        $dossier->setFinMesuresInstructionAt(new \DateTime());
+        // Avant : le statut était cherché sous le seul libellé « Dossier audiencé » et la page plantait
+        // (erreur 500) quand la table statut l'écrivait autrement (« Dossiers audiencé »).
+        $dossier->setStatut(Dossier::STATUT_INSTRUCTION_CLOSE);
+
+        $mouvement = new Mouvement();
+        $mouvement->setDateMouvement(new \DateTime());
+        $mouvement->setDossier($dossier);
+        $mouvement->setStatut($statutRepository->findOneBy(['libelle' => [Dossier::STATUT_INSTRUCTION_CLOSE, 'Dossiers audiencé']]));
+        $mouvement->setUser($userDossierRepository->findOneBy(['dossier' => $dossier, 'profil' => ['GREFFIER', 'GREFFIER EN CHEF']])?->getUser());
+        $em->persist($mouvement);
+
+        $this->signalerAuPresidentDeChambre($dossier, $motif, $userRepository, $em);
+    }
+
+    private function signalerAuPresidentDeChambre(Dossier $dossier, string $motif, UserRepository $userRepository, EntityManagerInterface $em): void
+    {
+        $affectation = new AffecterUser();
+        $affectation->setDossier($dossier);
+        $affectation->setExpediteur($this->getUser());
+        $affectation->setDestinataire($userRepository->findOneBy(['structure' => $dossier->getStructure(), 'titre' => ['PRESIDENT DE STRUCTURE']]));
+        $affectation->setDateAffection(new \DateTime());
+        $affectation->setMotif($motif);
+        $em->persist($affectation);
+    }
+
+    /** Seul le conseiller rapporteur désigné sur le dossier agit sur son instruction. */
+    private function verifierRapporteur(Dossier $dossier, UserDossierRepository $userDossierRepository): void
+    {
+        if (!$userDossierRepository->findOneBy(['dossier' => $dossier, 'user' => $this->getUser(), 'profil' => 'CONSEILLER RAPPORTEUR'])) {
+            throw $this->createAccessDeniedException('Vous n\'êtes pas le rapporteur de ce dossier.');
+        }
+    }
+
+    private function messageMesuresNonTerminees(Dossier $dossier): string
+    {
+        $libelles = array_map(fn (MesuresInstructions $m) => $m->getInstruction()?->getLibelle() ?? 'mesure sans libellé', $dossier->getMesuresNonTerminees());
+
+        return 'Le dossier n\'est pas en état : le greffe n\'a pas terminé ces mesures d\'instruction : ' . implode(', ', $libelles) . '.';
     }
 
     #[Route(path: '/conclusions-parquets', name: 'cr_conclusion_parquet', methods: ['GET', 'POST'])]
@@ -241,6 +327,12 @@ class ConseillerRapporteurController extends AbstractController
         // Manuel de procédures, 4.3 : le rapporteur fait communiquer les conclusions du Parquet général
         // aux parties, qui ont 30 jours pour présenter leurs observations.
         // Avant : setInstruction() recevait un texte et setDelais() n'existe pas, la page plantait.
+        $this->verifierRapporteur($dossier, $userDossierRepository);
+        if ($dossier->hasCommunicationConclusions()) {
+            $this->addFlash('error', 'La communication des conclusions aux parties a déjà été demandée au greffe.');
+            return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $dossier->getId()]);
+        }
+
         $instruction = $instructionsRepository->findOneBy(['libelle' => self::LIBELLE_COMMUNICATION_CONCLUSIONS]);
         if (!$instruction) {
             $instruction = new Instructions();
@@ -275,7 +367,7 @@ class ConseillerRapporteurController extends AbstractController
             }
 
             $delai = $mesure->getInstruction()->getDelais() ?? self::DELAI_OBSERVATIONS_CONCLUSIONS;
-            $mesure->setNature('AVIS DEUX PARTIES');
+            $mesure->setNature(Dossier::NATURE_COMMUNICATION_CONCLUSIONS);
             $mesure->setGreffier($greffier->getUser());
             $mesure->setDossier($dossier);
             $mesure->setConseillerRapporteur($this->getUser());
