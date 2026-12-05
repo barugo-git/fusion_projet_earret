@@ -1,0 +1,76 @@
+{#
+    Gabarit unique du site public (refonte e-Arrêt).
+    Tout est servi par la plateforme : aucune bibliothèque ni police chargée depuis Internet.
+    Blocs : title, description, stylesheets, body, javascripts.
+#}
+{% set route = app.request.attributes.get('_route') %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Plateforme e-Arrêt{% endblock %} — Cour suprême du Bénin</title>
+    <meta name="description" content="{% block description %}Déposer un recours devant la Cour suprême du Bénin et suivre son instruction en ligne.{% endblock %}">
+    <link rel="icon" href="{{ asset('images/logo-cs.jpg') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/earret.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="ea-public">
+<a class="visually-hidden-focusable" href="#contenu">Aller au contenu</a>
+
+<header class="ea-entete" id="entete">
+    <div class="ea-drapeau" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="container ea-entete__barre">
+        <a class="ea-marque" href="{{ path('app_index_front') }}">
+            <img src="{{ asset('images/logo-cs.jpg') }}" alt="" width="52" height="52">
+            <span>
+                <span class="ea-marque__nom">Cour suprême du Bénin</span>
+                <span class="ea-marque__sous">Plateforme e-Arrêt</span>
+            </span>
+        </a>
+        <button class="btn btn-light ea-menu-bouton" type="button" aria-expanded="false" aria-controls="navigation"
+                onclick="var e=document.getElementById('entete');var o=e.classList.toggle('est-ouvert');this.setAttribute('aria-expanded',o)">
+            Menu
+        </button>
+        <nav class="ea-nav" id="navigation" aria-label="Navigation principale">
+            <a href="{{ path('app_index_front') }}" {% if route == 'app_index_front' %}aria-current="page"{% endif %}>Accueil</a>
+            <a href="{{ path('front_requerant') }}" {% if route in ['front_requerant', 'defendeur', 'front_recours', 'front_recapt'] %}aria-current="page"{% endif %}>Déposer un recours</a>
+            <a href="{{ path('front_recours_status') }}" {% if route in ['front_recours_status', 'front_observations'] %}aria-current="page"{% endif %}>Suivre mon dossier</a>
+            <a href="{{ path('app_contacter') }}" {% if route == 'app_contacter' %}aria-current="page"{% endif %}>Contact</a>
+        </nav>
+        <a class="btn btn-outline-primary ea-agents" href="{{ path('app_login') }}">Espace des agents</a>
+    </div>
+</header>
+
+<main id="contenu" class="ea-principal">
+    {% block body %}{% endblock %}
+</main>
+
+<footer class="ea-pied">
+    <div class="container py-5">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <p class="ea-pied__nom mb-1">Cour suprême du Bénin</p>
+                <p class="mb-0">Plateforme e-Arrêt de dépôt et de suivi des recours.</p>
+            </div>
+            <nav class="col-md-6" aria-label="Liens utiles">
+                <ul class="list-unstyled mb-0">
+                    <li><a href="{{ path('front_requerant') }}">Déposer un recours</a></li>
+                    <li><a href="{{ path('front_recours_status') }}">Suivre mon dossier</a></li>
+                    <li><a href="{{ path('app_contacter') }}">Contacter la Cour</a></li>
+                    <li><a href="https://coursupreme.bj">Site de la Cour suprême</a></li>
+                </ul>
+            </nav>
+        </div>
+        <p class="mt-4 mb-0 small">&copy; {{ 'now'|date('Y') }} Cour suprême du Bénin</p>
+    </div>
+</footer>
+
+<script src="{{ asset('js/jquery-3.6.0.min.js') }}"></script>
+<script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+{% block javascripts %}{% endblock %}
+</body>
+</html>

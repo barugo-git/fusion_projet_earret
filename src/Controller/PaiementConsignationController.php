@@ -160,17 +160,28 @@ class PaiementConsignationController extends AbstractController
         Request $request,
         DossierRepository $dossierRepo,
         MesuresInstructionsRepository $mesuresRepo,
-        ReponseMesuresInstructionsRepository $reponseRepo
+        ReponseMesuresInstructionsRepository $reponseRepo,
+        AccesPartie $accesPartie
     ): Response {
-        $codeSuivi = $request->request->get('code_suivi');
+        if (!$this->isCsrfTokenValid('consignation', (string) $request->request->get('_token'))) {
+            return $this->renderError('La page a expiré. Recommencez depuis votre page de suivi.');
+        }
+        // Même frein que la page de suivi : cette adresse permettait d'essayer des codes sans limite.
+        if ($accesPartie->tropDEssais()) {
+            return $this->renderError('Trop de codes erronés. Réessayez dans un quart d\'heure.');
+        }
 
-        $dossier = $dossierRepo->findOneBy(['codeSuivi' => $codeSuivi]);
+        [$dossier, $qualite] = $dossierRepo->trouverParCodeSuivi(trim((string) $request->request->get('code_suivi'))) ?? [null, null];
 
         if (!$dossier) {
-            return $this->render('paiement_consignation/erreur.html.twig', [
-                'message' => 'Le code de suivi est invalide.',
-            ]);
+            $accesPartie->noterEchec();
+
+            return $this->renderError('Le code de suivi est invalide.');
         }
+        if ($qualite !== AccesPartie::REQUERANT) {
+            return $this->renderError('La consignation est payée par le requérant : saisissez le code de suivi du requérant.');
+        }
+        $accesPartie->ouvrir($dossier, $qualite);
 
         if ($dossier->isConsignation()) {
             return $this->render('paiement_consignation/erreur.html.twig', [

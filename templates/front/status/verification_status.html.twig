@@ -1,222 +1,187 @@
 {% extends 'front/status_base.html.twig' %}
 
-{% block status_content %}
-    <div class="status-card">
-        <div class="status-header">
-            <h2 class="text-white">
-                <i class="fas fa-info-circle me-3"></i> Vérification du Statut
-            </h2>
+{% macro nom_partie(partie) %}{% if partie %}{{ partie.type == 'moral' ? partie.intitule : (partie.nom ~ ' ' ~ partie.prenoms)|trim }}{% else %}—{% endif %}{% endmacro %}
+{% macro code(valeur) %}{{ valeur|length == 8 ? valeur|slice(0, 4) ~ '-' ~ valeur|slice(4) : valeur }}{% endmacro %}
+
+{% block title %}{{ dossier ? 'Dossier ' ~ (dossier.referenceDossier ?? 'en cours d\'enregistrement') : 'Suivre mon dossier' }}{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    {% if not dossier %}
+        {# ---------- Saisie du code ---------- #}
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <h1 class="mb-2">Suivre mon dossier</h1>
+                <p class="text-secondary mb-4">Saisissez le code de suivi reçu au dépôt du recours, ou celui que le greffe vous a remis si vous êtes défendeur.</p>
+                <div class="ea-carte">
+                    {% if status %}
+                        <div class="alert alert-warning" role="alert">{{ status }}</div>
+                    {% endif %}
+                    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                        {{ form_label(form.identifiant, 'Code de suivi', {label_attr: {class: 'form-label'}}) }}
+                        {{ form_widget(form.identifiant, {attr: {class: 'form-control ea-champ-code mb-3', placeholder: 'XXXX-XXXX', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', autofocus: 'autofocus'}}) }}
+                        {{ form_errors(form.identifiant) }}
+                        <button type="submit" class="btn btn-primary">Consulter le dossier</button>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+            <aside class="col-lg-5">
+                <div class="ea-carte mb-3">
+                    <h2 class="h6 fw-semibold">Où trouver mon code ?</h2>
+                    <p class="mb-0">Le requérant et ses avocats le reçoivent par email au dépôt du recours. Le défendeur le reçoit du greffe, par téléphone, par email ou par un avis écrit.</p>
+                </div>
+                <div class="ea-carte">
+                    <h2 class="h6 fw-semibold">Code perdu ?</h2>
+                    <p class="mb-0">Adressez-vous au greffe de la Cour suprême avec une pièce d'identité. Ne communiquez jamais votre code par téléphone à un tiers.</p>
+                </div>
+            </aside>
         </div>
-        <div class="status-body">
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    <div class="alert alert-{{ type == 'error' ? 'danger' : type }}">{{ message }}</div>
-                {% endfor %}
-            {% endfor %}
-            {{ form_start(form, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
 
-            <div class="mb-4">
-                {{ form_label(form.identifiant, null, {'label_attr': {'class': 'form-label'}}) }}
-                {{ form_widget(form.identifiant, {'attr': {
-                    'class': 'form-control form-control-status',
-                    'placeholder': 'EX: NPEtiNI'
-                }}) }}
+    {% else %}
+        {# ---------- Dossier ouvert par le code ---------- #}
+        {% set requerant = qualite == 'requerant' %}
+        {% set etapeFinale = dossier.etatDossier in ['AUDIENCE', 'DELIBERE', 'ARRETS', 'FERME'] %}
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <p class="text-secondary mb-1">
+                    Dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }}
+                    {% if dossier.structure %} · {{ dossier.structure.name }}{% endif %}
+                </p>
+                <h1 class="mb-0">{{ dossier.objet ? dossier.objet.name : 'Recours' }} — {{ _self.nom_partie(dossier.requerant) }} c/ {{ _self.nom_partie(dossier.defendeur) }}</h1>
             </div>
+            <span class="ea-etat ea-etat--vert">Accès : {{ requerant ? 'requérant' : 'défendeur' }}</span>
+        </div>
 
-            <div class="text-center">
-                <button type="submit" class="btn btn-status">
-                    <i class="fas fa-search me-2"></i> Vérifier le statut
-                </button>
-            </div>
+        <div class="row g-4">
+            <div class="col-lg-8 d-flex flex-column gap-4">
 
-            {{ form_end(form) }}
+                {# Actions attendues de la partie, en tête de page. #}
+                {% if requerant and not dossier.consignation %}
+                    <section class="ea-carte ea-carte--accent">
+                        <h2 class="h4">Payer la consignation</h2>
+                        <p>Une fois la consignation notifiée par le greffe, vous disposez de 15 jours pour la payer en ligne (Mobile Money ou carte).</p>
+                        <form action="{{ path('paiement_consignation_verifier') }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('consignation') }}">
+                            <input type="hidden" name="code_suivi" value="{{ dossier.codeSuivi }}">
+                            <button type="submit" class="btn btn-primary">Payer la consignation</button>
+                        </form>
+                    </section>
+                {% endif %}
 
-            {% if status is defined %}
-                <div class="result-container mt-4">
-                    <h2 class="mb-3">Résultats de la vérification</h2>
+                {% if requerant and dossier.consignation and not dossier.recuConsignation %}
+                    <section class="ea-carte ea-carte--accent">
+                        <h2 class="h4">Envoyer la quittance de consignation</h2>
+                        <p>Votre paiement est enregistré. Transmettez la quittance pour que le greffe valide la consignation.</p>
+                        <a class="btn btn-primary" href="{{ path('greffier_dossier_consignation', {id: dossier.id}) }}">Envoyer la quittance</a>
+                    </section>
+                {% endif %}
 
-                    {% if dossier %}
-                        <div class="mb-2">
-                            <strong>Statut :</strong> {{ dossier.etatDossier }}
-                        </div>
-                        <div class="mb-5">
-                            {# Afficher le bouton uniquement pour ces deux statuts spécifiques #}
-                            {% if dossier.etatDossier in ['Dossier au Rôle', 'Dossier vidé : Arrêt disponible'] and dossier.Calendrier %}
-                                <a href="{{ asset('uploads/' ~ dossier.Calendrier) }}"
-                                   class="btn btn-sm btn-outline-primary"
-                                   target="_blank">
-                                    <i class="fas fa-file-pdf mr-1"></i> Voir le Rôle
-                                </a>
-                            {% endif %}
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="d-flex flex-column gap-2">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <strong class="me-3">Code de suivi :</strong>
-                                    <span>{{ dossier.codeSuivi }}</span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <strong class="me-3">Référence du dossier :</strong>
-                                    <span>{{ dossier.referenceDossier ?? '...en cours' }}</span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <strong class="me-3">Consignation :</strong>
-                                    <span class="badge
-                                        {% if dossier.consignation == 1 and dossier.recuConsignation == 1 %}
-                                            bg-success text-white
-                                        {% elseif dossier.consignation == 1 and dossier.recuConsignation == 0 %}
-                                            bg-warning text-dark
-                                        {% elseif dossier.consignation == 0 and dossier.recuConsignation == 0 %}
-                                            bg-danger text-white
-                                        {% else %}
-                                            bg-secondary text-white
-                                        {% endif %}
-                                    ">
-                                        {% if dossier.consignation == 1 and dossier.recuConsignation == 1 %}
-                                            <i class="fas fa-check-circle me-1"></i> Reçu envoyé
-                                        {% elseif dossier.consignation == 1 and dossier.recuConsignation == 0 %}
-                                            <i class="fas fa-clock me-1"></i> Payée - En attente
-                                        {% elseif dossier.consignation == 0 and dossier.recuConsignation == 0 %}
-                                            <i class="fas fa-times-circle me-1"></i> Non effectuée
-                                        {% else %}
-                                            <i class="fas fa-question-circle me-1"></i> État inconnu
-                                        {% endif %}
-                                    </span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <strong class="me-3">Mémoire ampliatif :</strong>
-                                    <span class="badge bg-{{ dossier.memoireAmpliatif ? 'success' : 'danger' }}">
-                                        {{ dossier.memoireAmpliatif ? 'Mémoire Reçu' : 'Non envoyé' }}
-                                    </span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <strong class="me-3">Mémoire en défense :</strong>
-                                    <span class="badge bg-{{ dossier.memoireEnDefense ? 'success' : 'danger' }}">
-                                        {{ dossier.memoireEnDefense ? 'Mémoire Produit' : 'Non produit' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        {# Consignation et mémoire ampliatif : actions du seul requérant. #}
-                        {% if qualite == 'requerant' %}
-                        {% if dossier.recuConsignation == 0 and dossier.consignation == 1 %}
-                            <div class="d-grid gap-2 mt-4">
-                                <a href="{{ path('greffier_dossier_consignation', {id: dossier.id}) }}"
-                                   class="btn btn-status btn-warning">
-                                    <i class="fas fa-money-bill-wave me-2"></i> Envoyer la quittance de paiement
-                                </a>
-                            </div>
+                {% if requerant and dossier.recuConsignation and not dossier.memoireAmpliatif %}
+                    {% set dateLimite = null %}
+                    {% for mesure in dossier.mesuresInstructions %}
+                        {% if mesure.reponses and 'mémoire ampliatif' in mesure.reponses.reponse|lower %}
+                            {% set dateLimite = mesure.reponses.dateNotification|date_modify('+' ~ mesure.delais ~ ' days') %}
                         {% endif %}
-
-                        {% set reponseMemAmpliatif = null %}
-                        {% set mesureInstruction = null %}
-
-                        {# Recherche de la réponse et mesure d'instruction concernant le mémoire ampliatif #}
-                        {% set memAmpliatifFound = false %}
-                        {% set dateLimite = null %}
-
-                        {% for mesure in dossier.mesuresInstructions %}
-                            {% if mesure.reponses and 'mémoire ampliatif' in mesure.reponses.reponse|lower %}
-                                {% set memAmpliatifFound = true %}
-                                {% set dateNotification = mesure.reponses.dateNotification %}
-                                {% set delaisJours = mesure.delais %}
-                                {% set dateLimite = dateNotification|date_modify("+" ~ delaisJours ~ " days") %}
-                            {% endif %}
-                        {% endfor %}
-
-                        {% if dossier.recuConsignation == 1 and dossier.memoireAmpliatif == 0 and memAmpliatifFound %}
-                            <div class="d-grid gap-2 mt-4">
-                                <div class="alert alert-info d-flex align-items-center">
-                                    <i class="fas fa-calendar-day me-3 fs-4"></i>
-                                    <div>
-                                        <h5 class="alert-heading mb-1">Échéance mémoire ampliatif</h5>
-                                        <p class="mb-0">Date limite : <strong>{{ dateLimite|date('d/m/Y') }}</strong></p>
-                                        {% if date() > dateLimite %}
-                                            <span class="badge bg-danger mt-2">Délai expiré</span>
-                                            <p>Veuillez contactez le Greffier en charge</p>
-                                        {% else %}
-                                            <span class="badge bg-warning text-dark mt-2">
-                                                {{ dateLimite.diff(date()).days }} jours restants
-                                            </span>
-                                        {% endif %}
-                                    </div>
-                                </div>
-
-                                {% if date() <= dateLimite %}
-                                    <a href="{{ path('greffier_dossier_memoire_ampliatif', {id: dossier.id}) }}"
-                                       class="btn btn-status btn-warning">
-                                        <i class="fas fa-file-upload me-2"></i> Envoyer le mémoire ampliatif
-                                    </a>
+                    {% endfor %}
+                    {% if dateLimite %}
+                        <section class="ea-carte ea-carte--accent">
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                <h2 class="h4 mb-0">Déposer le mémoire ampliatif</h2>
+                                {% if date() > dateLimite %}
+                                    <span class="ea-etat ea-etat--rouge">Délai expiré le {{ dateLimite|date('d/m/Y') }}</span>
+                                {% else %}
+                                    <span class="ea-etat ea-etat--or">Avant le {{ dateLimite|date('d/m/Y') }} · {{ dateLimite.diff(date()).days }} jours restants</span>
                                 {% endif %}
                             </div>
-                        {% endif %}
-                        {% endif %}{# fin des actions du requérant #}
-
-                        {% include 'front/status/_observations.html.twig' %}
-
-                    {% else %}
-                        <div class="alert alert-warning mb-0">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            {{ status }}
-                        </div>
+                            {% if date() > dateLimite %}
+                                <p class="mb-0">Le délai est écoulé : contactez le greffier en charge du dossier.</p>
+                            {% else %}
+                                <p>Le greffe vous a invité à produire votre mémoire ampliatif.</p>
+                                <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_ampliatif', {id: dossier.id}) }}">Déposer le mémoire</a>
+                            {% endif %}
+                        </section>
                     {% endif %}
-                </div>
-            {% endif %}
+                {% endif %}
+
+                {% include 'front/status/_observations.html.twig' %}
+
+                <section class="ea-carte">
+                    <h2 class="h4 mb-3">Avancement du dossier</h2>
+                    <ol class="ea-frise">
+                        <li class="est-fait">
+                            <span class="ea-frise__point" aria-hidden="true">✓</span>
+                            <span><span class="ea-frise__titre">Recours déposé</span>
+                            {% if dossier.dateEnregistrement %}<span class="ea-frise__detail">{{ dossier.dateEnregistrement|date('d/m/Y') }}</span>{% endif %}</span>
+                        </li>
+                        <li class="{{ dossier.recuConsignation ? 'est-fait' : (dossier.consignation ? 'est-en-cours' : 'est-en-cours') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.recuConsignation ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Consignation</span>
+                            <span class="ea-frise__detail">{{ dossier.recuConsignation ? 'Validée par le greffe' : (dossier.consignation ? 'Payée, quittance attendue' : 'Non payée') }}</span></span>
+                        </li>
+                        <li class="{{ dossier.memoireAmpliatif ? 'est-fait' : (dossier.recuConsignation ? 'est-en-cours' : 'est-a-venir') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.memoireAmpliatif ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Mémoires des parties</span>
+                            <span class="ea-frise__detail">Mémoire ampliatif : {{ dossier.memoireAmpliatif ? 'reçu' : 'non reçu' }} · Mémoire en défense : {{ dossier.memoireEnDefense ? 'produit' : 'non produit' }}</span></span>
+                        </li>
+                        <li class="{{ dossier.communicationConclusionsFaite ? 'est-fait' : (dossier.memoireAmpliatif ? 'est-en-cours' : 'est-a-venir') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.communicationConclusionsFaite ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Instruction et conclusions du Parquet général</span>
+                            {% if dossier.communicationConclusionsFaite %}<span class="ea-frise__detail">Conclusions communiquées aux parties</span>{% endif %}</span>
+                        </li>
+                        <li class="{{ dossier.observationsCloses ? 'est-fait' : (dossier.communicationConclusionsFaite ? 'est-en-cours' : 'est-a-venir') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.observationsCloses ? '✓' : '' }}</span>
+                            <span class="ea-frise__titre">Observations des parties</span>
+                        </li>
+                        <li class="{{ etapeFinale ? 'est-fait' : 'est-a-venir' }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ etapeFinale ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Mise au rôle, audience et arrêt</span>
+                            {% if etapeFinale and dossier.statut %}<span class="ea-frise__detail">{{ dossier.statut }}</span>{% endif %}</span>
+                        </li>
+                    </ol>
+                </section>
+            </div>
+
+            <aside class="col-lg-4 d-flex flex-column gap-3">
+                <section class="ea-carte">
+                    <h2 class="h6 fw-semibold">Votre accès</h2>
+                    {# Chaque partie ne voit que son propre code. #}
+                    <p class="mb-1 text-secondary small">Code de suivi</p>
+                    <p class="ea-champ-code fs-5 mb-3">{{ _self.code(requerant ? dossier.codeSuivi : dossier.codeSuiviDefendeur) }}</p>
+                    <a class="btn btn-light btn-sm" href="{{ path('front_recours_status') }}">Consulter un autre dossier</a>
+                </section>
+
+                {% if dossier.calendrier and dossier.statut in ['Dossier au Rôle', 'Dossier vidé : Arrêt disponible'] %}
+                    <section class="ea-carte">
+                        <h2 class="h6 fw-semibold">Rôle d'audience</h2>
+                        <a href="{{ asset('uploads/' ~ dossier.calendrier) }}" target="_blank" rel="noopener">Consulter le rôle (PDF)</a>
+                    </section>
+                {% endif %}
+
+                {% if dossier.requerant and dossier.requerant.conseiller|length > 0 %}
+                    <section class="ea-carte">
+                        <h2 class="h6 fw-semibold">Avocats du requérant</h2>
+                        <ul class="list-unstyled mb-0">
+                            {% for avocat in dossier.requerant.conseiller %}
+                                <li>Me {{ avocat.nomAvocat }} {{ avocat.prenomAvocat }}{% if avocat.nomCabinet %}<span class="d-block small text-secondary">{{ avocat.nomCabinet }}</span>{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+
+                <section class="ea-carte" style="background: var(--ea-vert-pale);">
+                    <h2 class="h6 fw-semibold">Une question ?</h2>
+                    <p class="mb-0">Contactez le greffe de la Cour suprême en rappelant la référence du dossier, jamais votre code.</p>
+                </section>
+            </aside>
         </div>
-    </div>
-{% endblock %}
-
-{% block javascripts %}
-    {{ parent() }}
-    <style>
-        /* Animation du marquee */
-        .marquee-container {
-            overflow: hidden;
-            white-space: nowrap;
-            margin: 0 auto;
-            max-width: 80%;
-        }
-
-        .marquee-content {
-            display: inline-block;
-            padding-left: 100%;
-            animation: marquee 15s linear infinite;
-            color: rgba(255,255,255,0.8);
-        }
-
-        @keyframes marquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-100%); }
-        }
-
-        /* Animation d'entrée */
-        .status-card {
-            opacity: 0;
-            transform: translateY(20px);
-            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-        }
-
-        .status-card.animated {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    </style>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Animation d'entrée
-            const card = document.querySelector('.status-card');
-            setTimeout(() => {
-                card.classList.add('animated');
-            }, 100);
-
-            // Focus sur le champ de saisie
-            document.getElementById('{{ form.identifiant.vars.id }}').focus();
-        });
-    </script>
+    {% endif %}
+</div>
 {% endblock %}

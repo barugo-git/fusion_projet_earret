@@ -1,35 +1,45 @@
-{% extends 'front/status_base.html.twig' %}
+{% extends 'front/layout.html.twig' %}
 
-{% block status_content %}
-    <div class="status-card">
-        <div class="status-header">
-            <h2 class="text-white">
-                <i class="fas fa-file-upload me-3"></i> Observations sur les conclusions du Parquet général
-            </h2>
-        </div>
-        <div class="status-body">
-            <p class="mb-1"><strong>Dossier :</strong> {{ dossier.referenceDossier }}</p>
-            <p class="mb-1"><strong>Vous déposez en qualité de :</strong> {{ qualite == 'requerant' ? 'requérant' : 'défendeur' }}</p>
-            <p class="mb-4"><strong>Date limite :</strong> {{ dossier.dateLimiteObservations|date('d/m/Y') }}</p>
+{% block title %}Déposer mes observations{% endblock %}
 
-            {{ form_start(form) }}
+{% block body %}
+<div class="container py-5">
+    <p class="mb-2"><a href="{{ path('front_recours_status', {dossier: dossier.id}) }}">← Retour au dossier</a></p>
+    <h1 class="mb-2">Observations sur les conclusions du Parquet général</h1>
+    <p class="text-secondary mb-4">
+        Dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }} · en qualité de {{ qualite == 'requerant' ? 'requérant' : 'défendeur' }}
+    </p>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="ea-carte">
+                {{ form_start(form) }}
+                {{ form_errors(form) }}
                 <div class="mb-3">
-                    {{ form_label(form.document, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.document, {'attr': {'class': 'form-control', 'accept': 'application/pdf'}}) }}
-                    <div class="text-danger small">{{ form_errors(form.document) }}</div>
+                    {{ form_row(form.document, {attr: {accept: 'application/pdf'}, help: 'Un seul document PDF.'}) }}
                 </div>
                 <div class="mb-4">
-                    {{ form_label(form.commentaire, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.commentaire, {'attr': {'class': 'form-control'}}) }}
+                    {{ form_row(form.commentaire, {attr: {rows: 4}}) }}
                 </div>
-                <p class="small text-muted">Une fois déposées, vos observations ne peuvent plus être remplacées en ligne.</p>
-                <div class="d-flex gap-2">
-                    <a href="{{ path('front_recours_status', {dossier: dossier.id}) }}" class="btn btn-light">Retour</a>
-                    <button type="submit" class="btn btn-status">
-                        <i class="fas fa-paper-plane me-2"></i> Déposer
-                    </button>
+                <div class="ea-actions-etape">
+                    <a href="{{ path('front_recours_status', {dossier: dossier.id}) }}" class="btn btn-light">Annuler</a>
+                    <button type="submit" class="btn btn-primary">Déposer mes observations</button>
                 </div>
-            {{ form_end(form) }}
+                {{ form_end(form) }}
+            </div>
         </div>
+        <aside class="col-lg-4 d-flex flex-column gap-3">
+            {% if dossier.dateLimiteObservations %}
+                <section class="ea-carte" style="background: var(--ea-or-clair); border-color: #ecd58f;">
+                    <h2 class="h6 fw-semibold">Date limite</h2>
+                    <p class="mb-0 fs-5">{{ dossier.dateLimiteObservations|date('d/m/Y') }}</p>
+                </section>
+            {% endif %}
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Dépôt unique</h2>
+                <p class="mb-0">Une fois déposées, vos observations ne peuvent plus être remplacées en ligne. Relisez votre document avant l'envoi.</p>
+            </section>
+        </aside>
     </div>
+</div>
 {% endblock %}

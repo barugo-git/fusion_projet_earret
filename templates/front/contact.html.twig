@@ -1,261 +1,55 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends 'front/layout.html.twig' %}
 
-    <head>
-        <meta charset="utf-8">
-        <title>Cour Suprême - Plateforme de Festion des recours</title>
-        <meta content="width=device-width, initial-scale=1.0" name="viewport">
-        <meta content="" name="keywords">
-        <meta content="" name="description">
-        <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+{% block title %}Contacter la Cour{% endblock %}
+{% block description %}Écrire au greffe de la Cour suprême du Bénin depuis la plateforme e-Arrêt.{% endblock %}
 
+{% block body %}
+<div class="container py-5">
+    <h1 class="mb-2">Contacter la Cour</h1>
+    <p class="text-secondary mb-4">Votre message est transmis au greffe de la Cour suprême, qui vous répond à l'adresse indiquée.</p>
 
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
 
-        <!-- Google Web Fonts -->
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:slnt,wght@-10..0,100..900&display=swap" rel="stylesheet">
-
-        <!-- Icon Font Stylesheet -->
-        <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css"/>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
-
-        <!-- Libraries Stylesheet -->
-        <link rel="stylesheet" href="{{ asset('Life/lib/animate/animate.min.css') }}"/>
-        <link href="{{ asset('Life/lib/lightbox/css/lightbox.min.css') }}" rel="stylesheet">
-        <link href="{{ asset('Life/lib/owlcarousel/assets/owl.carousel.min.css') }}" rel="stylesheet">
-
-
-        <!-- Customized Bootstrap Stylesheet -->
-        <link href="{{ asset('Life/css/bootstrap.min.css') }}" rel="stylesheet">
-
-        <!-- Template Stylesheet -->
-        <link href="{{ asset('Life/css/style.css') }}" rel="stylesheet">
-    </head>
-
-    <body>
-
-        <!-- Spinner Start -->
-        <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
-                <span class="sr-only">Loading...</span>
-            </div>
-        </div>
-        <!-- Spinner End -->
-
-
-
-        <!-- Navbar & Hero Start -->
-        <div class="container-fluid nav-bar px-0 px-lg-4 py-lg-0">
-            <div class="container">
-                {{ include('partials/header.html.twig') }}
-                <nav class="navbar navbar-expand-lg navbar-light">
-                    <a href="#" class="navbar-brand p-0">
-                        <h1 class="text-primary mb-0"></i>
-                            <img src="{{ asset('Life/img/logo-cour-supreme.png') }}" class="card-logo card-logo-dark" alt="logo dark" height="300">
-                            Cour suprême du Bénin</h1>
-                    </a>
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
-                        <span class="fa fa-bars"></span>
-                    </button>
-                    <div class="collapse navbar-collapse" id="navbarCollapse">
-                        <div class="navbar-nav mx-0 mx-lg-auto">
-                            <a href="{{ path('app_index_front') }}" class="nav-item nav-link active">Accueil</a>
-                            <a href="{{ path('front_requerant') }}" class="nav-item nav-link"> Nouveau Recours</a>
-                            <a href="{{ path('front_recours_status') }}" class="nav-item nav-link">Statut de mon Recours</a>
-                            <a href="{{ path('app_contacter') }}" class="nav-item nav-link">Contact</a>
-
-                        </div>
-                    </div>
-
-                </nav>
-            </div>
-        </div>
-        <!-- Navbar & Hero End -->
-
-        <!-- Modal Search Start -->
-
-        <!-- Modal Search End -->
-
-
-        <!-- Header Start -->
-        <div class="container-fluid bg-breadcrumb">
-            <div class="container text-center py-5" style="max-width: 900px;">
-                <h4 class="text-white display-4 mb-4 wow fadeInDown" data-wow-delay="0.1s">Nous Contacter</h4>
-                <ol class="breadcrumb d-flex justify-content-center mb-0 wow fadeInDown" data-wow-delay="0.3s">
-                    <li class="breadcrumb-item"><a href="{{ path('app_index_front') }}">Accueil</a></li>
-                    <li class="breadcrumb-item"><a href="#">Pages</a></li>
-                    <li class="breadcrumb-item active text-primary">Contact</li>
-                </ol>    
-            </div>
-        </div>
-        <!-- Header End -->
-
-
-        <!-- Contact Start -->
-        <div class="container-fluid contact bg-light py-5">
-            <div class="container py-5">
-                <div class="text-center mx-auto pb-5 wow fadeInUp" data-wow-delay="0.2s" style="max-width: 800px;">
-                    <h4 class="text-primary">Nous Contacter</h4>
-                    <h1 class="display-4 mb-4">Si vous avez des commentaires, veuillez les soumettre maintenant.</h1>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="ea-carte">
+                {{ form_start(contactForm, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_errors(contactForm) }}
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(contactForm.name, {label: 'Nom et prénoms', attr: {autocomplete: 'name'}}) }}</div>
+                    <div class="col-md-6">{{ form_row(contactForm.email, {label: 'Email', attr: {autocomplete: 'email', inputmode: 'email', placeholder: 'nom@exemple.bj'}}) }}</div>
+                    <div class="col-12">{{ form_row(contactForm.subject, {label: 'Objet', attr: {maxlength: 150}}) }}</div>
+                    <div class="col-12">{{ form_row(contactForm.message, {label: 'Message', attr: {rows: 7, maxlength: 5000}}) }}</div>
+                    <div class="col-md-6">{{ form_row(contactForm.captcha, {attr: {inputmode: 'numeric', autocomplete: 'off'}, help: 'Cette vérification nous protège des envois automatiques.'}) }}</div>
                 </div>
-                <div class="row g-5">
-                    <div class="col-xl-6 wow fadeInLeft" data-wow-delay="0.2s">
-                        <div class="contact-img d-flex justify-content-center" >
-                            <div class="contact-img-inner">
-                                <img src="{{ asset('Life/img/Cour-supreme-du-Benin (1).webp') }}" class="img-fluid w-100"  alt="Image">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-xl-6 wow fadeInRight" data-wow-delay="0.4s">
-                        <div>
-                            {{ form_start(contactForm) }}
-                                <div class="row g-3">
-                                    <div class="col-lg-12 col-xl-6">
-                                        <div class="form-floating">
-                                            {{ form_row(contactForm.name) }}
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-12 col-xl-6">
-                                        <div class="form-floating">
-                                            {{ form_row(contactForm.email) }}
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="form-floating">
-                                            {{ form_row(contactForm.subject) }}
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="form-floating">
-                                            {{ form_row(contactForm.message) }}
-                                        </div>
-
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="form-floating">
-                                    {{ form_row(contactForm.captcha) }}
-                                        </div>
-
-                                    </div>
-                                    <div class="col-12">
-                                        <button class="btn btn-primary w-100 py-3">Envoyez Message</button>
-                                    </div>
-                                </div>
-                            {{ form_end(contactForm) }}
-                        </div>
-                    </div>
-
-{#                    <div class="col-xl-6 wow fadeInRight" data-wow-delay="0.4s">#}
-{#                        <div>#}
-{#                            <form method="post" action="{{ path('app_contacter') }}">#}
-{#                                <div class="row g-3">#}
-{#                                    <div class="col-lg-12 col-xl-6">#}
-{#                                        <div class="form-floating">#}
-{#                                            <input type="text" class="form-control border-0" id="name" name="name" placeholder="Saisir votre nom et prénom">#}
-{#                                            <label for="name">Nom et Prénom(s) </label>#}
-{#                                        </div>#}
-{#                                    </div>#}
-{#                                    <div class="col-lg-12 col-xl-6">#}
-{#                                        <div class="form-floating">#}
-{#                                            <input type="email" class="form-control border-0" id="email" name="email" placeholder="votre email">#}
-{#                                            <label for="email">Email</label>#}
-{#                                        </div>#}
-{#                                    </div>#}
-{#                                    <div class="col-12">#}
-{#                                        <div class="form-floating">#}
-{#                                            <input type="text" class="form-control border-0" id="subject" name="subject" placeholder="Saisir l'Objet de votre message">#}
-{#                                            <label for="subject">Objet</label>#}
-{#                                        </div>#}
-{#                                    </div>#}
-{#                                    <div class="col-12">#}
-{#                                        <div class="form-floating">#}
-{#                                            <textarea class="form-control border-0" placeholder="Saisir votre message ici" id="message" name="message" style="height: 120px"></textarea>#}
-{#                                            <label for="message">Message</label>#}
-{#                                        </div>#}
-{#                                    </div>#}
-{#                                    <div class="col-12">#}
-{#                                        <button class="btn btn-primary w-100 py-3">Envoyer Message</button>#}
-{#                                    </div>#}
-{#                                </div>#}
-{#                            </form>#}
-{#                        </div>#}
-{#                    </div>#}
-
-
-
-{#                    {{ form_start(contactForm) }}#}
-{#                    <div class="row g-3">#}
-{#                        <div class="col-lg-12 col-xl-6">#}
-{#                            <div class="form-floating">#}
-{#                                {{ form_row(contactForm.name) }}#}
-{#                            </div>#}
-{#                        </div>#}
-{#                        <div class="col-lg-12 col-xl-6">#}
-{#                            <div class="form-floating">#}
-{#                                {{ form_row(contactForm.email) }}#}
-{#                            </div>#}
-{#                        </div>#}
-{#                        <div class="col-12">#}
-{#                            <div class="form-floating">#}
-{#                                {{ form_row(contactForm.subject) }}#}
-{#                            </div>#}
-{#                        </div>#}
-{#                        <div class="col-12">#}
-{#                            <div class="form-floating">#}
-{#                                {{ form_row(contactForm.message) }}#}
-{#                            </div>#}
-{#                        </div>#}
-{#                        <div class="col-12">#}
-{#                            <button class="btn btn-primary w-100 py-3">Envoyer Message</button>#}
-{#                        </div>#}
-{#                    </div>#}
-{#                    {{ form_end(contactForm) }}#}
-
+                <div class="ea-actions-etape mt-4">
+                    <a class="btn btn-light" href="{{ path('app_index_front') }}">Retour à l'accueil</a>
+                    <button type="submit" class="btn btn-primary">Envoyer le message</button>
                 </div>
+                {{ form_end(contactForm) }}
             </div>
         </div>
 
-        <!-- Contact End -->
-
-
-        <!-- Footer Start -->
-
-        <!-- Footer End -->
-        
-        <!-- Copyright Start -->
-        <div class="container-fluid copyright py-4">
-            <div class="container text-center"> <!-- Ajout de la classe text-center pour centrer le contenu -->
-                <div class="row g-4 align-items-center justify-content-center"> <!-- Ajout de justify-content-center pour centrer la rangée -->
-                    <div class="col-12"> <!-- Modification pour utiliser toute la largeur et éviter de diviser en deux colonnes -->
-                        <a class="border-bottom text-white" href="https://coursupreme.bj">&copy; Cour suprême du Bénin</a>
-                        <span class="text-body"> | Tous Droits réservés</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Copyright End -->
-
-
-        <!-- Back to Top -->
-        <!-- Back to Top -->
-        <a href="#" class="btn btn-primary btn-lg-square rounded-circle back-to-top"><i class="fa fa-arrow-up"></i></a>
-
-
-        <!-- JavaScript Libraries -->
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="{{ asset('Life/lib/wow/wow.min.js') }}"></script>
-        <script src="{{ asset('Life/lib/easing/easing.min.js') }}"></script>
-        <script src="{{ asset('Life/lib/waypoints/waypoints.min.js') }}"></script>
-        <script src="{{ asset('Life/lib/counterup/counterup.min.js') }}"></script>
-        <script src="{{ asset('Life/lib/lightbox/js/lightbox.min.js') }}"></script>
-        <script src="{{ asset('Life/lib/owlcarousel/owl.carousel.min.js') }}"></script>
-
-
-        <!-- Template Javascript -->
-        <script src="{{ asset('Life/js/main.js') }}"></script>
-    </body>
-
-</html>
+        <aside class="col-lg-4 d-flex flex-column gap-3">
+            <section class="ea-carte" style="background: var(--ea-or-clair); border-color: #ecd58f;">
+                <h2 class="h6 fw-semibold">Votre dossier est déjà enregistré ?</h2>
+                <p class="mb-0">Rappelez sa référence dans votre message, <strong>jamais votre code de suivi</strong>. Le greffe ne vous le demandera pas.</p>
+            </section>
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Suivre un recours</h2>
+                <p>L'état de votre dossier est consultable à tout moment avec votre code de suivi.</p>
+                <a class="btn btn-outline-primary btn-sm" href="{{ path('front_recours_status') }}">Suivre mon dossier</a>
+            </section>
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Cour suprême du Bénin</h2>
+                <p class="mb-0">Porto-Novo, République du Bénin<br>
+                    <a href="https://coursupreme.bj" target="_blank" rel="noopener">coursupreme.bj</a></p>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

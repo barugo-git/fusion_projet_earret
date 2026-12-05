@@ -16,11 +16,43 @@
             option.hidden = option.value !== '' && terme !== '' && sansAccent(option.text).indexOf(terme) === -1;
         });
     });
+    // Un avocat déjà choisi dans un bloc n'est plus proposé dans les autres blocs de la même partie
+    // (le serveur refuse aussi les doublons : contrainte AvocatsDistincts).
+    var actualiserChoisis = function (liste) {
+        if (!liste) { return; }
+        var selects = liste.querySelectorAll('select.avocat-annuaire');
+        Array.prototype.forEach.call(selects, function (select) {
+            var ailleurs = {};
+            Array.prototype.forEach.call(selects, function (autre) {
+                if (autre !== select && autre.value !== '') { ailleurs[autre.value] = true; }
+            });
+            Array.prototype.forEach.call(select.options, function (option) {
+                var pris = option.value !== '' && ailleurs[option.value] === true;
+                option.disabled = pris;
+                option.title = pris ? 'Déjà choisi pour cette partie' : '';
+            });
+        });
+    };
+    var listeDe = function (element) { return element.closest('[data-prototype]'); };
     document.addEventListener('change', function (e) {
         if (!e.target.classList || !e.target.classList.contains('avocat-annuaire')) { return; }
         var bloc = e.target.closest('.form-group');
         var libre = bloc ? bloc.querySelector('.avocat-saisie-libre') : null;
         if (libre) { libre.classList.toggle('d-none', e.target.value !== ''); }
+        actualiserChoisis(listeDe(e.target));
     });
+    // Blocs ajoutés ou retirés après coup : la liste est remise à jour quand on ouvre un choix.
+    document.addEventListener('focusin', function (e) {
+        if (e.target.classList && e.target.classList.contains('avocat-annuaire')) { actualiserChoisis(listeDe(e.target)); }
+    });
+    document.addEventListener('mousedown', function (e) {
+        if (e.target.classList && e.target.classList.contains('avocat-annuaire')) { actualiserChoisis(listeDe(e.target)); }
+    });
+    var initialiser = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-prototype]'), function (liste) {
+            if (liste.querySelector('select.avocat-annuaire')) { actualiserChoisis(liste); }
+        });
+    };
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initialiser); } else { initialiser(); }
 })();
 </script>

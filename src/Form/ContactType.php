@@ -5,7 +5,6 @@ namespace App\Form;
 
 
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -13,15 +12,13 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\Length;
 
 class ContactType extends AbstractType
 {
 
     public function buildForm(FormBuilderInterface $builder, array $options):void
     {
-        // Génération d'un calcul simple
-        $a = rand(1, 10);
-        $b = rand(1, 10);
         $builder
             ->add('name', TextType::class, [
                 'label' => 'Nom et Prénom(s)',
@@ -29,6 +26,7 @@ class ContactType extends AbstractType
                     new NotBlank([
                         'message' => 'Veuillez entrer votre nom',
                     ]),
+                    new Length(['max' => 120]),
                 ],
             ])
             ->add('email', EmailType::class, [
@@ -48,6 +46,7 @@ class ContactType extends AbstractType
                     new NotBlank([
                         'message' => 'Veuillez entrer l\'objet du message',
                     ]),
+                    new Length(['max' => 150]),
                 ],
             ])
             ->add('message', TextareaType::class, [
@@ -56,24 +55,22 @@ class ContactType extends AbstractType
                     new NotBlank([
                         'message' => 'Veuillez entrer votre message',
                     ]),
+                    new Length(['max' => 5000]),
                 ],
             ])
+            // Le résultat attendu est gardé en session par le contrôleur : il n'est plus envoyé au navigateur.
             ->add('captcha', TextType::class, [
                 'mapped' => false,
-                'label' => "Combien font $a + $b ?",
-                'constraints' => new NotBlank(),
+                'label' => $options['captcha_question'],
+                'constraints' => new NotBlank(['message' => 'Veuillez répondre au calcul']),
             ])
-            ->add('captcha_result', HiddenType::class, [
-                'mapped' => false,
-                'data' => $a + $b,
-            ])
-
         ;
     }
 
     public function configureOptions(OptionsResolver $resolver):void
     {
-        $resolver->setDefaults([]);
+        $resolver->setDefaults(['captcha_question' => 'Résultat du calcul']);
+        $resolver->setAllowedTypes('captcha_question', 'string');
     }
 
 }

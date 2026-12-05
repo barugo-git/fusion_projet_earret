@@ -1,12 +1,10 @@
 {% block _dossier_requerant_requerant_conseiller_widget %}
-    <p> Ajouter les conseils du requérant</p>
-    <hr>
+    <p class="form-text mt-0">Cherchez l'avocat dans l'annuaire du barreau ; s'il n'y figure pas, saisissez ses coordonnées.</p>
     {{ form_widget(form) }}
 
     <input type="hidden" id="widgets-counter-requerent" value="0">
 
-    <div type="button" id="add-conseil-requerent" class="btn btn-outline-primary"><i
-                class="ri-add-line align-bottom me-1"></i>Ajouter un conseil au requérant</div>
+    <button type="button" id="add-conseil-requerent" class="btn btn-outline-primary" data-ajout-collection="#dossier_requerant_requerant_conseiller"><i class="ri-add-line align-bottom me-1" aria-hidden="true"></i>Ajouter un avocat</button>
 
 {% include 'form_theme/_conseil_annuaire_script.html.twig' %}
 
@@ -15,22 +13,22 @@
 {% block _dossier_requerant_requerant_conseiller_entry_row %}
 
     {{ form_widget(form) }}
-    <hr>
+    
 {% endblock %}
 
   {% block _dossier_requerant_requerant_conseiller_entry_widget %}
-    <div class="form-group" id="block_{{id}}">
+    <div class="form-group ea-bloc-avocat" id="block_{{id}}">
         <div class="row">
             <div class="col-12">
                 <div class="row">
                     {% include 'form_theme/_conseil_annuaire_champs.html.twig' %}
                     <div class="col-md-12 text-end mt-2">
-                        <button type="button" data-action="delete" data-target="#block_{{id}}" class="btn btn-danger">Retirer</button>
+                        <button type="button" data-action="delete" data-target="#block_{{id}}" class="btn btn-outline-danger btn-sm">Retirer cet avocat</button>
                     </div>
                 </div>
             </div>
 {#            <div class="col-1">#}
-{#                <button type="button" data-action="delete" data-target="#block_{{id}}" class="btn btn-danger">X</button>#}
+{#                <button type="button" data-action="delete" data-target="#block_{{id}}" class="btn btn-outline-danger btn-sm" aria-label="Retirer cet avocat">Retirer</button>#}
 {#            </div>#}
         </div>
     </div>

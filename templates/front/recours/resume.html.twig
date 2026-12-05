@@ -1,180 +1,65 @@
-{% extends 'front/front_base.html.twig' %}
-{#{% extends 'front/base-front.html.twig' %}#}
+{% extends 'front/layout.html.twig' %}
 
-        {% block stylesheets %}
-            <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+{% macro nom_partie(partie) %}{% if partie %}{{ partie.type == 'moral' ? partie.intitule : (partie.nom ~ ' ' ~ partie.prenoms)|trim }}{% else %}—{% endif %}{% endmacro %}
 
-
-        {% endblock %}
+{% block title %}Recours enregistré{% endblock %}
 
 {% block body %}
-<section class="section  bg-light pb-0">
-    <div class="container">
-        <div class="row">
+<div class="container py-5">
+    {% include 'front/recours/_progression.html.twig' with {etape: 4} %}
 
-            <div class="col-lg-12">
-                <div class="col-xl-12">
-                    <div class="card">
-{#                        <div class="card-header">#}
-{#                            <h4 class="card-title mb-0">Enregistrement d'un recours - Informations du dossier</h4>#}
-{#                        </div><!-- end card header -->#}
-                        <div class="card-body">
+    {% if dossier %}
+        {% set code = dossier.codeSuivi %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <section class="ea-carte ea-carte--accent">
+                    <span class="ea-etat ea-etat--vert mb-3">Recours enregistré</span>
+                    <h1 class="h2 mb-3">Votre recours a été transmis à la Cour suprême</h1>
+                    <p class="mb-1 text-secondary">{{ dossier.objet ? dossier.objet.name : 'Recours' }}{% if dossier.structure %} · {{ dossier.structure.name }}{% endif %}</p>
+                    <p class="fs-5 fw-semibold">{{ _self.nom_partie(dossier.requerant) }} c/ {{ _self.nom_partie(dossier.defendeur) }}</p>
 
-                            <div>
-                                <div class="container">
-                                    <div class="row gy-5">
-                                        <div class="col-lg-3">
-                                            <div class="vertical-navs-step">
-                                                <div class="nav flex-column custom-nav nav-pills" role="tablist"
-                                                     aria-orientation="vertical">
-                                                    <button class="nav-link done" id="v-pills-bill-info-tab"
-                                                            data-bs-toggle="pill"
-                                                            data-bs-target="#v-pills-bill-info" type="button" role="tab"
-                                                            aria-controls="v-pills-bill-info" aria-selected="false"
-                                                            data-position="0"
-                                                            tabindex="-1">
-                                                        <span class="step-title me-2">
-                                                            <i class="ri-close-circle-fill step-icon me-2"></i> Mes informations
-                                                        </span>
-
-                                                    </button>
-                                                    <button class="nav-link done" id="v-pills-bill-address-tab"
-                                                            data-bs-toggle="pill"
-                                                            data-bs-target="#v-pills-bill-address" type="button" role="tab"
-                                                            aria-controls="v-pills-bill-address" aria-selected="true"
-                                                            data-position="1">
-                                                        <span class="step-title me-2">
-                                                            <i class="ri-close-circle-fill step-icon me-2"></i> Informations Défendeur
-                                                        </span>
-
-                                                    </button>
-                                                    <button class="nav-link done" id="v-pills-payment-tab" data-bs-toggle="pill"
-                                                            data-bs-target="#v-pills-payment" type="button" role="tab"
-                                                            aria-controls="v-pills-payment" aria-selected="false"
-                                                            data-position="2"
-                                                            tabindex="-1">
-                                                        <span class="step-title me-2">
-                                                            <i class="ri-close-circle-fill step-icon me-2"></i> Informations du recours
-                                                        </span>
-                                                    </button>
-                                                    <button class="nav-link active" id="v-pills-finish-tab" data-bs-toggle="pill"
-                                                            data-bs-target="#v-pills-finish" type="button" role="tab"
-                                                            aria-controls="v-pills-finish" aria-selected="false"
-                                                            data-position="3"
-                                                            tabindex="-1">
-                                                        <span class="step-title me-2">
-                                                            <i class="ri-close-circle-fill step-icon me-2"></i> Résumé
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <!-- end nav -->
-                                        </div>
-                                        <div class="col-lg-9">
-                                            <div class="card shadow-lg">
-                                                <div class="card-body">
-                                                    <div class="d-flex">
-{#                                                        <div class="avatar-sm">#}
-{#                                                            <div class="avatar-title bg-warning-subtle rounded">#}
-{#                                                                <img src="assets/images/companies/img-3.png" alt="" class="avatar-xxs">#}
-{#                                                            </div>#}
-{#                                                        </div>#}
-                                                        <div class="ms-3 flex-grow-1">
-                                                            <a href="#">
-                                                                {% if  dossier.objet %}
-                                                                <h5 class="text-muted">Votre {{ dossier.objet.name }}:</h5>
-                                                                {% endif %}
-                                                                <h5>
-                                                                    AFFAIRE :
-                                                                    {% if dossier.requerant.type =='moral' %}
-                                                                        {{ dossier.requerant.intitule }}
-                                                                    {% else %}
-                                                                        {{ dossier.requerant.nom ~ " " ~ dossier.requerant.prenoms }}
-                                                                    {% endif %}
-                                                                    {% if dossier.requerant.conseiller %}
-                                                                        {% for conseilRequerant in dossier.requerant.conseiller %}
-                                                                            ( ME {{ conseilRequerant.fullName }} )
-                                                                        {% endfor %}
-                                                                    {% endif %}
-                                                                    CONTRE
-                                                                    {% if dossier.defendeur.type =='moral' %}
-                                                                        {{ dossier.defendeur.intitule }}
-                                                                    {% else %}
-                                                                        {{ dossier.defendeur.nom ~ " " ~ dossier.defendeur.prenoms }}
-                                                                    {% endif %}
-                                                                    {% if dossier.defendeur.conseiller %}
-                                                                        {% for conseilRequerant in dossier.defendeur.conseiller %}
-                                                                            ( ME {{ conseilRequerant.fullName }} )
-                                                                        {% endfor %}
-                                                                    {% endif %}
-                                                                </h5>
-
-                                                            </a>
-
-                                                            <p> a été bien enregistré par la Cour suprême du Bénin avec le numéro de suivi :  <span class="badge bg-success-subtle text-success" style=" font-size: 1.5rem;" > {{ dossier.codeSuivi }}</span></p>
-
-                                                           <p>
-                                                               Veuillez garder ce numéro afin de l'utiliser pour vérifier l'état de votre recours
-                                                               ultérieurement.
-                                                           </p>
-{#                                                            <ul class="list-inline text-muted mb-3">#}
-{#                                                                <li class="list-inline-item">#}
-{#                                                                    <i class="ri-building-line align-bottom me-1"></i> Nesta Technologies#}
-{#                                                                </li>#}
-{#                                                                <li class="list-inline-item">#}
-{#                                                                    <i class="ri-map-pin-2-line align-bottom me-1"></i> USA#}
-{#                                                                </li>#}
-{#                                                                <li class="list-inline-item">#}
-{#                                                                    <i class="ri-money-dollar-circle-line align-bottom me-1"></i> $23k - 35k#}
-{#                                                                </li>#}
-{#                                                            </ul>#}
-{#                                                            <div class="hstack gap-2">#}
-{#                                                                <span class="badge bg-success-subtle text-success">Design</span>#}
-{#                                                                <span class="badge bg-danger-subtle text-danger">UI/UX</span>#}
-{#                                                                <span class="badge bg-primary-subtle text-primary">Adobe XD</span>#}
-{#                                                            </div>#}
-                                                        </div>
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-
-                                </div>
-                            </div>
-                        </div>
+                    <div class="p-4 my-4 text-center rounded-3" style="background: var(--ea-vert-pale);">
+                        <p class="mb-2 fw-semibold">Votre code de suivi</p>
+                        <p class="ea-champ-code fs-2 mb-2">{{ code|length == 8 ? code|slice(0, 4) ~ '-' ~ code|slice(4) : code }}</p>
+                        <p class="small text-secondary mb-0">
+                            {% if dossier.requerant and dossier.requerant.email %}Il vous a aussi été envoyé à {{ dossier.requerant.email }}.{% else %}Notez-le : vous n'avez pas indiqué d'email.{% endif %}
+                            Il est personnel : ne le communiquez qu'à votre avocat.
+                        </p>
                     </div>
-                </div>
-{#                <button type="submit" class="btn btn-success btn-label right"><i#}
-{#                            class="ri-arrow-right-line label-icon align-middle fs-16 ms-2"></i>Information#}
-{#                    du recours#}
-{#                </button>#}
 
-
-              {#  <div  class="d-flex justify-content-center my-5">
-                    <button id="previous"  class="btn btn-success -btn-label text-center" onclick="navigate('/depot-recours/details-du-recours')">
-                          Précédent
-                      </button>
-                 </div>#}
-
-
-                {#            {{ include('dossier/_form.html.twig') }}#}
-
+                    <h2 class="h5">La suite</h2>
+                    <ol class="mb-4">
+                        <li>Payez la consignation depuis la page de suivi du dossier.</li>
+                        <li>Le greffe enregistre le recours et vous indique la date limite de dépôt du mémoire ampliatif.</li>
+                        <li>Suivez l'instruction et déposez vos documents depuis la même page.</li>
+                    </ol>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary" href="{{ path('front_recours_status') }}">Suivre mon dossier</a>
+                        <button type="button" class="btn btn-light" onclick="window.print()">Imprimer cette page</button>
+                    </div>
+                </section>
             </div>
+            {% if dossier.requerant and dossier.requerant.conseiller|length > 0 %}
+                <aside class="col-lg-4">
+                    <section class="ea-carte">
+                        <h2 class="h6 fw-semibold">Vos avocats</h2>
+                        <ul class="list-unstyled mb-0">
+                            {% for avocat in dossier.requerant.conseiller %}
+                                <li class="mb-2">Me {{ avocat.fullName }}
+                                    <span class="d-block small text-secondary">{{ avocat.avocatBarreau ? 'Code envoyé à l\'adresse de l\'annuaire' : 'Avocat non listé : transmettez-lui le code' }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                </aside>
+            {% endif %}
         </div>
-    </div>
-</section>
-{% endblock %}
-
-
-{% block javascripts %}
-{#
-<script>
-    function removeItem(route) {
-        window.location.href = route;
-    }
-</script>#}
-
+    {% else %}
+        <div class="ea-carte">
+            <h1 class="h3">Aucun recours en cours</h1>
+            <p>Cette page n'est plus disponible. Si vous venez de déposer un recours, votre code de suivi vous a été envoyé par email.</p>
+            <a class="btn btn-primary" href="{{ path('front_recours_status') }}">Suivre mon dossier</a>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

@@ -6,6 +6,7 @@ use App\Entity\Arrondissement;
 use App\Entity\Departement;
 use App\Entity\Partie;
 use App\Entity\Requerant;
+use App\Validator\AvocatsDistincts;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -13,9 +14,6 @@ use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Form\FormEvent;
-use Symfony\Component\Form\FormEvents;
-use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class RequerantType extends ApplicationType
@@ -79,7 +77,9 @@ class RequerantType extends ApplicationType
                 'label' => false,
                 'by_reference' => false,
                 'disabled' => false,
-
+                'constraints' => [new AvocatsDistincts()],
+                // L'erreur reste sur la liste des avocats (sinon elle remonte en tête du formulaire, que le back-office n'affiche pas).
+                'error_bubbling' => false,
             ]);
 
 //        $builder->get('type')->addEventListener(
@@ -100,58 +100,13 @@ class RequerantType extends ApplicationType
 //            }
 //        );
 
-        $builder->addEventListener(
-            FormEvents::PRE_SET_DATA,
-            function (FormEvent $event) {
-                $data = $event->getData();
-                $form = $event->getForm();
-
-                if ($data instanceof Partie && $data->getType() === 'moral') {
-                    $form->add('representants1', RepresentantType::class, [
-                        'mapped' => false,
-                        'label' => false,
-                        'required' => false,
-                    ]);
-                }
-            }
-        );
-        $type = $builder->get('type')->getData();
-        $formModifier = function (FormInterface $form, $type): void {
-            if ($type === 'moral') {
-                $form->add('representants1', RepresentantType::class, [
-                    'mapped' => false,
-                    'label' => false,
-                    'required' => false,
-
-                ]);
-            }
-        };
-
-        $builder->addEventListener(
-            FormEvents::PRE_SET_DATA,
-            function (FormEvent $event) use ($formModifier): void {
-                // this would be your entity, i.e. SportMeetup
-                $data = $event->getData();
-
-                if ($data === 'moral') {
-                    $formModifier($event->getForm(), $data);
-                }
-            }
-        );
-
-        $builder->get('type')->addEventListener(
-            FormEvents::POST_SUBMIT,
-            function (FormEvent $event) use ($formModifier): void {
-                // It's important here to fetch $event->getForm()->getData(), as
-                // $event->getData() will get you the client data (that is, the ID)
-                $sport = $event->getForm()->getData();
-
-
-                // since we've added the listener to the child, we'll have to pass on
-                // the parent to the callback function!
-                $formModifier($event->getForm()->getParent(), $sport);
-            }
-        );
+        // Représentant légal d'une personne morale : toujours présent (non obligatoire) et affiché selon le type.
+        // Il était ajouté après un envoi du formulaire en arrière-plan, envoi qui pouvait créer un dossier vide.
+        $builder->add('representants1', RepresentantType::class, [
+            'mapped' => false,
+            'label' => false,
+            'required' => false,
+        ]);
 
         $builder->setAction($options['action']);
     }

@@ -7,6 +7,7 @@ use App\Entity\Defendeur;
 use App\Entity\Departement;
 use App\Entity\Partie;
 use App\Form\EventSubscriber\RepresantantSubscriber;
+use App\Validator\AvocatsDistincts;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -75,7 +76,9 @@ class DefendeurType extends  ApplicationType
                'label' => false,
                'by_reference' => false,
                'disabled' => false,
-
+               'constraints' => [new AvocatsDistincts()],
+               // L'erreur reste sur la liste des avocats (sinon elle remonte en tête du formulaire, que le back-office n'affiche pas).
+               'error_bubbling' => false,
            ]);
 
      //   $builder->addEventSubscriber(new RepresantantSubscriber());

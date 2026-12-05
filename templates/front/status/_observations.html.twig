@@ -7,28 +7,32 @@
     {% set conclusions = dossier.conclusionsParquet %}
     {% set deposees = dossier.observations(qualite) %}
     {% set limite = dossier.dateLimiteObservations %}
-    <div class="alert alert-info mt-4">
-        <h5 class="alert-heading mb-2"><i class="fas fa-balance-scale me-2"></i> Conclusions du Parquet général</h5>
-        <p class="mb-2">
-            Les conclusions du Parquet général vous sont communiquées. Vous pouvez présenter vos observations
-            jusqu'au <strong>{{ limite ? limite|date('d/m/Y') : '—' }}</strong>.
+    {% set ouvert = not deposees and not dossier.delaiObservationsEcoule %}
+    <section class="ea-carte{{ ouvert ? ' ea-carte--accent' }}">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+            <h2 class="h4 mb-0">Vos observations sur les conclusions du Parquet général</h2>
+            {% if deposees %}
+                <span class="ea-etat ea-etat--vert">Déposées le {{ deposees.createdAt|date('d/m/Y') }}</span>
+            {% elseif dossier.delaiObservationsEcoule %}
+                <span class="ea-etat ea-etat--rouge">Délai expiré</span>
+            {% elseif limite %}
+                <span class="ea-etat ea-etat--or">Avant le {{ limite|date('d/m/Y') }} · {{ limite.diff(date()).days }} jours restants</span>
+            {% endif %}
+        </div>
+        <p>
+            Le greffe vous a communiqué les conclusions du Parquet général. Vous pouvez y répondre une seule fois,
+            par un document PDF{% if limite %}, jusqu'au <strong>{{ limite|date('d/m/Y') }}</strong>{% endif %}.
         </p>
-        {% if conclusions %}
-            <a href="{{ asset('uploads/piecesJointes/' ~ conclusions.url) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary mb-2">
-                <i class="fas fa-file-download me-1"></i> Télécharger les conclusions
-            </a>
+        <div class="d-flex flex-wrap gap-2">
+            {% if ouvert %}
+                <a href="{{ path('front_observations', {id: dossier.id}) }}" class="btn btn-primary">Déposer mes observations</a>
+            {% endif %}
+            {% if conclusions %}
+                <a href="{{ asset('uploads/piecesJointes/' ~ conclusions.url) }}" target="_blank" rel="noopener" class="btn btn-outline-primary">Lire les conclusions (PDF)</a>
+            {% endif %}
+        </div>
+        {% if dossier.delaiObservationsEcoule and not deposees %}
+            <p class="mt-3 mb-0 text-secondary">Le délai est écoulé : contactez le greffier en charge du dossier.</p>
         {% endif %}
-
-        {% if deposees %}
-            <p class="mb-0"><span class="badge bg-success">Observations déposées le {{ deposees.createdAt|date('d/m/Y') }}</span></p>
-        {% elseif dossier.delaiObservationsEcoule %}
-            <p class="mb-0"><span class="badge bg-danger">Délai expiré</span> Veuillez contacter le greffier en charge du dossier.</p>
-        {% else %}
-            <div class="d-grid mt-2">
-                <a href="{{ path('front_observations', {id: dossier.id}) }}" class="btn btn-status btn-warning">
-                    <i class="fas fa-file-upload me-2"></i> Déposer mes observations
-                </a>
-            </div>
-        {% endif %}
-    </div>
+    </section>
 {% endif %}

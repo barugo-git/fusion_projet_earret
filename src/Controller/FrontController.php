@@ -31,6 +31,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -361,40 +362,63 @@ class FrontController extends AbstractController
     #[Route(path: '/nous-contacter', name: 'app_contacter')]
     public function contact(Request $request, MailerInterface $mailer): Response
     {
-        $form = $this->createForm(ContactType::class);
+        // Le résultat du calcul reste côté serveur : l'ancien champ caché le donnait au navigateur.
+        $session = $request->getSession();
+        $form = $this->createForm(ContactType::class, null, [
+            'captcha_question' => $session->get('contact_captcha_question', 'Résultat du calcul'),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $contactData = $form->getData();
-            $userCaptchaAnswer = $form->get('captcha')->getData();
-            $correctCaptchaAnswer = $form->get('captcha_result')->getData();
+            $attendu = $session->get('contact_captcha');
+            $session->remove('contact_captcha');
 
-            if ((int) $userCaptchaAnswer !== (int) $correctCaptchaAnswer) {
-                $this->addFlash('danger', 'Le CAPTCHA est incorrect. Veuillez réessayer.');
+            if (null === $attendu || trim((string) $form->get('captcha')->getData()) !== (string) $attendu) {
+                $this->addFlash('danger', 'Le résultat du calcul est incorrect. Veuillez réessayer.');
+
                 return $this->redirectToRoute('app_contacter');
             }
 
+            $contactData = $form->getData();
+            $e = static fn (string $valeur): string => htmlspecialchars($valeur, ENT_QUOTES, 'UTF-8');
+            // Expéditeur fixe (adresse de la Cour) : l'adresse du visiteur sert seulement de réponse.
             $email = (new Email())
-                ->from($contactData['email'])
+                ->from(new Address('juridiction@coursupreme.bj', 'Plateforme e-Arrêt'))
+                ->replyTo(new Address($contactData['email'], $contactData['name']))
                 ->to('juridiction@coursupreme.bj')
-                ->subject($contactData['subject'])
-                ->text($contactData['message'])
+                ->subject('[e-Arrêt] ' . $contactData['subject'])
+                ->text(sprintf("Message envoyé depuis la plateforme e-Arrêt.\n\nNom : %s\nEmail : %s\n\n%s", $contactData['name'], $contactData['email'], $contactData['message']))
                 ->html('
-                    <p> Ceci est un message envoyé par un requérant depuis la plateforme earret. </p>
-                    <p>Ses identifiants sont : </p>
+                    <p>Message envoyé depuis la plateforme e-Arrêt.</p>
                     <ul>
-                        <li><strong>Nom :</strong> ' . $contactData['name'] . '</li>
-                        <li><strong>Mail :</strong> ' . $contactData['email'] . '</li>
+                        <li><strong>Nom :</strong> ' . $e($contactData['name']) . '</li>
+                        <li><strong>Email :</strong> ' . $e($contactData['email']) . '</li>
                     </ul>
-                    <p><strong>Son Message est :</strong></p>
-                    <p>' . nl2br($contactData['message']) . '</p>
+                    <p><strong>Message :</strong></p>
+                    <p>' . nl2br($e($contactData['message'])) . '</p>
                 ');
 
             $mailer->send($email);
 
-            $this->addFlash('success', 'Votre message a été envoyé avec succès.');
+            $this->addFlash('success', 'Votre message a été envoyé au greffe de la Cour suprême.');
 
             return $this->redirectToRoute('app_contacter');
+        }
+
+        // Nouveau calcul à chaque affichage ; la question est reprise à l'envoi pour libeller le champ.
+        $a = random_int(1, 10);
+        $b = random_int(1, 10);
+        $session->set('contact_captcha', $a + $b);
+        $session->set('contact_captcha_question', sprintf('Combien font %d + %d ?', $a, $b));
+        if (!$form->isSubmitted()) {
+            $form = $this->createForm(ContactType::class, null, ['captcha_question' => sprintf('Combien font %d + %d ?', $a, $b)]);
+        } else {
+            // Formulaire invalide : on garde les saisies et on pose la nouvelle question.
+            $vue = $form->createView();
+            $vue['captcha']->vars['label'] = sprintf('Combien font %d + %d ?', $a, $b);
+            $vue['captcha']->vars['value'] = '';
+
+            return $this->render('front/contact.html.twig', ['contactForm' => $vue]);
         }
 
         return $this->render('front/contact.html.twig', [

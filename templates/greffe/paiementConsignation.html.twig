@@ -1,8 +1,39 @@
-{% extends 'base.html.twig' %}
+{# Page partagée : le greffe (base.html.twig) et le requérant entré par son code (gabarit public). #}
+{% extends template_parent|default('base.html.twig') %}
 
-{% block title %}Paiement de consignation - {{ dossier.referenceDossier }}{% endblock %}
+{% block title %}Quittance de consignation — {{ dossier.referenceDossier ?? 'dossier' }}{% endblock %}
 
 {% block body %}
+{% if template_parent|default('base.html.twig') != 'base.html.twig' %}
+    <div class="container py-5">
+        <p class="mb-2"><a href="{{ path('front_recours_status', {dossier: dossier.id}) }}">← Retour au dossier</a></p>
+        <h1 class="mb-2">Envoyer la quittance de consignation</h1>
+        <p class="text-secondary mb-4">Dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }}</p>
+        {% for message in app.flashes('error') %}
+            <div class="alert alert-danger" role="alert">{{ message }}</div>
+        {% endfor %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="ea-carte">
+                    {{ form_start(form, {attr: {id: 'upload-form', novalidate: 'novalidate'}}) }}
+                    {{ form_errors(form) }}
+                    {{ form_row(form.document, {label: 'Quittance de paiement', help: 'PDF, JPG ou PNG, 5 Mo au plus.', attr: {accept: 'application/pdf,image/*', required: 'required'}}) }}
+                    <div class="ea-actions-etape mt-4">
+                        <a href="{{ path('front_recours_status', {dossier: dossier.id}) }}" class="btn btn-light">Annuler</a>
+                        <button type="submit" class="btn btn-primary">Envoyer la quittance</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+            <aside class="col-lg-4">
+                <section class="ea-carte">
+                    <h2 class="h6 fw-semibold">Et ensuite ?</h2>
+                    <p class="mb-0">Le greffe contrôle la quittance et valide la consignation. Vous serez ensuite invité à déposer votre mémoire ampliatif.</p>
+                </section>
+            </aside>
+        </div>
+    </div>
+{% else %}
     <div class="container py-4">
         <div class="row justify-content-center">
             <div class="col-lg-15">
@@ -49,6 +80,7 @@
             </div>
         </div>
     </div>
+{% endif %}
 {% endblock %}
 
 {% block javascripts %}

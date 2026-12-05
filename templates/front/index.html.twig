@@ -1,412 +1,163 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends 'front/layout.html.twig' %}
 
-<head>
-    <meta charset="utf-8">
-    <title>Cour Suprême - Plateforme de Gestion des recours</title>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="" name="keywords">
-    <meta content="" name="description">
-    <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+{% block title %}Accueil{% endblock %}
 
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:slnt,wght@-10..0,100..900&display=swap"
-          rel="stylesheet">
-
-    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css"/>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
-
-    <link rel="stylesheet" href="{{ asset('Life/lib/animate/animate.min.css') }}"/>
-    <link href="{{ asset('Life/lib/lightbox/css/lightbox.min.css') }}" rel="stylesheet">
-    <link href="{{ asset('Life/lib/owlcarousel/assets/owl.carousel.min.css') }}" rel="stylesheet">
-
-
-    <link href="{{ asset('Life/css/bootstrap.min.css') }}" rel="stylesheet">
-
-    <link href="{{ asset('Life/css/style.css') }}" rel="stylesheet">
-</head>
-
-<body>
-
-<div id="spinner"
-     class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
-        <span class="sr-only">Loading...</span>
-    </div>
-</div>
-<div class="container-fluid nav-bar px-0 px-lg-4 py-lg-0">
-    <div class="container">
-        <nav class="navbar navbar-expand-lg navbar-light">
-            <a href="#" class="navbar-brand p-0">
-                <h1 class="text-primary mb-0"></h1>
-                    <img src="{{ asset('Life/img/logo2.png') }}" class="card-logo card-logo-dark"
-                         alt="Cour suprême du Bénin" height="400">
-
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
-                <span class="fa fa-bars"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarCollapse">
-                <div class="navbar-nav mx-0 mx-lg-auto">
-                    <a href="{{ path('app_index_front') }}" class="nav-item nav-link active">Accueil</a>
-                    <a href="{{ path('front_requerant') }}" class="nav-item nav-link"> Nouveau Recours</a>
-                    <a href="{{ path('front_recours_status') }}" class="nav-item nav-link">Statut de mon Recours</a>
-                    <a href="{{ path('paiement_consignation_index') }}" class="nav-item nav-link">Consignation</a>
-                    <a href="{{ path('app_contacter') }}" class="nav-item nav-link">Contact</a>
-
+{% block body %}
+    <section class="ea-heros">
+        <div class="container ea-heros__grille">
+            <div class="ea-heros__texte">
+                <span class="ea-surtitre">Service en ligne de la Cour suprême</span>
+                <h1>Saisissez la Cour suprême et suivez votre recours en ligne</h1>
+                <p>Déposez votre recours, payez la consignation, transmettez vos mémoires et vos observations sans vous déplacer. Chaque étape est enregistrée par le greffe.</p>
+                <div class="ea-heros__boutons">
+                    <a class="btn btn-blanc btn-lg" href="{{ path('front_requerant') }}">Déposer un recours</a>
+                    <a class="btn btn-contour btn-lg" href="#etapes">Comment ça marche</a>
                 </div>
             </div>
 
-        </nav>
-    </div>
-</div>
-<div class="modal fade" id="searchModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen">
-        <div class="modal-content rounded-0">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Search by keyword</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body d-flex align-items-center bg-primary">
-                <div class="input-group w-75 mx-auto d-flex">
-                    <input type="search" class="form-control p-3" placeholder="keywords"
-                           aria-describedby="search-icon-1">
-                    <span id="search-icon-1" class="btn bg-light border nput-group-text p-3"><i
-                                class="fa fa-search"></i></span>
-                </div>
-            </div>
+            {# Même formulaire que la page de suivi : nom « form » et jeton CSRF du même identifiant. #}
+            <form class="ea-suivi-rapide" method="post" action="{{ path('front_recours_status') }}">
+                <h2>Suivre mon dossier</h2>
+                <p class="text-secondary">Saisissez le code de suivi reçu au dépôt du recours, ou remis par le greffe si vous êtes défendeur.</p>
+                <label class="form-label" for="code-suivi">Code de suivi</label>
+                <input class="form-control ea-champ-code mb-3" id="code-suivi" name="form[identifiant]" type="text"
+                       placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <input type="hidden" name="form[_token]" value="{{ csrf_token('form') }}">
+                <button class="btn btn-primary w-100" type="submit">Consulter le dossier</button>
+                <p class="small text-secondary mt-3 mb-0">Code perdu ? Adressez-vous au greffe de la Cour.</p>
+            </form>
         </div>
-    </div>
-</div>
-<div class="header-carousel owl-carousel">
-    <div class="header-carousel-item bg-primary">
-        <div class="carousel-caption">
-            <div class="container">
-                <div class="row g-4 align-items-center">
-                    <div class="col-lg-7 animated fadeInLeft">
-                        <div class="text-sm-center text-md-start">
-                            <h4 class="text-white text-uppercase fw-bold mb-4">Bienvenue sur la plateforme de gestion
-                                des recours</h4>
-                            <h1 class="display-1 text-white mb-4">de la Cour suprême du Bénin.</h1>
-                            <p class="mb-5 fs-5">
-                                1- Le paiement de la consignation se fait à porté de main sur la plateforme
-                            </p>
-                            <p class="mb-5 fs-5">
-                                2- Suivez en temp réelle vos informations en vérifiant le statut de votre recours
-                            </p>
-                            <div class="d-flex justify-content-center justify-content-md-start flex-shrink-0 mb-4">
-                                <a class="btn btn-light rounded-pill py-3 px-4 px-md-5 me-2"
-                                   href="{{ path('front_requerant') }}"><i class="fas fa-play-circle me-2"></i>Dépot de
-                                    recours</a>
-                                <a class="btn btn-dark rounded-pill py-3 px-4 px-md-5 ms-2"
-                                   href="{{ path('front_recours_status') }}">Statut de mon recours</a>
-                            </div>
-                        </div>
+    </section>
+
+    <section class="ea-section" id="etapes">
+        <div class="container">
+            <h2 class="ea-section__titre">Votre recours, étape par étape</h2>
+            <p class="ea-section__intro">Ce que vous faites en ligne, et ce que fait la Cour.</p>
+            <ol class="ea-etapes">
+                <li class="ea-carte">
+                    <span class="ea-numero" aria-hidden="true">1</span>
+                    <h3>Déposer le recours</h3>
+                    <p>Vos coordonnées, celles du défendeur, la décision attaquée et les pièces. Votre avocat se choisit dans l'annuaire du barreau.</p>
+                </li>
+                <li class="ea-carte">
+                    <span class="ea-numero" aria-hidden="true">2</span>
+                    <h3>Recevoir le code de suivi</h3>
+                    <p>Un code personnel vous est envoyé, ainsi qu'à votre avocat. Il ouvre l'accès à votre dossier, et à lui seul.</p>
+                </li>
+                <li class="ea-carte">
+                    <span class="ea-numero" aria-hidden="true">3</span>
+                    <h3>Consigner et produire le mémoire</h3>
+                    <p>Payez la consignation en ligne, puis déposez le mémoire ampliatif depuis la page de suivi.</p>
+                </li>
+                <li class="ea-carte">
+                    <span class="ea-numero" aria-hidden="true">4</span>
+                    <h3>Suivre l'instruction</h3>
+                    <p>Vous voyez l'avancement du dossier et déposez vos observations sur les conclusions du Parquet général dans le délai.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="ea-section pt-0">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="ea-carte h-100">
+                        <span class="ea-surtitre">Vous êtes défendeur</span>
+                        <h3 class="ea-titre fs-4 mt-2">Le greffe vous remet votre propre code</h3>
+                        <p>Le greffe vous contacte, ou contacte votre avocat, pour vous remettre un code de suivi. Il vous permet de consulter le dossier et de déposer vos observations.</p>
                     </div>
-                    <div class="col-lg-5 animated fadeInRight">
-                        <div class="calrousel-img" style="object-fit: cover;">
-                            <img src="{{ asset('Life/img/vecteezy.jpg') }}" class="img-fluid w-100" alt="">
-                        </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="ea-carte h-100">
+                        <span class="ea-surtitre">Vous êtes avocat</span>
+                        <h3 class="ea-titre fs-4 mt-2">Vos coordonnées viennent du tableau de l'Ordre</h3>
+                        <p>Choisi par votre client, vous recevez le code de suivi à l'adresse inscrite à l'annuaire du barreau. Signalez au greffe tout changement d'adresse.</p>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
-<div class="container-fluid feature bg-light py-5">
-    <div class="container py-5">
-        <div class="text-center mx-auto pb-5 wow fadeInUp" data-wow-delay="0.2s" style="max-width: 800px;">
-            <h4 class="display-4 mb-4"> Comment ça marche</h4>
-            <h1 class="display-4 mb-4"></h1>
-            <h4 class="text-primary mb-4">
-                Etapes d'enregistrement d'un recours et le suivi dudit recours
-            </h4>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-6 col-xl-4 wow fadeInUp" data-wow-delay="0.2s">
-                <div class="feature-item p-4 pt-0">
-                    <div class="feature-icon p-4 mb-4">
-                        <i class="fas fa-info-circle fa-3x"></i>
-                    </div>
-                    <h4 class="mb-4"> Vos informations et celles du Défendeur
-                    </h4>
-                    <p class="mb-4">
-                        Entrez vos informations et les informations du défendeur.
-                    </p>
+    </section>
+
+    <section class="ea-section bg-white border-top border-bottom">
+        <div class="container">
+            <div class="row g-5 align-items-start">
+                <div class="col-lg-7">
+                    <h2 class="ea-section__titre">La Cour suprême du Bénin</h2>
+                    <p>La Cour suprême est la plus haute juridiction de l'État en matière administrative et judiciaire, ainsi que pour le contentieux des élections locales. Elle comporte deux chambres : la chambre administrative et la chambre judiciaire. Leurs décisions ne sont susceptibles d'aucun recours et s'imposent au pouvoir exécutif, au pouvoir législatif et à toutes les juridictions.</p>
+                    <p class="mb-0">Elle exerce aussi une fonction consultative : conformément à l'article 132 de la Constitution, le Gouvernement la consulte sur les matières administratives et juridictionnelles.</p>
                 </div>
-            </div>
-            <div class="col-md-6 col-lg-6 col-xl-4 wow fadeInUp" data-wow-delay="0.6s">
-                <div class="feature-item p-4 pt-0">
-                    <div class="feature-icon p-4 mb-4">
-                        <i class="fas fa-info-circle fa-3x"></i>
-                    </div>
-                    <h4 class="mb-4">Informations sur le recours</h4>
-                    <p class="mb-4">
-                        Saisissez les informations de votre recours avec les pièces justificatives.
-                    </p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-6 col-xl-4 wow fadeInUp" data-wow-delay="0.8s">
-                <div class="feature-item p-4 pt-0">
-                    <div class="feature-icon p-4 mb-4">
-                        <i class="fa fa-book fa-3x"></i>
-                    </div>
-                    <h4 class="mb-4">Suivi du recours</h4>
-                    <p class="mb-4">
-                        ⁠Suivez l'évolution de votre recours grâce au numéro de suivi.
-                    </p>
+                <div class="col-lg-5">
+                    <h3 class="h6 text-secondary text-uppercase">Activité 2022-2023</h3>
+                    <dl class="row g-3 mb-0">
+                        <div class="col-6"><dt class="ea-titre fs-2 mb-0">425+</dt><dd class="text-secondary small mb-0">arrêts rendus par la chambre judiciaire</dd></div>
+                        <div class="col-6"><dt class="ea-titre fs-2 mb-0">50+</dt><dd class="text-secondary small mb-0">arrêts rendus par la chambre administrative</dd></div>
+                        <div class="col-6"><dt class="ea-titre fs-2 mb-0">35,5 %</dt><dd class="text-secondary small mb-0">de déchéances (chambre judiciaire)</dd></div>
+                        <div class="col-6"><dt class="ea-titre fs-2 mb-0">28 %</dt><dd class="text-secondary small mb-0">d'incompétences (chambre administrative)</dd></div>
+                    </dl>
                 </div>
             </div>
         </div>
-    </div>
-</div>
-<div class="container-fluid bg-light about pb-5">
-    <div class="container pb-5">
-        <div class="row g-5">
-            <div class="col-xl-6 wow fadeInLeft" data-wow-delay="0.2s">
-                <div class="about-item-content bg-white rounded p-5 h-100" style="text-align: justify;line-height: 1.8em;">
-                    <h4 class="text-primary">La Cour suprême du Bénin</h4>
-                    <p>
-                        Elle comporte deux chambres que sont : la chambre administrative et la chambre judiciaire. Les
-                        décisions rendues par ces chambres ne sont susceptibles d’aucun recours et s’imposent au
-                        pourvoir exécutif, législatif ainsi qu’à toutes les juridictions.
-                    </p>
-                    <p>La Cour suprême assure
-                        également une fonction consultative en ce qu’elle peut donner des avis à la demande du
-                        gouvernement en matières administratives et judiciaires. La Constitution béninoise consacre
-                        l’indépendance du pouvoir judiciaire, dont il confie l’exercice à la Cour suprême, et aux cours
-                        et tribunaux. La Cour suprême exerce principalement une fonction juridictionnelle, mais elle est
-                        également dotée d’attributions consultatives.
-                    </p>
-                    <p>
-                        Conformément aux dispositions de l’article 132 de
-                        la Constitution du Bénin, la Cour Suprême est consultée par le gouvernement plus généralement
-                        sur toutes les matières administratives et juridictionnelles. Elle peut, à la demande du Chef de
-                        l'Etat, être chargée de la rédaction et de la modification de tous les textes législatifs et
-                        réglementaires, préalablement à leurs examens par l'Assemblée nationale. Dans ce cas, la Cour
-                        suprême siège en assemblée plénière consultative (article 32 de la loi du 23 octobre 2007
-                        portant composition, organisation, fonctionnement et attributions de la Cour suprême). Au plan
-                        juridictionnel, la Cour suprême est la plus haute juridiction de l’Etat du Bénin en matière
-                        administrative, judiciaire et aussi le contentieux des élections locales.
-                    </p>
-                </div>
-            </div>
-            <div class="col-xl-6 wow fadeInRight" data-wow-delay="0.2s">
-                <div class="bg-white rounded p-5 h-100">
-                    <div class="row g-4 justify-content-center">
-                        <div class="col-12">
-                            <div class="rounded bg-light">
-                                <img src="{{ asset('Life/img/statistique.jpg') }}" class="img-fluid rounded w-100"
-                                     alt="">
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="counter-item bg-light rounded p-3 h-100">
-                                <div class="counter-counting">
-                                    <span class="text-primary fs-2 fw-bold" data-toggle="counter-up">425</span>
-                                    <span class="h1 fw-bold text-primary">+</span>
-                                </div>
-                                <h4 class="mb-0 text-dark">Arrêts rendus de la CJ (2022-2023)</h4>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="counter-item bg-light rounded p-3 h-100">
-                                <div class="counter-counting">
-                                    <span class="text-primary fs-2 fw-bold" data-toggle="counter-up">50</span>
-                                    <span class="h1 fw-bold text-primary">+</span>
-                                </div>
-                                <h4 class="mb-0 text-dark">Arrêts rendus de la CA(2022-2023)</h4>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="counter-item bg-light rounded p-3 h-100">
-                                <div class="counter-counting">
-                                    <span class="text-primary fs-2 fw-bold" data-toggle="counter-up">35.5</span>
-                                    <span class="h1 fw-bold text-primary">%</span>
-                                </div>
-                                <h4 class="mb-0 text-dark">Déchéance (CJ)</h4>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="counter-item bg-light rounded p-3 h-100">
-                                <div class="counter-counting">
-                                    <span class="text-primary fs-2 fw-bold" data-toggle="counter-up">28</span>
-                                    <span class="h1 fw-bold text-primary">%</span>
-                                </div>
-                                <h4 class="mb-0 text-dark">Incompétence (CA)</h4>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    </section>
+
+    <section class="ea-section">
+        <div class="container ea-faq">
+            <h2 class="ea-section__titre mb-4">Questions fréquentes</h2>
+
+            <details>
+                <summary>Quel est le coût de la procédure devant la chambre administrative ?</summary>
+                <p>Toute personne qui saisit la chambre administrative paie au greffe de la Cour une consignation de quinze mille francs (15 000 F), sauf si elle est une personne morale de droit public, ou si elle a justifié de son impécuniosité auprès du procureur général près la Cour suprême et a été admise au bénéfice de l'assistance judiciaire.</p>
+            </details>
+
+            <details>
+                <summary>L'assistance d'un avocat est-elle obligatoire ?</summary>
+                <p>Oui pour introduire et suivre tout pourvoi en cassation ou recours devant la chambre administrative. En sont dispensés :</p>
+                <ul class="mt-2 mb-0">
+                    <li>le défendeur au pourvoi ;</li>
+                    <li>l'État lorsqu'il est demandeur ;</li>
+                    <li>les recours pour excès de pouvoir ;</li>
+                    <li>les litiges en matière de pension et de toutes autres créances alimentaires ;</li>
+                    <li>les litiges d'ordre individuel concernant les agents de l'État.</li>
+                </ul>
+            </details>
+
+            <details>
+                <summary>Dans quel délai saisir la chambre administrative ?</summary>
+                <ul class="mt-2 mb-0">
+                    <li>Pourvoi en cassation : trois mois à compter du prononcé de la décision contradictoire de la cour d'appel ou, le cas échéant, du tribunal de première instance.</li>
+                    <li>Recours en annulation pour excès de pouvoir : deux mois à compter de la publication ou de la notification de la décision attaquée. Contre un acte administratif de portée générale et impersonnelle, le recours est porté directement devant le juge dans ce délai.</li>
+                    <li>Plein contentieux : trente ans. Le recours est possible sans condition de délai contre une décision implicite de rejet née d'un recours gracieux ou hiérarchique ; une décision explicite notifiée fait courir un délai de deux mois.</li>
+                </ul>
+            </details>
+
+            <details>
+                <summary>Dans quel délai saisir la chambre judiciaire ?</summary>
+                <p>Le délai pour se pourvoir en cassation court à compter du prononcé de la décision contradictoire :</p>
+                <ul class="mt-2 mb-0">
+                    <li>trois mois en matière civile, commerciale et sociale ;</li>
+                    <li>un mois en matière foncière ;</li>
+                    <li>trois jours francs en matière pénale.</li>
+                </ul>
+                <p>Devant la chambre judiciaire, le demandeur au pourvoi est tenu de constituer avocat.</p>
+            </details>
+
+            <details>
+                <summary>Quels sont les cas d'ouverture à cassation devant la chambre judiciaire ?</summary>
+                <ul class="mt-2">
+                    <li>la violation de la loi (fausse interprétation, fausse application, refus d'application ou fausse qualification des faits) ;</li>
+                    <li>le défaut de base légale ;</li>
+                    <li>la dénaturation d'un écrit ;</li>
+                    <li>le défaut et la contradiction de motifs ;</li>
+                    <li>le défaut de réponse à conclusions ;</li>
+                    <li>la perte de fondement juridique.</li>
+                </ul>
+                <p>Un moyen ne met en œuvre qu'un seul cas d'ouverture. Chaque moyen précise le cas invoqué, le texte dont la violation est alléguée, la partie critiquée de la décision et ce en quoi elle encourt le reproche.</p>
+            </details>
+
+            <details>
+                <summary>J'ai perdu mon code de suivi. Que faire ?</summary>
+                <p>Présentez-vous au greffe de la Cour suprême avec une pièce d'identité : le greffier vous le communique.</p>
+            </details>
         </div>
-    </div>
-</div>
-<div class="container-fluid faq-section py-5">
-    <div class="container py-5">
-        <div class="row g-5 align-items-center">
-            <div class="col-xl-6 wow fadeInLeft" data-wow-delay="0.2s">
-                <div class="h-100">
-                    <div class="mb-5">
-                        <h4 class="text-primary">Quelques questions importantes (FAQ)</h4>
-                    </div>
-                    <div class="accordion" id="accordionExample">
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="headingOne">
-                                <button class="accordion-button border-0" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-                                    Q: QUEL EST LE COÛT DE LA PROCÉDURE DEVANT LA CHAMBRE ADMINISTRATIVE?
-                                </button>
-                            </h2>
-                            <div id="collapseOne" class="accordion-collapse collapse show active"
-                                 aria-labelledby="headingOne" data-bs-parent="#accordionExample">
-                                <div class="accordion-body rounded">
-                                    <b>R</b> : Toute personne qui saisit la chambre administrative doit payer au greffe
-                                    de la Cour une consignation de quinze mille francs (15.000 F) sauf si elle est une
-                                    personne morale de droit public ou si elle a adressé une demande au procureur
-                                    général près la Cour suprême pour justifier de son impécuniosité et a été admise au
-                                    bénéfice de l’assistance judiciaire.
-
-                                </div>
-                            </div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="headingTwo">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                                    Q: VOUS FAUT-IL OBLIGATOIREMENT LES SERVICES D’UN AVOCAT ?
-                                </button>
-                            </h2>
-                            <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo"
-                                 data-bs-parent="#accordionExample">
-                                <div class="accordion-body">
-                                    <b>R</b>: Le recours aux services d’un avocat est obligatoire pour introduire et
-                                    suivre tout pourvoi en cassation ou recours devant la chambre administrative.
-                                    Sont dispensés du ministère d’avocat :
-                                    <ul>
-                                        <li>le défendeur au pourvoi ;</li>
-                                        <li>l’Etat lorsqu’il est demandeur ;</li>
-                                        <li>les recours pour excès de pouvoir ;</li>
-                                        <li>les litiges en matière de pension et de toutes autres créances
-                                            alimentaires ;
-                                        </li>
-                                        <li>les litiges d’ordre individuel concernant les agents de l’Etat.</li>
-                                    </ul>
-
-                                </div>
-                            </div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="headingThree">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#collapseThree" aria-expanded="false"
-                                        aria-controls="collapseThree">
-                                    Q: DELAI DE SAISINE AU NIVEAU DE LA CA ET DE LA CJ
-                                </button>
-                            </h2>
-                            <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree"
-                                 data-bs-parent="#accordionExample">
-                                <div class="accordion-body">
-                                    <b> R</b>: Au niveau de la Chambre Adminitrative (CA):
-                                    <ul>
-                                        <li>Le délai pour se pourvoir en cassation est de trois (03) mois à compter du
-                                            prononcé de  la décision contradictoire de la cour d’appel ou du tribunal de
-                                            première instance le cas échéant.
-                                        </li>
-                                        <li>Le délai pour former un recours en annulation pour excès de pouvoir est de
-                                            deux (02) mois. Ce délai court de la date de publication ou de notification
-                                            de la décision attaquée. Contre les décisions ou actes administratifs de
-                                            portée générale et impersonnelle, le recours est introduit directement
-                                            devant le juge dans le délai de deux (02) mois.
-                                        </li>
-                                        <li>En matière de plein contentieux, le délai pour saisir le juge est de trente
-                                            (30) ans. Le recours peut être exercé sans condition de délai contre une
-                                            décision implicite de rejet qui intervient suite à un recours gracieux ou
-                                            hiérarchique. du demandeur. Cependant, s’il intervient à n’importe quel
-                                            moment une décision explicite, sa notification fait courir le délai de
-                                            recours qui est de deux (02) mois.
-                                        </li>
-                                    </ul>
-                                    <b>R</b> : Au niveau de la Chambre Judiciaire (CJ):
-                                    Le délai pour se pourvoir en cassation est de :
-                                    <ol>
-                                        <li>Trois (03) mois en matière civile, commerciale et sociale ;</li>
-                                        <li>Un (01) mois en matière de droit foncier ;</li>
-                                        <li>Trois (03) jours francs en matière pénale.</li>
-                                    </ol>
-                                    Ce délai court à compter du prononcé de la décision contradictoire.
-                                    Devant la chambre judiciaire, le demandeur au pourvoi est tenu de constituer avocat.
-                                </div>
-                            </div>
-                            <div class="accordion-item">
-
-                                <h2 class="accordion-header" id="headingFour">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                                            data-bs-target="#collapseFour" aria-expanded="false"
-                                            aria-controls="collapseThree">
-                                        Q: CAS D’OUVERTURE À CASSATION A LA CJ:
-                                    </button>
-                                </h2>
-                                <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour"
-                                     data-bs-parent="#accordionExample1">
-                                    <div class="accordion-body">
-                                        <b>R</b>: Les cas d’ouverture à cassation sont les suivants :
-                                        <ul>
-                                            <li> la violation de la loi (par fausse interprétation, fausse application,
-                                                refus d’application ou fausse qualification des faits) ;
-                                            </li>
-                                            <li>le défaut de base légale ;</li>
-                                            <li>la dénaturation d’un écrit ;</li>
-                                            <li> le défaut et la contradiction de motifs ;</li>
-                                            <li> le défaut de réponse à conclusions ;</li>
-                                            <li>la perte de fondement juridique.</li>
-                                        </ul>
-                                        Un moyen ou un élément de moyen ne doit mettre en œuvre qu’un seul cas
-                                        d’ouverture à cassation.
-                                        Chaque moyen doit préciser le cas d’ouverture invoqué, le texte dont la
-                                        violation est invoquée, la partie critiquée de la décision et ce en quoi la
-                                        décision encourt le reproche allégué.
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-6 wow fadeInRight" data-wow-delay="0.4s">
-                <img src="{{ asset('Life/img/Cour-supreme-du-Benin (1).webp') }}" class="img-fluid w-100" alt="">
-            </div>
-        </div>
-    </div>
-</div>
-<div class="container-fluid copyright py-4">
-    <div class="container text-center"> <div class="row g-4 align-items-center justify-content-center">
-            <div class="col-12">
-                <a class="border-bottom text-white" href="https://coursupreme.bj">&copy; Cour suprême du Bénin</a>
-                <span class="text-body"> | Tous Droits réservés</span>
-            </div>
-        </div>
-    </div>
-</div>
-
-<a href="#" class="btn btn-primary btn-lg-square rounded-circle back-to-top"><i class="fa fa-arrow-up"></i></a>
-
-
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{{ asset('Life/lib/wow/wow.min.js') }}"></script>
-<script src="{{ asset('Life/lib/easing/easing.min.js') }}"></script>
-<script src="{{ asset('Life/lib/waypoints/waypoints.min.js') }}"></script>
-<script src="{{ asset('Life/lib/counterup/counterup.min.js') }}"></script>
-<script src="{{ asset('Life/lib/lightbox/js/lightbox.min.js') }}"></script>
-<script src="{{ asset('Life/lib/owlcarousel/owl.carousel.min.js') }}"></script>
-
-
-<script src="{{ asset('Life/js/main.js') }}"></script>
-</body>
-
-</html>
+    </section>
+{% endblock %}
