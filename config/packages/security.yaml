@@ -38,6 +38,8 @@ security:
     role_hierarchy:
         ROLE_ADMIN: [ROLE_USER]
         ROLE_SUPER_ADMIN: [ROLE_ADMIN]
+        # L'agent de saisie travaille au bureau d'orientation : il en a tous les droits.
+        ROLE_AGENT_DE_SAISIE: [ROLE_BUREAU_ORIENTATION]
 
 
 

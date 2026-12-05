@@ -914,8 +914,8 @@ class DossierController extends AbstractController
 
     #[Route('/{id}/edit', name: 'app_dossier_edit', methods: ['GET', 'POST'])]
     // Les données d'enregistrement du recours relèvent du bureau d'orientation et du greffe.
-    // Le bouton « Modifier » n'est affiché qu'à l'agent de saisie et au bureau d'orientation.
-    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION") or is_granted("ROLE_AGENT_DE_SAISIE")'))]
+    // L'agent de saisie hérite de ROLE_BUREAU_ORIENTATION (security.yaml).
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION")'))]
     public function edit(#[CurrentUser] User    $user, Request $request, Dossier $dossier, DossierRepository $dossierRepository): Response
     {
         $form = $this->createForm(DossierModifType::class, $dossier);
