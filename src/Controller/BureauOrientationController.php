@@ -129,16 +129,29 @@ class BureauOrientationController extends AbstractController
     ) {
 
 
-        $form = $this->createForm(DossierRequerantEditType::class, $dossier, ['action' => $this->generateUrl('front_requerant')]);
+        // Le formulaire partait vers le dépôt public (front_requerant) puis vers son étape défendeur.
+        $form = $this->createForm(DossierRequerantEditType::class, $dossier);
+        // Représentant légal (champ non lié à l'entité) : prérempli avec l'actuel, enregistré à l'envoi.
+        $representantActuel = $dossier->getRequerant()?->getRepresentants()->first() ?: null;
+        if ($representantActuel) {
+            $form->get('requerant')->get('representants1')->setData($representantActuel);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-
-
-
+            $localite = $arrondissementRepository->find((int) $request->request->get('localite_requerent'));
+            if ($localite) {
+                $dossier->getRequerant()->setLocalite($localite);
+            }
+            $representant = $form->get('requerant')->get('representants1')->getData();
+            if ($form->get('requerant')->get('type')->getData() === 'moral' && $representant && ($representant->getNom() || $representant->getPrenom())) {
+                $representant->setPartie($dossier->getRequerant());
+                $representantRepository->add($representant, false);
+            }
             $dossierRepository->add($dossier, true);
-            //            $session->set('_dossier', $dossier->getId());
-            return $this->redirectToRoute('defendeur', [], Response::HTTP_SEE_OTHER);
+            $this->addFlash('success', 'Le requérant a été modifié.');
+
+            return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()], Response::HTTP_SEE_OTHER);
         }
 
 

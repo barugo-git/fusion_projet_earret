@@ -81,6 +81,19 @@ class DefendeurType extends  ApplicationType
                'error_bubbling' => false,
            ]);
 
+        // Dépôt au bureau d'orientation : représentant légal toujours présent (non obligatoire), affiché selon le type,
+        // au lieu d'un envoi du formulaire en arrière-plan au changement de type.
+        if ($options['avec_representant']) {
+            $builder->add('representants1', RepresentantType::class, [
+                'mapped' => false,
+                'label' => false,
+                'required' => false,
+            ]);
+            $builder->setAction($options['action']);
+
+            return;
+        }
+
      //   $builder->addEventSubscriber(new RepresantantSubscriber());
         $builder->addEventListener(
             FormEvents::PRE_SET_DATA,
@@ -143,6 +156,8 @@ class DefendeurType extends  ApplicationType
     {
         $resolver->setDefaults([
             'data_class' => Partie::class,
+            'avec_representant' => false,
         ]);
+        $resolver->setAllowedTypes('avec_representant', 'bool');
     }
 }

@@ -1,48 +1,89 @@
-{{ include('partials/main.html.twig') }}
-
+<!doctype html>
+{#
+    Gabarit du back-office. Les composants Velzon (bootstrap.min.css, app.min.css) restent chargés pour les
+    écrans existants ; le cadre (barre latérale, en-tête) et l'identité visuelle viennent d'earret-back.css.
+    Blocs : title, stylesheets, body, javascripts.
+#}
+<html lang="fr">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Back-office{% endblock %} · e-Arrêt</title>
+    <link rel="icon" href="{{ asset('images/logo-cs.jpg') }}">
 
-	{{ include('partials/title-meta.html.twig', {title: 'Plateforme de Gestion des requêtes'}) }}
+    <link href="{{ asset('css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/icons.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/app.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/datatables/datatables.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/earret-base.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/earret-back.css') }}" rel="stylesheet">
 
-	{{ include('partials/head-css.html.twig') }}
-
-	{% block stylesheets %}
-		<link rel="stylesheet" type="text/css" href="//cdn.datatables.net/2.0.3/css/dataTables.dataTables.min.css">
-		<link href="https://cdn.datatables.net/v/bs5/jszip-3.10.1/dt-2.0.3/b-3.0.1/b-html5-3.0.1/b-print-3.0.1/datatables.min.css" rel="stylesheet">
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-	{% endblock %}
-
-
+    {% block stylesheets %}
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% endblock %}
 </head>
 
-<body>
+<body class="eb-back">
+<a class="visually-hidden-focusable eb-lien-evitement" href="#eb-contenu">Aller au contenu</a>
 
-	<div id="layout-wrapper">
+<div class="eb-cadre">
+    {{ include('partials/back/barre_laterale.html.twig') }}
 
-		{{ include('partials/menu.html.twig') }}
+    <div class="eb-zone">
+        {{ include('partials/back/barre_haute.html.twig') }}
 
-		<div class="main-content">
+        <main class="eb-contenu" id="eb-contenu">
+            {{ include('partials/header.html.twig') }}
+            {% block body %}{% endblock %}
+        </main>
 
-			<div class="page-content">
-				<div class="container-fluid">
-					{{ include('partials/page-title.html.twig', {pagetitle: 'Page', title:'Plateforme e-arret' }) }}
-					{{ include('partials/header.html.twig') }}
-					{% block body %}{% endblock %}
+        <footer class="eb-pied">
+            <span>© {{ 'now'|date('Y') }} Cour suprême du Bénin</span>
+            <a href="{{ path('app_index_front') }}">Site public e-Arrêt</a>
+        </footer>
+    </div>
+</div>
 
-				</div>
-			</div>
-			{{ include('partials/footer.html.twig') }}
-		</div>
-	</div>
-	{{ include('partials/vendor-scripts.html.twig') }}
+{# jQuery d'abord (modales Bootstrap appelées en jQuery), puis Bootstrap, puis DataTables et l'équipement des tableaux.
+   Les écrans ne doivent plus recharger jQuery ni DataTables : une seconde copie de jQuery efface les extensions. #}
+<script src="{{ asset('js/jquery-3.6.0.min.js') }}"></script>
+{{ include('partials/vendor-scripts.html.twig') }}
+<script src="{{ asset('vendor/datatables/datatables.min.js') }}"></script>
+<script src="{{ asset('js/tableaux.js') }}"></script>
+<script>
+    // Menu latéral : lien de la page en cours, sous-menu ouvert, ouverture sur petit écran.
+    (function () {
+        var barre = document.getElementById('eb-barre');
+        var chemin = window.location.pathname.replace(/\/$/, '');
+        var meilleur = null, longueur = 0;
+        barre.querySelectorAll('a.nav-link[href^="/"]').forEach(function (lien) {
+            var cible = lien.getAttribute('href').split('?')[0].replace(/\/$/, '');
+            if (cible && (chemin === cible || chemin.indexOf(cible + '/') === 0) && cible.length > longueur) {
+                meilleur = lien; longueur = cible.length;
+            }
+        });
+        if (meilleur) {
+            meilleur.setAttribute('aria-current', 'page');
+            var sousMenu = meilleur.closest('.collapse');
+            if (sousMenu) {
+                sousMenu.classList.add('show');
+                var declencheur = barre.querySelector('[href="#' + sousMenu.id + '"]');
+                if (declencheur) { declencheur.setAttribute('aria-expanded', 'true'); }
+            }
+        }
+        var bouton = document.querySelector('[data-eb-menu]');
+        var basculer = function (ouvert) {
+            document.body.classList.toggle('eb-menu-ouvert', ouvert);
+            if (bouton) { bouton.setAttribute('aria-expanded', ouvert ? 'true' : 'false'); }
+        };
+        if (bouton) { bouton.addEventListener('click', function () { basculer(!document.body.classList.contains('eb-menu-ouvert')); }); }
+        document.querySelectorAll('[data-eb-fermer]').forEach(function (el) { el.addEventListener('click', function () { basculer(false); }); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { basculer(false); } });
+    })();
+</script>
 
-
-	{% block javascripts %}
-		{% block importmap %}
-			{{ importmap('app') }}
-		{% endblock %}
-		<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-	{% endblock %}
-
-</body></html>
+{% block javascripts %}
+    {% block importmap %}{{ importmap('app') }}{% endblock %}
+{% endblock %}
+</body>
+</html>

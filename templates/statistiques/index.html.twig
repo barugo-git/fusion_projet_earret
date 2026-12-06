@@ -36,28 +36,20 @@
                                             <td>{{ loop.index }}</td>
                                             <td class="customer_name">{{ dossier.referenceEnregistrement }}</td>
                                             <td class="email">{{ dossier.dateEnregistrement ? dossier.dateEnregistrement|date('Y-m-d') : '' }}</td>
-                                            <td class="email">{{ dossier.structure.name }}</td>
+                                            <td class="email">{{ dossier.structure.name|default("—") }}</td>
+                                            {# Requérant ou défendeur absents sur certains recours : la page tombait en erreur 500. #}
                                             <td class="email">
-
-                                                {% if dossier.requerant.type =='moral' %}
-
-                                                    {{ dossier.requerant.intitule }}
-                                                {% else %}
-
-                                                    {{ dossier.requerant.nom ~" "~ dossier.requerant.prenoms }}
-                                                {% endif %}
-
+                                                {% if not dossier.requerant %}—
+                                                {% elseif dossier.requerant.type == 'moral' %}{{ dossier.requerant.intitule }}
+                                                {% else %}{{ dossier.requerant.nom ~ ' ' ~ dossier.requerant.prenoms }}{% endif %}
                                             </td>
-                                            <td class="email">{{ dossier.requerant.Telephone }}</td>
+                                            <td class="email">{{ dossier.requerant.telephone|default('—') }}</td>
                                             <td class="email">
-                                                {% if dossier.defendeur.type =='moral' %}
-                                                    {{ dossier.defendeur.intitule }}
-
-                                                {% else %}
-                                                    {{ dossier.defendeur.nom ~" "~ dossier.defendeur.prenoms }}
-                                                {% endif %}
-                                               </td>
-                                            <td class="email">{{ dossier.defendeur.telephone }}</td>
+                                                {% if not dossier.defendeur %}—
+                                                {% elseif dossier.defendeur.type == 'moral' %}{{ dossier.defendeur.intitule }}
+                                                {% else %}{{ dossier.defendeur.nom ~ ' ' ~ dossier.defendeur.prenoms }}{% endif %}
+                                            </td>
+                                            <td class="email">{{ dossier.defendeur.telephone|default('—') }}</td>
 
                                         </tr>
                                     {% endfor %}

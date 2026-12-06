@@ -1,5 +1,5 @@
-{# Barre d'étapes du dépôt d'un recours. Variable : etape (1 à 4). #}
-{% set etapes = ['Vous et vos avocats', 'Le défendeur', 'Recours et pièces', 'Confirmation'] %}
+{# Barre d'étapes du dépôt d'un recours. Variables : etape (1 à 4), etapes (libellés, facultatif : ceux du site public par défaut). #}
+{% set etapes = etapes|default(['Vous et vos avocats', 'Le défendeur', 'Recours et pièces', 'Confirmation']) %}
 <ol class="ea-progression" aria-label="Étapes du dépôt">
     {% for libelle in etapes %}
         <li{% if loop.index == etape %} aria-current="step"{% elseif loop.index < etape %} class="est-fait"{% endif %}>

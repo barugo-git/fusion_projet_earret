@@ -5,7 +5,6 @@
 {% block stylesheets %}
     {{ parent() }}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <style>
@@ -421,7 +420,7 @@
         
         {% if rapports|length > 0 %}
             <div class="table-responsive">
-                <table id="rapportsTable" class="table table-hover">
+                <table id="rapportsTable" data-eb-export class="table table-hover">
                     <thead class="table-light">
                         <tr>
                             <th>Rapport</th>
@@ -478,31 +477,13 @@
 {% endblock %}
 {% block javascripts %}
     {{ parent() }}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
     
     <script>
     $(document).ready(function() {
-        // Initialisation du DataTable avec configuration améliorée
-        const table = $('#rapportsTable').DataTable({
-            language: {
-                url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json'
-            },
-            dom: '<"top"<"d-flex justify-content-between align-items-center"f<"ms-3"l>>>rt<"bottom"<"d-flex justify-content-between align-items-center"ip>>',
-            responsive: true,
-            initComplete: function() {
-                // Animation des lignes après chargement
-                $('#rapportsTable tbody tr').each(function(i) {
-                    $(this).css('opacity', 0)
-                           .delay(i * 100)
-                           .animate({opacity: 1}, 200);
-                });
-            }
-        });
+        // Tableau des rapports : recherche, tri et export par public/js/tableaux.js (attribut data-eb-export).
 
         // Initialisation des select2 avec meilleure configuration
         $('#typeSelect, #periodSelect').select2({

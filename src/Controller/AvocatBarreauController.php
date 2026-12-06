@@ -60,8 +60,7 @@ class AvocatBarreauController extends AbstractController
         }
         $avocat->setActif(!$avocat->isActif())->setUpdatedAt(new \DateTimeImmutable());
         $em->flush();
-        // Les flashes sont affichés sans échappement par le gabarit (partials/header) : on échappe ici.
-        $this->addFlash('success', htmlspecialchars($avocat->getLibelle()) . ($avocat->isActif()
+        $this->addFlash('success', $avocat->getLibelle() . ($avocat->isActif()
             ? ' est de nouveau proposé au dépôt des recours.'
             : ' n\'est plus proposé au dépôt des recours.'));
 

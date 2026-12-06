@@ -1,14 +1,8 @@
+{# Messages flash. Toujours échappés : certains reprennent des saisies (nom d'une partie, d'un avocat…). #}
 {% for label, messages in app.flashes %}
-
-    <!-- success Alert -->
-    <div class="alert alert-{{ label }}" role="alert">
-
-
-        {% for message in messages %}
-            <strong> {{ message | raw }} </strong>
-        {% endfor %}
-
-    </div>
-
+    {% for message in messages %}
+        <div class="alert alert-{{ label in ['error', 'erreur'] ? 'danger' : label }}" role="{{ label in ['error', 'erreur', 'danger', 'warning'] ? 'alert' : 'status' }}">
+            {{ message }}
+        </div>
+    {% endfor %}
 {% endfor %}
-

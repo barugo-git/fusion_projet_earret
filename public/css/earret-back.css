@@ -1,0 +1,243 @@
+/*
+ * e-Arrêt — back-office. Chargé après les feuilles Velzon (bootstrap.min.css, app.min.css) et earret-base.css.
+ * 1. Couleurs et polices de Velzon (variables --vz-*) ramenées à l'identité de la Cour.
+ * 2. Cadre : barre latérale verte, en-tête, zone de contenu (classes eb-*).
+ * 3. Composants courants des écrans existants : cartes, tableaux, boutons, champs, étiquettes.
+ */
+
+/* ---------- 1. Variables Velzon ---------- */
+:root {
+    --vz-font-sans-serif: var(--ea-police);
+    --vz-font-family-primary: var(--ea-police);
+    --vz-font-family-secondary: var(--ea-police);
+    --vz-body-font-family: var(--ea-police);
+    --vz-body-font-size: .9375rem;
+    --vz-body-bg: #f3f2ed;
+    --vz-body-bg-rgb: 243, 242, 237;
+    --vz-body-color: var(--ea-encre);
+    --vz-body-color-rgb: 23, 32, 27;
+    --vz-secondary-color: var(--ea-discret);
+    --vz-border-color: var(--ea-bord);
+    --vz-border-color-translucent: var(--ea-bord);
+    --vz-border-radius: 6px;
+    --vz-border-radius-lg: var(--ea-rayon);
+    --vz-headings-color: var(--ea-encre);
+    --vz-link-color: var(--ea-vert);
+    --vz-link-color-rgb: 29, 92, 58;
+    --vz-link-hover-color: var(--ea-vert-fonce);
+    --vz-link-hover-color-rgb: 15, 59, 37;
+
+    --vz-primary: #1d5c3a;
+    --vz-primary-rgb: 29, 92, 58;
+    --vz-primary-bg-subtle: #e4efe8;
+    --vz-primary-border-subtle: #b9d6c4;
+    --vz-primary-text-emphasis: #0f3b25;
+    --vz-success: #2f7d4f;
+    --vz-success-rgb: 47, 125, 79;
+    --vz-success-bg-subtle: #e4efe8;
+    --vz-success-border-subtle: #b9d6c4;
+    --vz-success-text-emphasis: #1d5c3a;
+    --vz-danger: #a3231b;
+    --vz-danger-rgb: 163, 35, 27;
+    --vz-danger-bg-subtle: #f6e4e2;
+    --vz-danger-border-subtle: #e7b9b4;
+    --vz-danger-text-emphasis: #8a1f17;
+    --vz-warning: #b8891a;
+    --vz-warning-rgb: 184, 137, 26;
+    --vz-warning-bg-subtle: #fbf3dc;
+    --vz-warning-border-subtle: #ecd58f;
+    --vz-warning-text-emphasis: #6b4e00;
+    --vz-info: #2f6aa3;
+    --vz-info-rgb: 47, 106, 163;
+    --vz-info-bg-subtle: #e3ecf7;
+    --vz-info-border-subtle: #bcd0ea;
+    --vz-info-text-emphasis: #1f4a7a;
+    --vz-indigo: #1d5c3a;
+}
+
+body.eb-back { font-family: var(--ea-police); font-size: .9375rem; color: var(--ea-encre); background: #f3f2ed; margin: 0; }
+.eb-back h1, .eb-back .h1, .eb-back h2, .eb-back .h2 { font-family: var(--ea-police-titre); font-weight: 700; color: var(--ea-encre); }
+.eb-back h3, .eb-back h4, .eb-back h5, .eb-back h6, .eb-back .card-title { font-family: var(--ea-police); font-weight: 600; color: var(--ea-encre); }
+.eb-back :focus-visible { outline: 3px solid #8fbfa1; outline-offset: 2px; }
+.eb-lien-evitement:focus { position: fixed; top: 8px; left: 8px; z-index: 2000; background: #fff; padding: 10px 14px; border-radius: 6px; }
+
+/* ---------- 2. Cadre ---------- */
+.eb-cadre { display: flex; min-height: 100vh; }
+.eb-barre {
+    position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto;
+    flex: 0 0 264px; background: var(--ea-vert-fonce); color: #d5e3da; padding: 18px 12px 24px;
+}
+.eb-marque { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; padding: 4px 8px 18px; border-bottom: 1px solid rgba(255, 255, 255, .1); margin-bottom: 12px; }
+.eb-marque:hover { color: #fff; }
+.eb-marque img { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 50%; }
+.eb-marque__nom { display: block; font-family: var(--ea-police-titre); font-weight: 700; font-size: 1.05rem; line-height: 1.2; }
+.eb-marque__sous { display: block; font-size: .78rem; color: #a9c4b3; }
+
+/* Menus existants (partials/menu_*.html.twig) : listes nav-item / nav-link, sous-menus en collapse. */
+.eb-menu .navbar-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.eb-menu .nav-link {
+    display: flex; align-items: center; gap: 10px; color: #d5e3da; text-decoration: none;
+    padding: 9px 12px; border-radius: 6px; font-size: .92rem; font-weight: 500; line-height: 1.35;
+}
+.eb-menu .nav-link i { font-size: 1.05rem; opacity: .8; flex: none; }
+.eb-menu .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.eb-menu .nav-link[aria-current="page"] { background: var(--ea-vert); color: #fff; font-weight: 600; }
+.eb-menu .nav-link[aria-current="page"] i { opacity: 1; }
+.eb-menu .menu-link[data-bs-toggle="collapse"]::after { content: "\ea4e"; font-family: remixicon; margin-left: auto; transition: transform .2s; }
+.eb-menu .menu-link[aria-expanded="true"]::after { transform: rotate(180deg); }
+.eb-menu .menu-dropdown .nav { list-style: none; padding: 2px 0 6px 26px; margin: 0; display: flex; flex-direction: column; gap: 1px; }
+.eb-menu .menu-dropdown .nav-link { font-size: .88rem; padding: 7px 10px; }
+.eb-menu .menu-title { color: #8fb19c; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 14px 12px 4px; }
+.eb-menu .badge { margin-left: auto; background: var(--ea-or) !important; color: var(--ea-encre) !important; }
+
+.eb-zone { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.eb-haut {
+    position: sticky; top: 0; z-index: 1010; display: flex; align-items: center; gap: 12px 20px;
+    background: #fff; border-bottom: 1px solid var(--ea-bord); padding: 10px 28px; min-height: 64px;
+}
+.eb-haut__contexte { margin: 0; color: var(--ea-discret); font-size: .875rem; }
+.eb-menu-bouton { display: none; }
+.eb-compte { margin-left: auto; }
+.eb-compte__bouton { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 6px; border-radius: 8px; color: var(--ea-encre); text-align: left; }
+.eb-compte__bouton:hover { background: #f3f2ed; }
+.eb-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--ea-vert-clair); color: var(--ea-vert); font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.eb-compte__texte { display: flex; flex-direction: column; line-height: 1.25; }
+.eb-compte__nom { font-weight: 600; font-size: .9rem; }
+.eb-compte__role { color: var(--ea-discret); font-size: .8rem; }
+
+.eb-contenu { flex: 1 0 auto; padding: 28px; }
+.eb-pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 16px 28px; color: var(--ea-discret); font-size: .82rem; border-top: 1px solid var(--ea-bord); }
+.eb-voile { display: none; }
+
+@media (max-width: 991.98px) {
+    .eb-barre { position: fixed; z-index: 1050; left: 0; top: 0; height: 100vh; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 0 0 30px rgba(0, 0, 0, .25); }
+    .eb-menu-ouvert .eb-barre { transform: none; }
+    .eb-menu-ouvert .eb-voile { display: block; position: fixed; inset: 0; z-index: 1040; background: rgba(15, 25, 20, .45); }
+    .eb-menu-bouton { display: inline-flex; padding: .45rem .7rem; }
+    .eb-haut { padding: 10px 16px; }
+    .eb-haut__contexte { display: none; }
+    .eb-compte__texte { display: none; }
+    .eb-contenu { padding: 20px 16px; }
+    .eb-pied { padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .eb-barre { transition: none; } }
+
+/* En-tête de page proposé aux écrans refaits. */
+.eb-entete-page { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 20px; margin-bottom: 24px; }
+.eb-entete-page h1 { font-size: 1.75rem; margin: 0 0 4px; }
+.eb-entete-page p { margin: 0; color: var(--ea-discret); }
+
+/* Tuiles d'indicateurs. */
+.eb-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.eb-tuile { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--ea-bord); border-radius: var(--ea-rayon); padding: 18px 20px; color: var(--ea-encre); text-decoration: none; }
+a.eb-tuile:hover { border-color: var(--ea-vert); color: var(--ea-encre); }
+.eb-tuile__libelle { color: var(--ea-discret); font-size: .875rem; }
+.eb-tuile__valeur { font-size: 1.85rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.eb-tuile__lien { font-size: .82rem; font-weight: 600; color: var(--ea-vert); margin-top: 4px; }
+.eb-tuile--accent { border-left: 4px solid var(--ea-vert); }
+.eb-back .eb-section-titre { font-family: var(--ea-police); font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ea-discret); margin: 8px 0 12px; }
+
+/* ---------- 3. Composants Velzon ---------- */
+.eb-back .page-title-box { padding: 0 0 18px; background: none; box-shadow: none; margin: 0; }
+.eb-back .page-title-box h4 { font-family: var(--ea-police-titre); font-size: 1.5rem; font-weight: 700; text-transform: none; }
+
+.eb-back .card { border: 1px solid var(--ea-bord); border-radius: var(--ea-rayon); box-shadow: none; margin-bottom: 24px; }
+.eb-back .card-header { background: transparent; border-bottom: 1px solid var(--ea-bord); padding: 16px 20px; }
+.eb-back .card-body { padding: 20px; }
+.eb-back .card-footer { background: #fafaf7; border-top: 1px solid var(--ea-bord); }
+.eb-back .card-title { font-size: 1.05rem; }
+/* Cartes de couleur pleine des anciens écrans : ramenées à des tuiles blanches lisibles. */
+.eb-back .card.card-animate { transition: none; }
+.eb-back .card-animate:hover { transform: none; box-shadow: none; }
+
+.eb-back .table { --vz-table-bg: transparent; --vz-table-striped-bg: #faf9f5; --vz-table-hover-bg: #f6f5f0; vertical-align: middle; }
+.eb-back .table > thead th, .eb-back .table thead.table-light th {
+    background: #f6f5f0; color: var(--ea-discret); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    border-bottom: 1px solid var(--ea-bord); white-space: nowrap;
+}
+.eb-back .table > :not(caption) > * > * { padding: .65rem .75rem; border-color: #eceae3; }
+.eb-back .table-responsive { border-radius: 0 0 var(--ea-rayon) var(--ea-rayon); }
+
+.eb-back .btn { font-weight: 600; border-radius: 6px; }
+.eb-back .btn-primary, .eb-back .btn-success {
+    --vz-btn-color: #fff; --vz-btn-bg: var(--ea-vert); --vz-btn-border-color: var(--ea-vert);
+    --vz-btn-hover-color: #fff; --vz-btn-hover-bg: var(--ea-vert-fonce); --vz-btn-hover-border-color: var(--ea-vert-fonce);
+    --vz-btn-active-color: #fff; --vz-btn-active-bg: var(--ea-vert-fonce); --vz-btn-active-border-color: var(--ea-vert-fonce);
+    --vz-btn-disabled-color: #fff; --vz-btn-disabled-bg: #7d9a89; --vz-btn-disabled-border-color: #7d9a89;
+    --vz-btn-focus-shadow-rgb: 29, 92, 58;
+}
+.eb-back .btn-outline-primary, .eb-back .btn-outline-success {
+    --vz-btn-color: var(--ea-vert); --vz-btn-border-color: var(--ea-vert);
+    --vz-btn-hover-color: #fff; --vz-btn-hover-bg: var(--ea-vert); --vz-btn-hover-border-color: var(--ea-vert);
+    --vz-btn-active-color: #fff; --vz-btn-active-bg: var(--ea-vert-fonce); --vz-btn-active-border-color: var(--ea-vert-fonce);
+}
+.eb-back .btn-danger {
+    --vz-btn-bg: var(--ea-rouge); --vz-btn-border-color: var(--ea-rouge);
+    --vz-btn-hover-bg: #85190f; --vz-btn-hover-border-color: #85190f; --vz-btn-active-bg: #85190f; --vz-btn-active-border-color: #85190f;
+}
+.eb-back .btn-outline-danger { --vz-btn-color: var(--ea-rouge); --vz-btn-border-color: var(--ea-rouge); --vz-btn-hover-bg: var(--ea-rouge); --vz-btn-hover-border-color: var(--ea-rouge); }
+.eb-back .btn-warning {
+    --vz-btn-color: var(--ea-encre); --vz-btn-bg: var(--ea-or); --vz-btn-border-color: var(--ea-or);
+    --vz-btn-hover-color: var(--ea-encre); --vz-btn-hover-bg: #c0951f; --vz-btn-hover-border-color: #c0951f;
+}
+.eb-back .btn-info {
+    --vz-btn-color: #fff; --vz-btn-bg: #2f6aa3; --vz-btn-border-color: #2f6aa3;
+    --vz-btn-hover-color: #fff; --vz-btn-hover-bg: #1f4a7a; --vz-btn-hover-border-color: #1f4a7a;
+}
+.eb-back .btn-light { --vz-btn-bg: #fff; --vz-btn-border-color: var(--ea-bord-champ); --vz-btn-hover-bg: #f1f0ea; --vz-btn-hover-border-color: var(--ea-bord-champ); --vz-btn-color: var(--ea-encre); }
+
+.eb-back .form-label { font-weight: 600; font-size: .875rem; }
+.eb-back .form-control, .eb-back .form-select { border-color: var(--ea-bord-champ); border-radius: 6px; background-color: #fff; }
+.eb-back .form-control:focus, .eb-back .form-select:focus { border-color: var(--ea-vert); box-shadow: 0 0 0 .2rem rgba(29, 92, 58, .18); }
+.eb-back .form-check-input:checked { background-color: var(--ea-vert); border-color: var(--ea-vert); }
+.eb-back .invalid-feedback, .eb-back .form-error-message { color: var(--ea-rouge); }
+
+.eb-back .badge { font-weight: 600; letter-spacing: 0; border-radius: 999px; padding: .35em .7em; }
+
+.eb-back .alert { border-radius: 8px; }
+.eb-back .alert-success { background: var(--ea-vert-pale); border-color: #b9d6c4; color: var(--ea-vert-fonce); }
+.eb-back .alert-danger { background: var(--ea-rouge-clair); border-color: #e7b9b4; color: #7a1a13; }
+.eb-back .alert-warning { background: var(--ea-or-clair); border-color: #ecd58f; color: var(--ea-or-texte); }
+.eb-back .alert-info { background: var(--ea-bleu-clair); border-color: #bcd0ea; color: var(--ea-bleu-texte); }
+
+.eb-back .nav-tabs-custom .nav-link.active, .eb-back .nav-pills .nav-link.active { background-color: var(--ea-vert); color: #fff; }
+.eb-back .breadcrumb-item.active { color: var(--ea-discret); }
+.eb-back .dropdown-item:active { background: var(--ea-vert); }
+.eb-back .page-item.active .page-link { background: var(--ea-vert); border-color: var(--ea-vert); }
+.eb-back .page-link { color: var(--ea-vert); }
+
+/* ---------- Tableaux : DataTables et filtre simple (public/js/tableaux.js) ---------- */
+.eb-back div.dt-container { padding: 0; }
+/* Intégration Bootstrap 5 : chaque bande (boutons/recherche, tableau, info/pagination) est un .row. */
+.eb-back div.dt-container > .row { --bs-gutter-x: 0; --bs-gutter-y: 0; margin: 0 0 .75rem; row-gap: .5rem; column-gap: 1rem; align-items: center; }
+.eb-back div.dt-container > .row:last-child { margin-bottom: 0; }
+.eb-back div.dt-container > .row > * { min-width: 0; }
+.eb-back div.dt-container .dt-search { display: flex; align-items: center; gap: .5rem; }
+.eb-back div.dt-container .dt-search label { font-weight: 600; font-size: .85rem; color: var(--ea-discret); margin: 0; white-space: nowrap; }
+/* .form-control impose width:100% du bloc, libellé en plus : le champ débordait de la carte. */
+.eb-back div.dt-container .dt-search input,
+.eb-filtre input { width: 320px; max-width: 100%; min-width: 0; flex: 0 1 auto; margin-left: 0; border-color: var(--ea-bord-champ); padding: .45rem .75rem; font-size: .9rem; background: #fff; }
+/* Flèches de tri de Velzon (.table .sort, prévu pour list.js) : en double avec celles de DataTables. */
+.eb-back table.dataTable th.sort::before,
+.eb-back table.dataTable th.sort::after { content: none; display: none; }
+.eb-back div.dt-container .dt-info { color: var(--ea-discret); font-size: .85rem; padding-top: .25rem; }
+.eb-back div.dt-container .dt-paging .page-link { padding: .3rem .65rem; font-size: .85rem; }
+.eb-back div.dt-container .dt-length select { width: auto; display: inline-block; margin-right: .35rem; }
+.eb-back div.dt-container .dt-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.eb-back div.dt-container .dt-buttons .btn { border-radius: 6px !important; flex: 0 0 auto; }
+.eb-back table.dataTable > thead > tr > th.dt-orderable-asc:hover,
+.eb-back table.dataTable > thead > tr > th.dt-orderable-desc:hover { outline: none; color: var(--ea-vert); }
+.eb-back table.dataTable td.dt-empty { color: var(--ea-discret); padding: 1.5rem; }
+.eb-filtre { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; margin-bottom: .75rem; }
+.eb-filtre__compte { color: var(--ea-discret); font-size: .85rem; }
+@media (max-width: 575.98px) {
+    .eb-back div.dt-container .dt-search, .eb-filtre { justify-content: stretch; }
+    .eb-back div.dt-container .dt-search input, .eb-filtre input { flex: 1; min-width: 0; }
+}
+
+/* ---------- Assistant de saisie d'un recours (dossier/new_*) ---------- */
+/* Velzon colore .text-secondary en bleu et redéfinit les tailles .fs-* et .h* : on revient à la charte. */
+.eb-back .text-secondary { color: var(--ea-discret) !important; }
+.eb-back .ea-carte h2.h6 { font-family: var(--ea-police); font-size: 1rem; font-weight: 600; margin-bottom: .6rem; }
+.eb-back .ea-carte dt { font-weight: 400; }
+.eb-back .ea-progression li { font-size: .95rem; }

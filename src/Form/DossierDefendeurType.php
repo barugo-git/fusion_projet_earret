@@ -5,7 +5,6 @@ namespace App\Form;
 
 
 use App\Entity\Dossier;
-use Proxies\__CG__\App\Entity\Defendeur;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -15,7 +14,8 @@ class DossierDefendeurType extends ApplicationType
     {
         $builder
             ->add('defendeur', DefendeurType::class, [
-                'label' => false
+                'label' => false,
+                'avec_representant' => true,
             ]);
     }
 

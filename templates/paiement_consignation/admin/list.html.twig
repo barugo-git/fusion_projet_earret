@@ -2,8 +2,6 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.css">
     <style>
         .stats-container {
@@ -20,13 +18,13 @@
             border-radius: 10px;
             padding: 20px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            border-left: 4px solid #3a7bd5;
+            border-left: 4px solid var(--ea-vert);
         }
         
         .stat-value {
             font-size: 2rem;
             font-weight: 700;
-            color: #3a7bd5;
+            color: var(--ea-vert);
         }
         
         .stat-label {
@@ -55,9 +53,9 @@
         }
         
         .date-filter-btn:hover, .date-filter-btn.active {
-            background: #3a7bd5;
+            background: var(--ea-vert);
             color: white;
-            border-color: #3a7bd5;
+            border-color: var(--ea-vert);
             transform: translateY(-2px);
         }
         
@@ -66,18 +64,6 @@
             gap: 10px;
             margin-bottom: 20px;
             flex-wrap: wrap;
-        }
-        
-        .dataTables_wrapper .dataTables_filter {
-            float: right;
-            margin-bottom: 1em;
-        }
-        
-        .dataTables_wrapper .dataTables_filter input {
-            margin-left: 0.5em;
-            border: 1px solid #dee2e6;
-            border-radius: 4px;
-            padding: 5px 10px;
         }
         
         .table-top {
@@ -185,7 +171,7 @@
                 {# Tableau des paiements #}
                 {% if paiements|length > 0 %}
                     <div class="table-responsive">
-                        <table id="paiementsTable" class="table table-striped table-bordered" style="width:100%">
+                        <table id="paiementsTable" data-eb-export class="table table-striped table-bordered" style="width:100%">
                             <thead class="table-light">
                                 <tr>
                                     <th>N°</th>
@@ -241,27 +227,10 @@
 
 {% block javascripts %}
     {{ parent() }}
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
     <script>
         $(document).ready(function() {
-            // Initialisation du DataTable avec recherche
-            $('#paiementsTable').DataTable({
-                language: {
-                    url: '//cdn.datatables.net/plug-ins/1.11.5/i18n/fr-FR.json'
-                },
-                responsive: true,
-                dom: "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
-                     "<'row'<'col-sm-12'tr>>" +
-                     "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-                initComplete: function() {
-                    $('.dataTables_filter input').addClass('form-control form-control-sm');
-                    $('.dataTables_filter input').attr('placeholder', 'Rechercher un paiement');
-                    $('.dataTables_length select').addClass('form-control form-control-sm');
-                }
-            });
+            // Tableau des paiements : recherche, tri et export par public/js/tableaux.js (attribut data-eb-export).
 
             // Initialisation du graphique
             const ctx = document.getElementById('paiementsChart');
@@ -281,8 +250,8 @@
                                         {{ paiements_30j }},
                                         {{ total_paiements }}
                                     ],
-                                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
-                                    borderColor: 'rgba(54, 162, 235, 1)',
+                                    backgroundColor: 'rgba(29, 92, 58, 0.75)',
+                                    borderColor: 'rgba(29, 92, 58, 1)',
                                     borderWidth: 1,
                                     yAxisID: 'y'
                                 },
@@ -294,8 +263,8 @@
                                         {{ paiements_30j * 15000 }},
                                         {{ total_paiements * 15000 }}
                                     ],
-                                    backgroundColor: 'rgba(75, 192, 192, 0.7)',
-                                    borderColor: 'rgba(75, 192, 192, 1)',
+                                    backgroundColor: 'rgba(184, 137, 26, 0.7)',
+                                    borderColor: 'rgba(184, 137, 26, 1)',
                                     borderWidth: 1,
                                     yAxisID: 'y1'
                                 }

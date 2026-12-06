@@ -1,0 +1,16 @@
+{# En-tête des étapes de saisie d'un recours au bureau d'orientation. Variables : etape (1 à 4), sous_titre. #}
+<div class="eb-entete-page">
+    <div>
+        <h1>Enregistrer un recours</h1>
+        <p>{{ sous_titre }}</p>
+    </div>
+    {% if etape < 4 %}
+        <form method="post" action="{{ path('app_dossier_new_abandon') }}"
+              onsubmit="return confirm('Abandonner la saisie de ce recours ? Les informations déjà saisies ne seront pas enregistrées comme recours.');">
+            <input type="hidden" name="_token" value="{{ csrf_token('abandon-recours') }}">
+            <button type="submit" class="btn btn-light">Abandonner la saisie</button>
+        </form>
+    {% endif %}
+</div>
+
+{% include 'front/recours/_progression.html.twig' with {etape: etape, etapes: ['Le requérant', 'Le défendeur', 'Le recours et les pièces', 'Recours enregistré']} %}

@@ -1,290 +1,101 @@
 {% extends 'base.html.twig' %}
-
-{% block stylesheets %}
-	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
-
-
-{% endblock %}
-{# {% form_theme form _self %} #}
-
-
-{% form_theme form 'form_theme/_form_collection_representant_requerent.html.twig' %}
 {% form_theme form 'form_theme/_form_collection_conseil_requerent.html.twig' %}
+
+{# Étape 1 de la saisie d'un recours au bureau d'orientation (aussi utilisé pour modifier le requérant d'une demande). #}
+{% set edition = app.request.attributes.get('_route') == 'greffier_demande_edit_requerant' %}
+
+{% block title %}{{ edition ? 'Modifier le requérant' : 'Enregistrer un recours — le requérant' }}{% endblock %}
+
 {% block body %}
-	<div class="row">
-		{{ form_start(form, { attr: { id: 'dossier_requerant' } }) }}
-		<div class="col-lg-12">
-			<div class="card">
-				<div class="card-header">
-					{% if app.request.attributes.get('_route') == 'greffier_demande_edit_requerant' %}
-						{% include 'partials/_intitule_dossier.html.twig' %}
-					{% else %}
-						<h4 class="card-title mb-0">Enregistrement d'un recours - Informations du requérant</h4>
-					{% endif %}
-				</div>
-				<div class="card-body">
-					<div>
-						<div class="container">
-							<div class="row">
-								<div class="col-md-12">
-									{{ form_row(form.requerant.type) }}
-								</div>
-								<div class="col-md-6 physique">
-									{{ form_row(form.requerant.nom) }}
-								</div>
-								<div class="col-md-6 physique">
-									{{ form_row(form.requerant.prenoms) }}
-								</div>
-								<div class="col-md-12 morale">
-									{{ form_row(form.requerant.intitule) }}
-								</div>
-								<div class="col-md-6">
-									{{ form_row(form.requerant.Telephone) }}
-								</div>
-								<div class="col-md-6">
-									{{ form_row(form.requerant.email) }}
-								</div>
+    {% if edition %}
+        <div class="eb-entete-page"><div>{% include 'partials/_intitule_dossier.html.twig' %}</div></div>
+    {% else %}
+        {% include 'dossier/_entete_saisie.html.twig' with {etape: 1, sous_titre: 'La partie qui forme le recours, son représentant et ses avocats.'} %}
+    {% endif %}
 
+    {{ form_start(form, {attr: {id: 'dossier_requerant', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    <div class="row g-4">
+        <div class="col-xl-8 d-flex flex-column gap-4">
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Le requérant</legend>
+                <div class="row g-3">
+                    <div class="col-12">{{ form_row(form.requerant.type, {label: 'Le requérant est', attr: {'data-type-partie': ''}}) }}</div>
+                    <div class="col-md-6 physique">{{ form_row(form.requerant.nom, {label: 'Nom', attr: {placeholder: 'Nom de famille'}}) }}</div>
+                    <div class="col-md-6 physique">{{ form_row(form.requerant.prenoms, {label: 'Prénoms', attr: {placeholder: 'Prénoms'}}) }}</div>
+                    <div class="col-md-6 physique">{{ form_row(form.requerant.sexe, {label: 'Sexe'}) }}</div>
+                    <div class="col-12 morale">{{ form_row(form.requerant.intitule, {label: 'Dénomination', attr: {placeholder: 'Nom de l\'entreprise, de l\'association ou de l\'administration'}}) }}</div>
+                    <div class="col-md-6">{{ form_row(form.requerant.Telephone, {label: 'Téléphone', attr: {placeholder: '+229 01 00 00 00 00', autocomplete: 'off'}}) }}</div>
+                    <div class="col-md-6">{{ form_row(form.requerant.email, {label: 'Email', help: 'Le code de suivi du dossier y est envoyé.', attr: {placeholder: 'nom@exemple.bj', inputmode: 'email', autocomplete: 'off'}}) }}</div>
+                </div>
+            </fieldset>
 
-								<div class="col-md-4">
-									{{ form_row(form.requerant.departement) }}
-								</div>
-								<div class="col-md-4">
-									<div class="mb-3">
-										<label class="form-label required" for="dossier_requerant_departement">Commune</label>
-										<select id="commune" class="form-control linked-select" data-target="#arrondissement" data-source="/ajax/localite/arrondissement/id">
-											<option value="0">Sélectionnez votre commune</option>
-										</select>
-									</div>
-								</div>
-								<div class="col-md-4">
-									<div class="mb-3">
-										<label class="form-label required" for="dossier_requerant_departement">Arrondissement</label>
-										<select id="arrondissement" name="localite_requerent" class="form-control">
-											<option value="0">Sélectionnez votre arrondissement</option>
-										</select>
-									</div>
+            <fieldset class="ea-carte morale">
+                <legend class="ea-legende">Le représentant légal</legend>
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(form.requerant.representants1.nom, {label: 'Nom', attr: {placeholder: 'Nom de famille'}}) }}</div>
+                    <div class="col-md-6">{{ form_row(form.requerant.representants1.prenom, {label: 'Prénoms'}) }}</div>
+                    <div class="col-md-6">{{ form_row(form.requerant.representants1.telephone, {label: 'Téléphone'}) }}</div>
+                    <div class="col-md-6">{{ form_row(form.requerant.representants1.email, {label: 'Email'}) }}</div>
+                    <div class="col-12">{{ form_row(form.requerant.representants1.adresse, {label: 'Adresse'}) }}</div>
+                </div>
+            </fieldset>
 
-								</div>
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Adresse</legend>
+                {# form.requerant.vars.data : la propriété requerant d'un dossier neuf n'est pas initialisée. #}
+                {% set requerant = form.requerant.vars.data %}
+                {% if requerant and requerant.localite %}
+                    <p class="text-secondary">Arrondissement enregistré : {{ requerant.localite.libArrond|default('') }}. Ne changez les listes que pour le modifier.</p>
+                {% endif %}
+                <div class="row g-3">
+                    <div class="col-md-4">{{ form_row(form.requerant.departement, {label: 'Département'}) }}</div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="commune">Commune</label>
+                        <select id="commune" class="form-select linked-select" data-target="#arrondissement" data-source="/ajax/localite/arrondissement/id">
+                            <option value="0">Choisissez d'abord le département</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="arrondissement">Arrondissement</label>
+                        <select id="arrondissement" name="localite_requerent" class="form-select">
+                            <option value="0">Choisissez d'abord la commune</option>
+                        </select>
+                    </div>
+                    <div class="col-12">{{ form_row(form.requerant.adresse, {label: 'Adresse', attr: {placeholder: 'Quartier, rue, maison'}}) }}</div>
+                </div>
+            </fieldset>
 
-								<div class="col-md-6  physique">
-									{{ form_row(form.requerant.sexe) }}
-								</div>
-								<div class="col-md-6">
-									{{ form_row(form.requerant.adresse) }}
-								</div>
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Ses avocats</legend>
+                <p>Les avocats inscrits à l'annuaire du barreau reçoivent eux aussi le code de suivi.</p>
+                {{ form_row(form.requerant.conseiller) }}
+            </fieldset>
 
-								<div
-									class="row" id="representant-subform" style="display: none;">
-									{#                                        {{ form_row(form.requerant.representants) }} #}
-									{% if form.requerant.representants1 is defined %}
-										<div class="col-md-6">
-											{{ form_row(form.requerant.representants1.nom) }}
-										</div>
-										<div class="col-md-6">
-											{{ form_row(form.requerant.representants1.prenom) }}
-										</div>
-										<div class="col-md-6">
-											{{ form_row(form.requerant.representants1.email) }}
-										</div>
-										<div class="col-md-6">
-											{{ form_row(form.requerant.representants1.telephone) }}
-										</div>
-										<div class="col-md-6">
-											{{ form_row(form.requerant.representants1.adresse) }}
-										</div>
-										{#                                            {{ form_row(form.requerant.representants1.) }}#}
-									{% endif %}
-								</div>
-								<div class="col-md-12">
-									{{ form_row(form.requerant.conseiller) }}
-								</div>
-							</div>
-						</div>
-						{#                            {{ form_widget(form.requerant) }} #}
-					</div>
-				</div>
+            <div class="ea-actions-etape">
+                <a class="btn btn-light" href="{{ edition ? path('admin_dossier_details', {id: dossier.id}) : path('app_dossier_index') }}">{{ edition ? 'Annuler' : 'Revenir à la liste' }}</a>
+                <button type="submit" class="btn btn-primary">{{ edition ? 'Enregistrer' : 'Continuer : le défendeur' }}</button>
+            </div>
+        </div>
 
-
-				{#            {{ include('dossier/_form.html.twig') }} #}
-
-			</div>
-		</div>
-		<div class="text-end">
-			<button type="submit" class="btn btn-success btn-label right ">
-				<i class="ri-arrow-right-line label-icon align-middle fs-16 ms-2"></i>Information du défendeur
-			</button>
-		</div>
-		{{ form_end(form) }}
-	</div>
-
-
-	{#    <a href="{{ path('app_dossier_index') }}">back to list</a> #}
+        <aside class="col-xl-4 d-flex flex-column gap-3">
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Pièces à avoir sous la main</h2>
+                <ul class="mb-0 ps-3">
+                    <li>la requête et la décision attaquée ;</li>
+                    <li>les pièces jointes, numérisées en PDF ;</li>
+                    <li>le numéro d'enregistrement au registre.</li>
+                </ul>
+            </section>
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Saisie en plusieurs fois</h2>
+                <p>Chaque étape est enregistrée en brouillon : vous pouvez revenir aux étapes précédentes pour corriger avant l'enregistrement final.</p>
+            </section>
+        </aside>
+    </div>
+    {{ form_end(form) }}
 {% endblock %}
+
 {% block javascripts %}
-	<script src="{{ asset('js/pages/plugins/jquery/jquery.min.js') }}"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.1/jquery.min.js" integrity="sha512-aVKKRRi/Q/YV+4mjoKBsE4x3H+BkegoM/em46NNlCqNTmUYADjBbeNefNxYV7giUp0VxICtqdrbqU7iVaeZNXA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-	<script>
-		document.addEventListener('DOMContentLoaded', function () { // Initialisation des états
-$('.morale').hide();
-$('.physique').hide();
-
-// Gestion du type de requérant
-const $typerequerent = $('#dossier_requerant_requerant_type');
-
-$typerequerent.change(function () {
-if ($typerequerent.val() == "moral") {
-$('.morale').show();
-$('.physique').hide();
-} else if ($typerequerent.val() == "physique") {
-$('.morale').hide();
-$('.physique').show();
-}
-});
-
-// Initialisation des selects liés
-let $selects = document.querySelectorAll('.linked-select');
-$selects.forEach(function ($select) {
-new LinkedSelect($select);
-});
-
-// Gestion des boutons d'ajout/suppression pour les conseillers
-$('#add-conseil-requerent').click(function () {
-const index = + $('#widgets-counter-requerent').val();
-const tmpl = $('#dossier_requerant_requerant_conseiller').data('prototype').replace(/__name__/g, index);
-
-$('#dossier_requerant_requerant_conseiller').append(tmpl);
-$('#widgets-counter-requerent').val(index + 1);
-
-handleDeleteButtonsRequerent();
-});
-
-updateCounterRequerent();
-handleDeleteButtonsRequerent();
-});
-
-// Gestion du formulaire et des selects dynamiques
-const form = document.getElementById('dossier_requerant');
-const form_select_sport = document.getElementById('dossier_requerant_requerant_type');
-const form_select_position = document.getElementById('representant-subform');
-
-if (form_select_sport) {
-form_select_sport.addEventListener('change', (e) => changeOptions(e));
-}
-
-const updateForm = async (data, url, method) => {
-const req = await fetch(url, {
-method: method,
-body: data,
-headers: {
-'Content-Type': 'application/x-www-form-urlencoded',
-'charset': 'utf-8'
-}
-});
-
-return await req.text();
-};
-
-const parseTextToHtml = (text) => {
-const parser = new DOMParser();
-return parser.parseFromString(text, 'text/html');
-};
-
-const changeOptions = async (e) => {
-const requestBody = e.target.getAttribute('name') + '=' + e.target.value;
-const updateFormResponse = await updateForm(requestBody, form.getAttribute('action'), form.getAttribute('method'));
-const html = parseTextToHtml(updateFormResponse);
-
-const new_form_select_position = html.getElementById('representant-subform').innerHTML;
-form_select_position.innerHTML = new_form_select_position;
-form_select_position.style.display = 'block';
-};
-
-// Classe pour gérer les selects liés
-class LinkedSelect {
-constructor($select) {
-this.$select = $select;
-this.$target = document.querySelector(this.$select.dataset.target);
-this.$placeholder = this.$target.firstElementChild;
-this.onChange = this.onChange.bind(this);
-this.$loader = null;
-this.cache = {};
-
-if (this.$select) {
-this.$select.addEventListener('change', this.onChange);
-}
-}
-
-onChange(e) {
-if (e.target.value === '0') {
-return;
-}
-
-this.loadOptions(e.target.value, (options) => {
-this.$target.innerHTML = options;
-this.$target.insertBefore(this.$placeholder, this.$target.firstChild);
-this.$target.selectedIndex = 0;
-this.$target.style.display = null;
-});
-}
-
-loadOptions(id, callback) {
-if (this.cache[id]) {
-callback(this.cache[id]);
-return;
-}
-
-this.showLoader();
-let request = new XMLHttpRequest();
-request.open('GET', this.$select.dataset.source.replace('id', id), true);
-
-request.onload = () => {
-if (request.status >= 200 && request.status < 400) {
-let data = JSON.parse(request.responseText);
-let options = data.reduce(function (acc, option) {
-return acc + '<option value="' + option.value + '">' + option.label + '</option>';
-}, '');
-
-this.cache[id] = options;
-this.hideLoader();
-callback(options);
-} else {
-alert('Impossible de charger la liste');
-}
-};
-
-request.onerror = function () {
-alert('Impossible de charger la liste');
-};
-
-request.send();
-}
-
-showLoader() {
-this.$loader = document.createTextNode('Chargement...');
-this.$target.parentNode.appendChild(this.$loader);
-}
-
-hideLoader() {
-if (this.$loader !== null) {
-this.$loader.parentNode.removeChild(this.$loader);
-this.$loader = null;
-}
-}
-}
-
-// Fonctions pour gérer les conseillers requérants
-function updateCounterRequerent() {
-const count = + $('#dossier_requerant_requerant_conseiller div.form-group').length;
-$('#widgets-counter-requerent').val(count);
-}
-
-function handleDeleteButtonsRequerent() {
-$('button[data-action="delete"]').click(function () {
-const target = this.dataset.target;
-$(target).remove();
-});
-}
-	</script>
+    <script src="{{ asset('js/depot-recours.js') }}"></script>
 {% endblock %}

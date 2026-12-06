@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\ChangePasswordFormType;
 use App\Form\ResetPasswordRequestFormType;
-use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,20 +38,13 @@ class ResetPasswordController extends AbstractController
      * Display & process form to request a password reset.
      */
     #[Route(path: '', name: 'app_forgot_password_request')]
-    public function request(Request $request, MailerInterface $mailer, TranslatorInterface $translator,UserRepository $userRepository): Response
+    public function request(Request $request, MailerInterface $mailer, TranslatorInterface $translator): Response
     {
         $form = $this->createForm(ResetPasswordRequestFormType::class);
         $form->handleRequest($request);
-        $email=$form->get('email')->getData();
-        $foundemail= $userRepository->findOneBy([
-            'email'=>$email
-        ]);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if(!$foundemail){
-                $this->addFlash('danger','Identifiants incorrects');
-                return $this->redirectToRoute('app_forgot_password_request');
-            }
+            // Même réponse que le compte existe ou non (processSendingPasswordResetEmail) : pas d'énumération des emails.
             return $this->processSendingPasswordResetEmail(
                 $form->get('email')->getData(),
                 $mailer,

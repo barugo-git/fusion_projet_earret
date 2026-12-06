@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{# Étape 4 de la saisie d'un recours au bureau d'orientation : code de suivi à remettre au requérant. #}
+{% macro nom_partie(partie) %}{% if partie %}{{ partie.type == 'moral' ? partie.intitule : (partie.nom ~ ' ' ~ partie.prenoms)|trim }}{% else %}—{% endif %}{% endmacro %}
+
+{% block title %}Recours enregistré{% endblock %}
+
+{% block body %}
+    {% include 'dossier/_entete_saisie.html.twig' with {etape: 4, sous_titre: 'Le recours est enregistré et son code de suivi attribué.'} %}
+
+    {% set code = dossier.codeSuivi %}
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <section class="ea-carte ea-carte--accent">
+                <span class="ea-etat ea-etat--vert mb-3">Recours enregistré</span>
+                <h2 class="ea-legende mb-2">{{ _self.nom_partie(dossier.requerant) }} c/ {{ _self.nom_partie(dossier.defendeur) }}</h2>
+                <p class="text-secondary mb-0">
+                    N° {{ dossier.referenceEnregistrement }} du {{ dossier.dateEnregistrement ? dossier.dateEnregistrement|date('d/m/Y') : '—' }}
+                    · {{ dossier.objet ? dossier.objet.name : 'Recours' }}{% if dossier.structure %} · {{ dossier.structure.name }}{% endif %}
+                </p>
+
+                <div class="p-4 my-4 text-center rounded-3" style="background: var(--ea-vert-pale);">
+                    <p class="mb-2 fw-semibold">Code de suivi du requérant</p>
+                    <p class="ea-champ-code ea-code-suivi mb-2">{{ code|length == 8 ? code|slice(0, 4) ~ '-' ~ code|slice(4) : code }}</p>
+                    <p class="small text-secondary mb-0">
+                        {% if dossier.requerant and dossier.requerant.email %}Envoyé à {{ dossier.requerant.email }}.{% else %}Aucun email saisi : remettez ce code au requérant.{% endif %}
+                        Il lui permet de suivre le dossier et de payer la consignation en ligne.
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" href="{{ path('admin_dossier_details', {id: dossier.id}) }}">Voir le dossier</a>
+                    <a class="btn btn-outline-primary" href="{{ path('app_dossier_new_requerant') }}">Enregistrer un autre recours</a>
+                    <button type="button" class="btn btn-light" onclick="window.print()">Imprimer</button>
+                </div>
+            </section>
+        </div>
+
+        <aside class="col-xl-4 d-flex flex-column gap-3">
+            <section class="ea-carte">
+                <h2 class="h6 fw-semibold">Pièces jointes</h2>
+                <p class="mb-0">{{ dossier.pieces|length }} pièce{{ dossier.pieces|length > 1 ? 's' }} enregistrée{{ dossier.pieces|length > 1 ? 's' }}.</p>
+            </section>
+            {% if dossier.requerant and dossier.requerant.conseiller|length %}
+                <section class="ea-carte">
+                    <h2 class="h6 fw-semibold">Avocats du requérant</h2>
+                    <ul class="list-unstyled mb-0">
+                        {% for avocat in dossier.requerant.conseiller %}
+                            <li class="mb-2">Me {{ avocat.fullName }}
+                                <span class="d-block small text-secondary">{{ avocat.avocatBarreau ? 'Code envoyé à l\'adresse de l\'annuaire' : 'Hors annuaire : code à lui transmettre' }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

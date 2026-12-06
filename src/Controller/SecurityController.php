@@ -20,6 +20,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Core\Exception\AccountExpiredException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Security\Http\LoginLink\LoginLinkHandlerInterface;
@@ -38,7 +39,7 @@ class SecurityController extends AbstractController
     //        $this->logger= $dbLogger;
     //    }
     #[Route(path: '/login', name: 'app_login')]
-    public function login(AuthenticationUtils $authenticationUtils ,UserRepository $userRepository): Response
+    public function login(AuthenticationUtils $authenticationUtils): Response
     {
         // if ($this->getUser()) {
         //     return $this->redirectToRoute('target_path');
@@ -46,25 +47,16 @@ class SecurityController extends AbstractController
 
         // get the login error if there is one
         $error = $authenticationUtils->getLastAuthenticationError();
-        // last username entered by the user
         $lastUsername = $authenticationUtils->getLastUsername();
-       // $error = $authenticationUtilss->getLastAuthenticationError();
-        //$username = $utils->getLastUsername();
-        // $user->setIsOnline(true);
-        $users=$userRepository->findAll();
 
-
-        $user=$userRepository->findOneBy([
-            'email'=>$lastUsername
-        ]);
-
+        // Message unique pour un email inconnu ou un mauvais mot de passe : la page ne doit pas révéler quels
+        // comptes existent (elle chargeait aussi tous les utilisateurs à chaque affichage).
+        // Le compte inactif n'est signalé qu'après un mot de passe correct (UserChecker::checkPostAuth).
         return $this->render('security/login.html.twig', [
             'last_username' => $lastUsername,
             'error' => $error,
-            'hasError' => $error,
-            'username' => $lastUsername,
-            'user'=>$user,
-            'users'=>$users]);
+            'compte_inactif' => $error instanceof AccountExpiredException,
+        ]);
     }
 
     #[Route(path: '/logout', name: 'app_logout')]
@@ -89,15 +81,8 @@ class SecurityController extends AbstractController
                 'email' => $form->get('email')->getData()
             ]);
 
-            if (!$user) {
-                $this->addFlash(
-                    'danger',
-                    "Identifiants invalides!"
-                );
-
-                return $this->redirectToRoute('magic_link');
-
-            } else  {
+            // Même message que le compte existe ou non : la page ne doit pas révéler quels emails sont inscrits.
+            if ($user) {
 
 
 //                $loginLinkDetails = $this->loginLinkHandler->createLoginLink($user);
@@ -135,26 +120,14 @@ class SecurityController extends AbstractController
                     ]);
 
                 $mailer->send($email);
-
-
-                $this->addFlash(
-                    'success',
-                    "Un lien vous   a été envoyé dans votre boîte !"
-                );
-
-                return $this->redirectToRoute('app_login');
-                //dd($loginLinkDetails);
-
             }
 
+            $this->addFlash('success', "Si un compte correspond à cette adresse, un lien de connexion vient de lui être envoyé.");
 
-
-
+            return $this->redirectToRoute('app_login');
         }
-        return $this->render('auth-pass-reset-basic.html.twig', [
-            'users' => $userRepository->findAll(),
-            'pagetitle' => 'Liste',
-            'title' => 'Utilisateurs',
+
+        return $this->render('security/lien_connexion.html.twig', [
             'lienForm' => $form->createView(),
         ]);
 

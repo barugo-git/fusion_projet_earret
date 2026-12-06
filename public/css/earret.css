@@ -1,39 +1,8 @@
 /*
- * e-Arrêt — identité visuelle commune (site public et back-office).
- * Couleurs tirées de l'emblème de la Cour suprême : vert profond, rouge du ruban, or.
- * Chargé APRÈS Bootstrap 5.3 : redéfinit ses variables et ajoute les composants propres à la plateforme.
+ * e-Arrêt — site public. Chargé APRÈS Bootstrap 5.3 et earret-base.css : ajuste Bootstrap et ajoute les composants du site.
  */
 
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../vendor/fonts/inter-400.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("../vendor/fonts/inter-500.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../vendor/fonts/inter-600.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../vendor/fonts/inter-700.woff2") format("woff2"); }
-@font-face { font-family: "Source Serif 4"; font-weight: 600; font-display: swap; src: url("../vendor/fonts/source-serif-4-600.woff2") format("woff2"); }
-@font-face { font-family: "Source Serif 4"; font-weight: 700; font-display: swap; src: url("../vendor/fonts/source-serif-4-700.woff2") format("woff2"); }
-
 :root {
-    --ea-vert: #1d5c3a;
-    --ea-vert-fonce: #0f3b25;
-    --ea-vert-clair: #e4efe8;
-    --ea-vert-pale: #f0f6f2;
-    --ea-rouge: #a3231b;
-    --ea-rouge-clair: #f6e4e2;
-    --ea-or: #d4a72c;
-    --ea-or-clair: #fbf3dc;
-    --ea-or-texte: #6b4e00;
-    --ea-bleu-clair: #e3ecf7;
-    --ea-bleu-texte: #1f4a7a;
-    --ea-encre: #17201b;
-    --ea-texte: #3f4843;
-    --ea-discret: #55605a;
-    --ea-fond: #f6f5f0;
-    --ea-surface: #ffffff;
-    --ea-bord: #e3e1d8;
-    --ea-bord-champ: #b9bfb9;
-    --ea-rayon: 10px;
-    --ea-police: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --ea-police-titre: "Source Serif 4", Georgia, "Times New Roman", serif;
-
     /* Bootstrap */
     --bs-body-font-family: var(--ea-police);
     --bs-body-color: var(--ea-encre);
@@ -105,13 +74,6 @@ a:hover { color: var(--ea-vert-fonce); }
 .table { --bs-table-bg: transparent; }
 .table > thead th { color: var(--ea-discret); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
 
-/* ---------- Étiquettes d'état ---------- */
-.ea-etat { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; padding: .25rem .7rem; font-size: .8rem; font-weight: 600; white-space: nowrap; background: #eceae3; color: var(--ea-texte); }
-.ea-etat--vert { background: var(--ea-vert-clair); color: var(--ea-vert); }
-.ea-etat--or { background: var(--ea-or-clair); color: var(--ea-or-texte); }
-.ea-etat--rouge { background: var(--ea-rouge-clair); color: #8a1f17; }
-.ea-etat--bleu { background: var(--ea-bleu-clair); color: var(--ea-bleu-texte); }
-
 /* ---------- Site public : en-tête, pied de page ---------- */
 .ea-drapeau { display: flex; height: 4px; }
 .ea-drapeau span { flex: 1; }
@@ -153,12 +115,6 @@ a:hover { color: var(--ea-vert-fonce); }
 .ea-section__titre { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 .4rem; }
 .ea-section__intro { color: var(--ea-discret); font-size: 1.05rem; margin: 0 0 2rem; }
 .ea-surtitre { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ea-rouge); }
-.ea-carte { background: var(--ea-surface); border: 1px solid var(--ea-bord); border-radius: var(--ea-rayon); padding: 1.5rem; }
-.ea-carte--accent { border: 2px solid var(--ea-vert); }
-.ea-carte h3 { font-size: 1.1rem; margin: 0 0 .5rem; }
-.ea-carte h2 { font-weight: 700; }
-.ea-carte h2.h6 { font-family: var(--ea-police); font-weight: 600; }
-.ea-carte p:last-child { margin-bottom: 0; }
 
 /* Bandeau d'accueil */
 .ea-heros { background: var(--ea-vert-fonce); color: #fff; }
@@ -174,7 +130,6 @@ a:hover { color: var(--ea-vert-fonce); }
 .ea-heros .btn-contour:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 .ea-suivi-rapide { flex: 1 1 320px; background: #fff; color: var(--ea-encre); border-radius: var(--ea-rayon); padding: 1.75rem; }
 .ea-suivi-rapide h2 { font-size: 1.5rem; margin: 0 0 .5rem; }
-.ea-champ-code { font-family: ui-monospace, Consolas, monospace; font-size: 1.35rem; letter-spacing: .2em; text-transform: uppercase; }
 
 /* Étapes numérotées */
 .ea-etapes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
@@ -185,14 +140,6 @@ a:hover { color: var(--ea-vert-fonce); }
 .ea-faq summary { font-weight: 600; cursor: pointer; }
 .ea-faq details p { margin: .75rem 0 0; color: var(--ea-texte); }
 
-/* ---------- Assistant de dépôt ---------- */
-.ea-progression { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .5rem; counter-reset: etape; }
-.ea-progression li { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; background: var(--ea-surface); border: 1px solid var(--ea-bord); border-radius: 8px; color: var(--ea-discret); counter-increment: etape; }
-.ea-progression li::before { content: counter(etape); width: 28px; height: 28px; flex: none; border-radius: 50%; background: #eceae3; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; }
-.ea-progression li[aria-current="step"] { border: 2px solid var(--ea-vert); color: var(--ea-encre); font-weight: 600; }
-.ea-progression li[aria-current="step"]::before { background: var(--ea-vert); color: #fff; }
-.ea-progression li.est-fait { color: var(--ea-vert); }
-.ea-progression li.est-fait::before { content: "✓"; background: var(--ea-vert-clair); color: var(--ea-vert); }
 
 /* ---------- Suivi : frise d'avancement ---------- */
 .ea-frise { list-style: none; margin: 0; padding: 0; }
@@ -219,9 +166,3 @@ a:hover { color: var(--ea-vert-fonce); }
 .btn-status.btn-warning { background: var(--ea-or); border-color: var(--ea-or); color: var(--ea-encre); }
 .result-container { background: var(--ea-vert-pale); border: 1px solid #b9d6c4; border-radius: 8px; padding: 1.25rem; }
 
-/* ---------- Formulaires en plusieurs blocs ---------- */
-fieldset.ea-carte { min-width: 0; }
-.ea-legende { font-family: var(--ea-police-titre); font-weight: 700; font-size: 1.35rem; margin-bottom: 1rem; }
-.ea-bloc-avocat { border: 1px solid var(--ea-bord); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; background: #fafaf7; }
-.ea-actions-etape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
-[hidden] { display: none !important; }

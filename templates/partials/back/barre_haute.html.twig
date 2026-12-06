@@ -1,0 +1,27 @@
+{# En-tête du back-office : bouton du menu (petits écrans), retour au site public, compte de l'agent. #}
+<header class="eb-haut">
+    <button type="button" class="btn btn-light eb-menu-bouton" data-eb-menu aria-controls="eb-barre" aria-expanded="false">
+        <i class="ri-menu-line" aria-hidden="true"></i><span class="visually-hidden">Ouvrir le menu</span>
+    </button>
+    <p class="eb-haut__contexte">Plateforme e-Arrêt <span aria-hidden="true">·</span> <span>Back-office</span></p>
+
+    {% if app.user %}
+        {% set initiales = ((app.user.prenoms|default('')|slice(0, 1)) ~ (app.user.nom|default('')|slice(0, 1)))|upper %}
+        <div class="dropdown eb-compte">
+            <button type="button" class="eb-compte__bouton" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="eb-avatar" aria-hidden="true">{{ initiales ?: '?' }}</span>
+                <span class="eb-compte__texte">
+                    <span class="eb-compte__nom">{{ app.user.prenoms }} {{ app.user.nom }}</span>
+                    {% if app.user.titre %}<span class="eb-compte__role">{{ app.user.titre }}</span>{% endif %}
+                </span>
+                <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ path('account_profile_update_by_user') }}">Mon profil</a></li>
+                <li><a class="dropdown-item" href="{{ path('account_password_user') }}">Modifier mon mot de passe</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{{ path('app_logout') }}">Se déconnecter</a></li>
+            </ul>
+        </div>
+    {% endif %}
+</header>

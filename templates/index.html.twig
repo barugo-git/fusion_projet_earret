@@ -1,428 +1,50 @@
-{{ include('partials/main.html.twig') }}
+{% extends 'base.html.twig' %}
 
-<head>
-
-    {{ include('partials/title-meta.html.twig', {title: 'Dashboard'}) }}
-
-    <!-- jsvectormap css -->
-    <link href="{{ asset('libs/jsvectormap/css/jsvectormap.min.css') }}" rel="stylesheet" type="text/css" />
-
-    <!--Swiper slider css-->
-    <link href="{{ asset('libs/swiper/swiper-bundle.min.css') }}" rel="stylesheet" type="text/css" />
-
-    {{ include('partials/head-css.html.twig') }}
-
-</head>
-
-<body>
-
-    <!-- Begin page -->
-    <div id="layout-wrapper">
-
-        {{ include('partials/menu.html.twig') }}
-        <div class="main-content">
-
-            <div class="page-content">
-                <div class="container-fluid">
-
-                    {{ include('partials/page-title.html.twig', {pagetitle: 'Tableau de Bord', title: 'Dashboard'}) }}
-
-                    <div class="row">
-                        <div class="col">
-
-                            <div class="h-100">
-
-                                <div class="row">
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-primary">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre de recours enregistrés</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i> {{ nbRecours ?? nbrederequete ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbRecours ?? nbrederequete ?? 0 }}">{{ nbRecours ?? nbrederequete ?? 0 }}</span> Recours enregistrés</h4>
-                                                        <a href="{{ path('app_statistiquesliste_requete') }}" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-dollar-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div><!-- end col -->
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-primary">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Montant total consignation</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i> {{ montantConsignation|default(0)|number_format(2, ',', ' ') }} FCFA
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4">Total consignation : <span class="counter-value" data-target="{{ montantConsignation|default(0) }}">{{ montantConsignation|default(0)|number_format(2, ',', ' ') }}</span> FCFA</h4>
-                                                        <a href="" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-dollar-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-secondary">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre de dossiers ouverts</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-down-line fs-13 align-middle"></i> {{ nbDossiersOuverts ?? nbrededossierouvert ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDossiersOuverts ?? nbrededossierouvert ?? 0 }}">{{ nbDossiersOuverts ?? nbrededossierouvert ?? 0 }}</span> Dossier(s) Ouvert(s)</h4>
-                                                        <a href="{{ path('app_statistiquesliste_dossiers_crees') }}" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-shopping-bag text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-                                    <!-- end col -->
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre de Dossier(s) vidé(s)</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbDossiersVides ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDossiersVides ?? 0 }}">{{ nbDossiersVides ?? 0 }}</span> Dossier(s) vidé(s)</h4>
-                                                        <a href="#" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-primary">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre d' arrêts</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>
-                                                            {{ nbArrets ?? nbrearrets ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbArrets ?? nbrearrets ?? 0 }}">{{ nbArrets ?? nbrearrets ?? 0 }}</span> Arrêt(s)</h4>
-                                                        <a href="{{ path('admin_arret_list') }}" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-dollar-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div><!-- end col -->
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre de dossiers en Instruction</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbDossiersInstruction ?? nbreaudienceprogrammees ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDossiersInstruction ?? nbreaudienceprogrammees ?? 0 }}">{{ nbDossiersInstruction ?? nbreaudienceprogrammees ?? 0 }}</span> Dossier(s) en Instruction</h4>
-                                                        <a href="" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre de Dossier(s) au Parquet</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbDossiersParquet ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDossiersParquet ?? 0 }}">{{ nbDossiersParquet ?? 0 }}</span> Dossier(s) au Parquet</h4>
-                                                        <a href="" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Nombre d'Audience Programmée</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbAudiencesProgrammees ?? nbreaudienceprogrammees ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbAudiencesProgrammees ?? nbreaudienceprogrammees ?? 0 }}">{{ nbAudiencesProgrammees ?? nbreaudienceprogrammees ?? 0 }}</span> Audience(s) Programmée(s)</h4>
-                                                        <a href="" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-primary">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Dossiers mis en Délibéré</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i> {{ nbDossiersDelibere ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDossiersDelibere ?? 0 }}">{{ nbDossiersDelibere ?? 0 }}</span> Dossier(s) en délibéré</h4>
-                                                        <a href="" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-dollar-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Rapport de Déchéance</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbDecheance ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbDecheance ?? 0 }}">{{ nbDecheance ?? 0 }}</span> Rapport de déchéance</h4>
-                                                        <a href="#" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Rapport de forclusion</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbForclusion ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbForclusion ?? 0 }}">{{ nbForclusion ?? 0 }}</span> Rapport de forclusion</h4>
-                                                        <a href="#" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-
-                                    <div class="col-xl-4 col-md-6">
-                                        <!-- card -->
-                                        <div class="card card-animate bg-success">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="flex-grow-1 overflow-hidden">
-                                                        <p class="text-uppercase fw-bold text-white-50 text-truncate mb-0">Rapport de Fond</p>
-                                                    </div>
-                                                    <div class="flex-shrink-0">
-                                                        <h5 class="text-white fs-14 mb-0">
-                                                            <i class="ri-arrow-right-up-line fs-13 align-middle"></i>{{ nbFond ?? 0 }}
-                                                        </h5>
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex align-items-end justify-content-between mt-4">
-                                                    <div>
-                                                        <h4 class="fs-22 fw-bold ff-secondary text-white mb-4"><span class="counter-value" data-target="{{ nbFond ?? 0 }}">{{ nbFond ?? 0 }}</span> Rapport de Fond</h4>
-                                                        <a href="#" class="text-decoration-underline text-white-50">Voir Détails</a>
-                                                    </div>
-                                                    <div class="avatar-sm flex-shrink-0">
-                                                        <span class="avatar-title bg-soft-light rounded fs-3">
-                                                            <i class="bx bx-user-circle text-white"></i>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div><!-- end card body -->
-                                        </div><!-- end card -->
-                                    </div>
-                                    
-                                </div> <!-- end row-->
-
-                                <div class="row">
-                                    <!-- Espace pour les graphiques et autres composants -->
-                                </div>
-
-                            </div>
-                        </div>
-
-                    </div>
-                    <!-- container-fluid -->
-                </div>
-                <!-- End Page-content -->
-
-                {{ include('partials/footer.html.twig') }}
-            </div>
-            <!-- end main content-->
-
+{% macro tuile(libelle, valeur, lien = null, accent = false) %}
+    {% if lien %}
+        <a class="eb-tuile{{ accent ? ' eb-tuile--accent' }}" href="{{ lien }}">
+            <span class="eb-tuile__libelle">{{ libelle }}</span>
+            <span class="eb-tuile__valeur">{{ valeur }}</span>
+            <span class="eb-tuile__lien">Voir le détail</span>
+        </a>
+    {% else %}
+        <div class="eb-tuile{{ accent ? ' eb-tuile--accent' }}">
+            <span class="eb-tuile__libelle">{{ libelle }}</span>
+            <span class="eb-tuile__valeur">{{ valeur }}</span>
         </div>
-        <!-- END layout-wrapper -->
+    {% endif %}
+{% endmacro %}
 
-{#        {{ include('partials/customizer.html.twig') }}#}
+{% block title %}Tableau de bord{% endblock %}
 
-        {{ include('partials/vendor-scripts.html.twig') }}
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Bonjour {{ app.user.prenoms }}</h1>
+            <p>Activité de la Cour sur la plateforme e-Arrêt, le {{ 'now'|date('d/m/Y') }}.</p>
+        </div>
+    </div>
 
-        <!-- apexcharts -->
-        <script src="{{ asset('libs/apexcharts/apexcharts.min.js') }}"></script>
+    <h2 class="eb-section-titre">Recours et dossiers</h2>
+    <div class="eb-tuiles">
+        {{ _self.tuile('Recours enregistrés', nbRecours|default(0)|number_format(0, ',', ' '), path('app_statistiquesliste_requete'), true) }}
+        {{ _self.tuile('Dossiers ouverts', nbDossiersOuverts|default(0)|number_format(0, ',', ' '), path('app_statistiquesliste_dossiers_crees')) }}
+        {{ _self.tuile('Dossiers en instruction', nbDossiersInstruction|default(0)|number_format(0, ',', ' ')) }}
+        {{ _self.tuile('Dossiers au parquet', nbDossiersParquet|default(0)|number_format(0, ',', ' ')) }}
+    </div>
 
-        <!-- Vector map-->
-        <script src="{{ asset('libs/jsvectormap/js/jsvectormap.min.js') }}"></script>
-        <script src="{{ asset('libs/jsvectormap/maps/world-merc.js') }}"></script>
+    <h2 class="eb-section-titre">Audiences et décisions</h2>
+    <div class="eb-tuiles">
+        {{ _self.tuile('Audiences programmées', nbAudiencesProgrammees|default(0)|number_format(0, ',', ' ')) }}
+        {{ _self.tuile('Dossiers mis en délibéré', nbDossiersDelibere|default(0)|number_format(0, ',', ' ')) }}
+        {{ _self.tuile('Arrêts rendus', nbArrets|default(0)|number_format(0, ',', ' '), path('admin_arret_list')) }}
+        {{ _self.tuile('Consignations encaissées', montantConsignation|default(0)|number_format(0, ',', ' ') ~ ' FCFA') }}
+    </div>
 
-        <!--Swiper slider js-->
-        <script src="{{ asset('libs/swiper/swiper-bundle.min.js') }}"></script>
-
-        <!-- Dashboard init -->
-        <script src="{{ asset('js/pages/dashboard-ecommerce.init.js') }}"></script>
-
-        <!-- App js -->
-        <script src="{{ asset('js/app.js') }}"></script>
-    </body>
-
-</html>
+    <h2 class="eb-section-titre">Rapports des conseillers</h2>
+    <div class="eb-tuiles">
+        {{ _self.tuile('Rapports de fond', nbFond|default(0)|number_format(0, ',', ' ')) }}
+        {{ _self.tuile('Rapports de déchéance', nbDecheance|default(0)|number_format(0, ',', ' ')) }}
+        {{ _self.tuile('Rapports de forclusion', nbForclusion|default(0)|number_format(0, ',', ' ')) }}
+    </div>
+{% endblock %}

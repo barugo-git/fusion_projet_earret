@@ -20,7 +20,7 @@
 
                     <div class="p-4 my-4 text-center rounded-3" style="background: var(--ea-vert-pale);">
                         <p class="mb-2 fw-semibold">Votre code de suivi</p>
-                        <p class="ea-champ-code fs-2 mb-2">{{ code|length == 8 ? code|slice(0, 4) ~ '-' ~ code|slice(4) : code }}</p>
+                        <p class="ea-champ-code ea-code-suivi mb-2">{{ code|length == 8 ? code|slice(0, 4) ~ '-' ~ code|slice(4) : code }}</p>
                         <p class="small text-secondary mb-0">
                             {% if dossier.requerant and dossier.requerant.email %}Il vous a aussi été envoyé à {{ dossier.requerant.email }}.{% else %}Notez-le : vous n'avez pas indiqué d'email.{% endif %}
                             Il est personnel : ne le communiquez qu'à votre avocat.

@@ -158,55 +158,52 @@ class DossierController extends AbstractController
         RepresentantRepository $representantRepository,
         PartieRepository                          $requerantRepository
     ) {
-
-        $dossier = new Dossier();
+        // Revenir à cette étape reprend le brouillon en cours au lieu d'en créer un second.
+        $brouillon = $this->brouillonEnCours($session, $dossierRepository);
+        $dossier = $brouillon ?? new Dossier();
         $form = $this->createForm(DossierRequerantType::class, $dossier, ['action' => $this->generateUrl('app_dossier_new_requerant')]);
+        // Dossier neuf : propriété requerant pas encore initialisée, on ne la lit pas.
+        $representantActuel = $brouillon?->getRequerant()?->getRepresentants()->first() ?: null;
+        if ($representantActuel) {
+            $form->get('requerant')->get('representants1')->setData($representantActuel);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $requerant = $dossier->getRequerant();
+            // Arrondissement choisi dans les listes liées ; rien de choisi au retour sur l'étape : on garde l'actuel.
+            $localite = $arrondissementRepository->find((int) $request->request->get('localite_requerent'));
+            if ($localite) {
+                $requerant->setLocalite($localite);
+            }
+            $requerant->setStatus('REQUERANT');
 
-            //  $requerant_telephone = $form->get('requerant')->get('Telephone')->getData();
-            //  $requerant_exist = $requerantRepository->findOneBy(['Telephone' => $requerant_telephone, 'status' => 'REQUERANT']);
-
-            // if ($requerant_exist) {
-            //   $dossier->setRequerant($requerant_exist);
-            // } else {
-            $localite_requerant_id = $request->request->get("localite_requerent");
-            $localite_requerant = $arrondissementRepository->find($localite_requerant_id);
-            $dossier->getRequerant()->setLocalite($localite_requerant);
-            // }
-
-            //            $this->addFlash('success', 'La réquete a été enregistrée avec success');
-            $dossier->getRequerant()->setStatus('REQUERANT');
-
-            $type = $form->get('requerant')->get('type')->getData();
-            if ($type == 'moral') {
-                if ($form->get('requerant')->get('representants1')) {
-
-                    $data_represantant = $form->get('requerant')->get('representants1')->getData();
-
-                    //                dd( $data_represantant['nom']);
-                    if ($data_represantant) {
-                        $data_represantant->setPartie($dossier->getRequerant());
-                        $representantRepository->add($data_represantant, true);
-                    }
+            if ($form->get('requerant')->get('type')->getData() === 'moral') {
+                $representant = $form->get('requerant')->get('representants1')->getData();
+                if ($representant && ($representant->getNom() || $representant->getPrenom())) {
+                    $representant->setPartie($requerant);
+                    $representantRepository->add($representant, true);
                 }
             }
             $dossierRepository->add($dossier, true);
             $session->set('_dossier', $dossier->getId());
+
             return $this->redirectToRoute('app_dossier_new_defendeur', [], Response::HTTP_SEE_OTHER);
         }
 
-        // Handle AJAX request
-        if ($request->isXmlHttpRequest()) {
-            return $this->render('meetup/_subform.html.twig', [
-                'form' => $form->createView(),
-            ]);
-        }
         return $this->render('dossier/new_dossier_requerant.html.twig', [
             'dossier' => $dossier,
             'form' => $form,
         ]);
+    }
+
+    /** Dossier commencé dans cette session et pas encore enregistré comme recours. */
+    private function brouillonEnCours(SessionInterface $session, DossierRepository $dossierRepository): ?Dossier
+    {
+        $id = $session->get('_dossier');
+        $dossier = $id ? $dossierRepository->find($id) : null;
+
+        return $dossier && null === $dossier->getEtatDossier() ? $dossier : null;
     }
 
     #[Route(path: '/new/defendeur', name: 'app_dossier_new_defendeur')]
@@ -219,51 +216,41 @@ class DossierController extends AbstractController
         RepresentantRepository $representantRepository,
         PartieRepository       $requerantRepository
     ) {
-        $dossier_id = $session->get('_dossier');
-        if ($dossier_id) {
-            $dossier = $dossierRepository->find($dossier_id);
-
-            $form = $this->createForm(DossierDefendeurType::class, $dossier, ['action' => $this->generateUrl('app_dossier_new_defendeur')]);
-            $form->handleRequest($request);
-
-            if ($form->isSubmitted() && $form->isValid()) {
-                $defendeur_telephone = $form->get('defendeur')->get('telephone')->getData();
-                $defendeur_exist = $requerantRepository->findOneBy(['Telephone' => $defendeur_telephone, 'status' => 'DEFENDEUR']);
-
-                if ($defendeur_exist) {
-                    $dossier->setDefendeur($defendeur_exist);
-                } else {
-                    $localite_defendeur_id = $request->request->get("localite_defendeur");
-                    //                    dd($localite_defendeur_id);
-                    $localite_defendeur = $arrondissementRepository->find($localite_defendeur_id);
-                    $dossier->getDefendeur()->setLocalite($localite_defendeur);
-                }
-                $dossier->getDefendeur()->setStatus('DEFENDEUR');
-
-                $type = $form->get('defendeur')->get('type')->getData();
-                if ($type == 'moral') {
-                    if ($form->get('defendeur')->get('representants1')) {
-                        $data_represantant = $form->get('defendeur')->get('representants1')->getData();
-                        //                dd( $data_represantant['nom']);
-                        if ($data_represantant) {
-                            $data_represantant->setPartie($dossier->getRequerant());
-                            $representantRepository->add($data_represantant, true);
-                        }
-                    }
-                }
-                $dossierRepository->add($dossier, true);
-                //  $session->set('_dossier', $dossier->getId());
-                return $this->redirectToRoute('app_dossier_new_dossier', [], Response::HTTP_SEE_OTHER);
-            }
-
-            if ($request->isXmlHttpRequest()) {
-                return $this->render('meetup/_subform.html.twig', [
-                    'form' => $form->createView(),
-                ]);
-            }
-        } else {
+        $dossier = $this->brouillonEnCours($session, $dossierRepository);
+        if (!$dossier) {
             return $this->redirectToRoute('app_dossier_new_requerant');
         }
+
+        $form = $this->createForm(DossierDefendeurType::class, $dossier, ['action' => $this->generateUrl('app_dossier_new_defendeur')]);
+        $representantActuel = $dossier->getDefendeur()?->getRepresentants()->first() ?: null;
+        if ($representantActuel) {
+            $form->get('defendeur')->get('representants1')->setData($representantActuel);
+        }
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            // Un défendeur propre à chaque dossier, comme au dépôt en ligne. Le rattachement à un défendeur existant
+            // de même téléphone reprenait aussi un défendeur au hasard quand le téléphone était vide.
+            $defendeur = $dossier->getDefendeur();
+            $localite = $arrondissementRepository->find((int) $request->request->get('localite_defendeur'));
+            if ($localite) {
+                $defendeur->setLocalite($localite);
+            }
+            $defendeur->setStatus('DEFENDEUR');
+
+            if ($form->get('defendeur')->get('type')->getData() === 'moral') {
+                $representant = $form->get('defendeur')->get('representants1')->getData();
+                if ($representant && ($representant->getNom() || $representant->getPrenom())) {
+                    // Le représentant était rattaché par erreur au requérant.
+                    $representant->setPartie($defendeur);
+                    $representantRepository->add($representant, true);
+                }
+            }
+            $dossierRepository->add($dossier, true);
+
+            return $this->redirectToRoute('app_dossier_new_dossier', [], Response::HTTP_SEE_OTHER);
+        }
+
         return $this->render('dossier/new_dossier_defendeur.html.twig', [
             'dossier' => $dossier,
             'form' => $form,
@@ -280,43 +267,79 @@ class DossierController extends AbstractController
         CodeGenerator $codeGenerator,
         EnvoiCodeSuivi $envoiCodeSuivi
     ) {
-        $dossier_id = $session->get('_dossier');
-        if ($dossier_id) {
-            $dossier = $dossierRepository->find($dossier_id);
-            $form = $this->createForm(DossierType::class, $dossier);
-            $form->handleRequest($request);
-
-            if ($form->isSubmitted() && $form->isValid()) {
-
-                //                dd($form->get('pieces')->all());
-                foreach ($form->get('pieces')->all() as $pieceitem) {
-                    $piece = $pieceitem->getData();
-                    $image = $pieceitem->get('document')->getData();
-                    $fmane = $form->get('referenceEnregistrement')->getData();
-                    $fichier = $fileUploader->upload($image, $fmane, 'piecesJointes');
-                    $piece->setUrl($fichier);
-                    $piece->setDossier($dossier);
-                }
-                // Code facile à dicter, unique parmi les codes des requérants et des défendeurs.
-                $codeSuivi = $dossierRepository->genererCodeSuivi($codeGenerator);
-                $dossier->setCodeSuivi($codeSuivi);
-
-                $dossier->setCreatedBy($this->getUser());
-                $dossier->setEtatDossier('RECOURS');
-                $dossierRepository->add($dossier, true);
-
-                // Code de suivi : au requérant (un seul email, il partait en double) et à ses avocats de l'annuaire.
-                $envoiCodeSuivi->envoyerAuRequerant($dossier);
-                $this->addFlash('success', 'La réquete a été enregistrée avec success');
-                return $this->redirectToRoute('app_dossier_index', [], Response::HTTP_SEE_OTHER);
-            }
-        } else {
+        $dossier = $this->brouillonEnCours($session, $dossierRepository);
+        if (!$dossier) {
+            return $this->redirectToRoute('app_dossier_new_requerant');
+        }
+        if (!$dossier->getDefendeur()) {
             return $this->redirectToRoute('app_dossier_new_defendeur');
         }
+
+        $form = $this->createForm(DossierType::class, $dossier);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            foreach ($form->get('pieces')->all() as $pieceitem) {
+                $piece = $pieceitem->getData();
+                $fichier = $fileUploader->upload($pieceitem->get('document')->getData(), $form->get('referenceEnregistrement')->getData(), 'piecesJointes');
+                $piece->setUrl($fichier);
+                $piece->setDossier($dossier);
+            }
+            // Code facile à dicter, unique parmi les codes des requérants et des défendeurs.
+            $dossier->setCodeSuivi($dossierRepository->genererCodeSuivi($codeGenerator));
+            $dossier->setCreatedBy($this->getUser());
+            $dossier->setEtatDossier('RECOURS');
+            $dossierRepository->add($dossier, true);
+
+            // Code de suivi : au requérant (un seul email, il partait en double) et à ses avocats de l'annuaire.
+            $envoiCodeSuivi->envoyerAuRequerant($dossier);
+
+            // Le brouillon est terminé : la prochaine saisie repart d'un dossier neuf.
+            $session->remove('_dossier');
+            $session->set('_dossier_enregistre', $dossier->getId());
+
+            return $this->redirectToRoute('app_dossier_new_confirmation', [], Response::HTTP_SEE_OTHER);
+        }
+
         return $this->render('dossier/new_dossier.html.twig', [
             'dossier' => $dossier,
             'form' => $form,
         ]);
+    }
+
+    /** Dernière étape : code de suivi à remettre au requérant et suite de la procédure. */
+    #[Route(path: '/new/enregistre', name: 'app_dossier_new_confirmation')]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION")'))]
+    public function etapeConfirmation(SessionInterface $session, DossierRepository $dossierRepository): Response
+    {
+        $id = $session->get('_dossier_enregistre');
+        $dossier = $id ? $dossierRepository->find($id) : null;
+        if (!$dossier || $dossier->getCreatedBy() !== $this->getUser()) {
+            return $this->redirectToRoute('app_dossier_index');
+        }
+
+        return $this->render('dossier/new_confirmation.html.twig', ['dossier' => $dossier]);
+    }
+
+    /**
+     * Abandon d'une saisie : le brouillon (pas encore enregistré comme recours) est marqué ABANDONNE plutôt que supprimé,
+     * ses parties, représentants et avocats y restant rattachés.
+     */
+    #[Route(path: '/new/abandon', name: 'app_dossier_new_abandon', methods: ['POST'])]
+    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION")'))]
+    public function abandonSaisie(Request $request, SessionInterface $session, DossierRepository $dossierRepository): Response
+    {
+        if ($this->isCsrfTokenValid('abandon-recours', (string) $request->request->get('_token'))) {
+            $dossier = $this->brouillonEnCours($session, $dossierRepository);
+            if ($dossier) {
+                $dossier->setEtatDossier('ABANDONNE');
+                $dossierRepository->add($dossier, true);
+            }
+            $session->remove('_dossier');
+            $this->addFlash('info', 'La saisie du recours a été abandonnée.');
+        }
+
+        return $this->redirectToRoute('app_dossier_index');
     }
 
     #[Route(path: 'new/resume', name: 'app_dossier_new_resume')]

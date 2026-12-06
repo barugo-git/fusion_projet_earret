@@ -1,0 +1,29 @@
+{% extends 'front/layout.html.twig' %}
+
+{% block title %}Lien de connexion{% endblock %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="text-center mb-4">
+                <img src="{{ asset('images/logo-cs.jpg') }}" alt="" width="72" height="72" class="mb-3">
+                <h1 class="h2 mb-1">Lien de connexion</h1>
+                <p class="text-secondary mb-0">Recevez par email un lien qui vous connecte sans saisir votre mot de passe.</p>
+            </div>
+
+            <div class="ea-carte">
+                {{ include('partials/header.html.twig') }}
+                {{ form_start(lienForm, {attr: {novalidate: 'novalidate'}}) }}
+                    <div class="mb-4">
+                        {{ form_row(lienForm.email, {label: 'Email professionnel', attr: {autocomplete: 'username', inputmode: 'email', autofocus: 'autofocus', placeholder: false}}) }}
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Recevoir le lien</button>
+                {{ form_end(lienForm) }}
+            </div>
+
+            <p class="text-center text-secondary small mt-4 mb-0"><a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

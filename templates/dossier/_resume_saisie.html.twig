@@ -1,0 +1,22 @@
+{# Rappel des étapes déjà saisies, dans la colonne latérale. Variable : dossier. #}
+{% macro nom_partie(partie) %}{% if partie %}{{ partie.type == 'moral' ? partie.intitule : (partie.nom ~ ' ' ~ partie.prenoms)|trim }}{% endif %}{% endmacro %}
+<section class="ea-carte">
+    <h2 class="h6 fw-semibold">Déjà saisi</h2>
+    <dl class="mb-0">
+        <dt class="small text-secondary fw-normal">Requérant</dt>
+        <dd class="mb-2">
+            {{ _self.nom_partie(dossier.requerant) ?: '—' }}
+            {% if dossier.requerant and dossier.requerant.conseiller|length %}
+                <span class="d-block small text-secondary">{{ dossier.requerant.conseiller|length }} avocat{{ dossier.requerant.conseiller|length > 1 ? 's' }}</span>
+            {% endif %}
+            <a class="small" href="{{ path('app_dossier_new_requerant') }}">Modifier</a>
+        </dd>
+        {% if dossier.defendeur and dossier.defendeur.status == 'DEFENDEUR' %}
+            <dt class="small text-secondary fw-normal">Défendeur</dt>
+            <dd class="mb-0">
+                {{ _self.nom_partie(dossier.defendeur) ?: '—' }}
+                <a class="small d-block" href="{{ path('app_dossier_new_defendeur') }}">Modifier</a>
+            </dd>
+        {% endif %}
+    </dl>
+</section>
