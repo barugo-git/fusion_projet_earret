@@ -1,0 +1,39 @@
+{# Actes du greffe signés par le greffier en chef (communications de pièces, rôles d'audience).
+   Inclus dans les menus du greffier et du greffier en chef. #}
+{% set est_gec = 'ROLE_GREFFIER_EN_CHEF' in app.user.roles %}
+<li class="nav-item">
+    <a class="nav-link menu-link" href="#menuActes" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="menuActes">
+        <i class="ri-quill-pen-line" aria-hidden="true"></i> <span>Actes du greffe</span>
+        {% if peut_signer_actes() and nombre_actes_a_signer() > 0 %}
+            <span class="badge bg-danger ms-auto">{{ nombre_actes_a_signer() }}</span>
+        {% endif %}
+    </a>
+    <div class="collapse menu-dropdown" id="menuActes">
+        <ul class="nav nav-sm flex-column">
+            {% if peut_signer_actes() %}
+                <li class="nav-item">
+                    <a href="{{ path('signature_actes') }}" class="nav-link">Actes à signer
+                        {% if nombre_actes_a_signer() > 0 %}<span class="badge bg-danger ms-1">{{ nombre_actes_a_signer() }}</span>{% endif %}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ path('signature_ma_signature') }}" class="nav-link">{{ est_gec ? 'Signature et cachet' : 'Ma signature' }}</a>
+                </li>
+            {% endif %}
+            <li class="nav-item">
+                <a href="{{ path('acte_index') }}" class="nav-link">Mes actes rédigés</a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ path('greffier_audience_liste') }}" class="nav-link">Audiences programmées</a>
+            </li>
+            {% if est_gec %}
+                <li class="nav-item">
+                    <a href="{{ path('signature_interims') }}" class="nav-link">Intérims de signature</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ path('signature_modeles') }}" class="nav-link">Modèles d'actes</a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+</li>

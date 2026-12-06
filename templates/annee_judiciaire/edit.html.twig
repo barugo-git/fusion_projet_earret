@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Année judiciaire {{ annee.libelle }}{% endblock %}
+
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Année judiciaire {{ annee.libelle }}</h1>
+            <p>Modifier la date de la rentrée solennelle ou l'ordonnance.</p>
+        </div>
+        <a class="btn btn-light" href="{{ path('annee_judiciaire_index') }}">Revenir à la liste</a>
+    </div>
+
+    <section class="ea-carte" style="max-width: 560px;">
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_widget(form) }}
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

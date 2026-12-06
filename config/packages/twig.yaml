@@ -3,6 +3,8 @@ twig:
     form_themes: ['bootstrap_5_layout.html.twig']
     paths:
         'public/css': styles
+        # Logo intégré aux courriels (email.image('@images/logo-cs.jpg')), sans dépendre d'un hébergeur d'images
+        'public/images': images
 
 when@test:
     twig:

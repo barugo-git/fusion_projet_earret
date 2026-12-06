@@ -3,6 +3,7 @@
 
 namespace App\Twig;
 
+use App\Security\Profils;
 use Twig\Extension\AbstractExtension;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\TwigTest;
@@ -44,6 +45,8 @@ class AppExtension extends AbstractExtension
     {
         return [
             new TwigFilter('values', 'array_values'),
+            // Rôle Symfony → libellé lisible (« ROLE_PCA » → « Président de la chambre administrative »).
+            new TwigFilter('libelle_role', [Profils::class, 'libelle']),
         ];
     }
 

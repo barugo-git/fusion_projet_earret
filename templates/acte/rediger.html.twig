@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ acte.id ? 'Modifier' : 'Rédiger' }} — {{ acte.typeLibelle }}{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-xxl-9 col-xl-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        {{ acte.id ? 'Modifier' : 'Rédiger' }} : {{ acte.typeLibelle|lower }}
+                        {% if acte.dossier %} — dossier {{ acte.dossier.referenceDossier }}{% endif %}
+                        {% if acte.audience and acte.audience.dateAudience %} — audience du {{ acte.audience.dateAudience|date('d/m/Y') }}{% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if acte.statut == 'a_corriger' and acte.commentaireRetour %}
+                        <div class="alert alert-warning" role="status">
+                            <strong>À corriger, selon le greffier en chef :</strong><br>{{ acte.commentaireRetour|nl2br }}
+                        </div>
+                    {% endif %}
+                    {% if erreurs|length > 0 %}
+                        <div class="alert alert-danger" role="alert">
+                            {% for erreur in erreurs %}<div>{{ erreur }}</div>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <p class="text-secondary">
+                        Le texte est prérempli à partir du modèle de la chambre{% if acte.structure %} ({{ acte.structure.name }}){% endif %}.
+                        Adaptez-le, puis transmettez-le au greffier en chef : il y apposera sa signature et le cachet du greffe.
+                    </p>
+                    {{ include('acte/_aide_mise_en_page.html.twig', { type: acte.type }) }}
+
+                    <form method="post" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('rediger-acte') }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="titre">Titre de l'acte</label>
+                            <input type="text" class="form-control" id="titre" name="titre" value="{{ acte.titre }}" maxlength="255" required>
+                        </div>
+                        <div class="mb-3">
+                            {{ include('acte/_editeur.html.twig', { nom: 'contenu', contenu: acte.contenu, balises: balises }) }}
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+                            <a href="{{ acte.id ? path('acte_show', { id: acte.id }) : (acte.dossier ? path('admin_dossier_details', { id: acte.dossier.id }) : path('greffier_audience_liste')) }}" class="btn btn-light">Annuler</a>
+                            <button type="submit" name="action" value="brouillon" class="btn btn-outline-primary">Enregistrer le brouillon</button>
+                            <button type="submit" name="action" value="soumettre" class="btn btn-primary"
+                                    onclick="return confirm('Transmettre l\'acte au greffier en chef pour signature ? Vous ne pourrez plus le modifier, sauf s\'il vous le renvoie.');">
+                                Transmettre pour signature
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

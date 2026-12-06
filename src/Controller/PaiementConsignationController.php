@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Mime\Address;
 use FedaPay\FedaPay;
 use FedaPay\Transaction;
 use App\Service\DossierConverter;
@@ -587,14 +588,14 @@ class PaiementConsignationController extends AbstractController
     private function sendConfirmationEmail(Dossier $dossier, string $pdfPath): void
     {
         try {
-            $email = (new Email())
-                ->from('no-reply@example.com')
+            // Modèle commun des courriels ; l'ancien chemin (emails/…) n'existait pas et l'envoi échouait.
+            $email = (new TemplatedEmail())
+                ->from(new Address('juridiction@coursupreme.bj', 'Cour Suprême'))
                 ->to($dossier->getRequerant()->getEmail())
-                ->subject("Confirmation paiement dossier #{$dossier->getId()}")
-                ->html($this->renderView('emails/confirmation_consignation.html.twig', [
-                    'dossier' => $dossier
-                ]))
-                ->attach(fopen($pdfPath, 'r'), "preuve_paiement.pdf");
+                ->subject('Confirmation du paiement de la consignation — ' . ($dossier->getReferenceDossier() ?? $dossier->getCodeSuivi()))
+                ->htmlTemplate('mailer/confirmation_consignation.html.twig')
+                ->context(['dossier' => $dossier])
+                ->attachFromPath($pdfPath, 'preuve_paiement.pdf', 'application/pdf');
 
             $this->mailer->send($email);
         } catch (\Exception $e) {

@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Actes à signer{% endblock %}
+
+{% block body %}
+    {% if interim %}
+        <div class="alert alert-info" role="status">
+            Vous assurez l'intérim du greffier en chef jusqu'au {{ interim.fin|date('d/m/Y') }} :
+            vos signatures porteront la mention « Pour le Greffier en chef, P.O. ».
+        </div>
+    {% endif %}
+    {% if manque %}
+        <div class="alert alert-warning" role="alert">{{ manque }}
+            <a href="{{ path('signature_ma_signature') }}" class="alert-link">Déposer maintenant</a>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">Actes en attente de signature ({{ a_signer|length }})</h4>
+        </div>
+        <div class="card-body">
+            {% if a_signer|length == 0 %}
+                <p class="text-secondary mb-0">Aucun acte n'attend votre signature.</p>
+            {% else %}
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Acte</th>
+                        <th>Dossier ou audience</th>
+                        <th>Chambre</th>
+                        <th>Greffier</th>
+                        <th>Transmis le</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for acte in a_signer %}
+                        <tr>
+                            <td><span class="text-secondary small d-block">{{ acte.typeLibelle }}</span>{{ acte.titre }}</td>
+                            <td>{{ acte.dossier ? acte.dossier.referenceDossier : (acte.audience and acte.audience.dateAudience ? 'Audience du ' ~ acte.audience.dateAudience|date('d/m/Y') : '') }}</td>
+                            <td>{{ acte.structure ? acte.structure.name : '' }}</td>
+                            <td>{{ acte.redigePar ? acte.redigePar.fullName : '' }}</td>
+                            <td data-order="{{ acte.soumisAt|date('YmdHi') }}">{{ acte.soumisAt|date('d/m/Y H:i') }}</td>
+                            <td><a href="{{ path('signature_acte_show', { id: acte.id }) }}" class="btn btn-sm btn-success">Examiner</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">Derniers actes signés</h4>
+        </div>
+        <div class="card-body">
+            {{ include('acte/_liste.html.twig', { actes: signes, avec_objet: true }) }}
+        </div>
+    </div>
+{% endblock %}

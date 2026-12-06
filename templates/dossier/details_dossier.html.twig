@@ -242,6 +242,21 @@
               </div>
             </div>
           {% endif %}
+          {% if est_greffe|default(false) %}
+            <div class="card">
+              <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                <h4 class="card-title mb-0 me-auto">Actes du greffe</h4>
+                {% if peut_rediger_acte %}
+                  <a href="{{ path('acte_communication_new', { id: dossier.id }) }}" class="btn btn-sm btn-primary">
+                    <i class="ri-quill-pen-line" aria-hidden="true"></i> Rédiger une communication de pièces
+                  </a>
+                {% endif %}
+              </div>
+              <div class="card-body">
+                {{ include('acte/_liste.html.twig', { actes: actes }) }}
+              </div>
+            </div>
+          {% endif %}
         </div>
       </div>
     </div>

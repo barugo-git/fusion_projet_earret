@@ -1,0 +1,33 @@
+{#
+    Corps des courriels de mesure d'instruction adressés à une partie ou à son avocat (première notification et
+    alertes). Variables : destinataire, cabinet (avocat), numeroRecours, mesureInstruction (libellé), delais,
+    date_debut_mesure, date_fin_mesure, nombre_jour_restant, lien, niveau_alert (alertes).
+#}
+{% import 'mailer/_composants.html.twig' as c %}
+{% set niveau = niveau_alert ?? null %}
+
+{{ c.salutation(destinataire) }}
+{% if cabinet is defined %}
+    <p style="margin: 0 0 16px 0;">Cabinet : <strong>{{ cabinet ?: 'non renseigné' }}</strong></p>
+{% endif %}
+
+{% if niveau == 'critique' %}
+    {{ c.encadre('URGENT : le délai de la mesure expire aujourd\'hui !', 'urgent') }}
+{% elseif niveau == 'urgent' %}
+    {{ c.encadre('Attention : le délai de la mesure approche de son terme.', 'attention') }}
+{% endif %}
+
+<p style="margin: 0 0 16px 0;">
+    Nous vous informons que la mesure d'instruction du dossier <strong>{{ numeroRecours }}</strong> a été initiée le
+    <strong>{{ date_debut_mesure|date('d/m/Y') }}</strong> et prendra fin le <strong>{{ date_fin_mesure|date('d/m/Y') }}</strong>.
+</p>
+{% set details %}
+    {{ c.ligne('Mesure d\'instruction', mesureInstruction) }}
+    {{ c.ligne('Numéro de recours', numeroRecours) }}
+    {{ c.ligne('Date de début', date_debut_mesure|date('d/m/Y')) }}
+    {{ c.ligne('Date de fin', date_fin_mesure|date('d/m/Y')) }}
+    {% if delais ?? false %}{{ c.ligne('Délai de la mesure', delais ~ ' jours') }}{% endif %}
+    {{ c.ligne('Il vous reste', nombre_jour_restant ~ ' jour(s)') }}
+{% endset %}
+{{ c.encadre(details, 'info', 'Détails de la mesure') }}
+{{ c.bouton(lien, 'Suivre mon dossier') }}

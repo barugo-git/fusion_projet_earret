@@ -50,11 +50,14 @@
                                        <td>
                                            <span class="badge bg-info-subtle text-info badge-borde text-uppercase">{{ user.structure }}</span>
                                        </td>
-                                       {#<td class="profil">
-                                           <img src="{{ user.photo ? asset('uploads/profile_photos/' ~ user.photo) : asset('images/default-profile.png') }}"
-                                                alt="Photo de profil"
-                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
-                                       </td>#}
+                                       {# Une cellule par en-tête : sinon les colonnes se décalent et le tableau perd tri et pagination. #}
+                                       <td>
+                                           {% for role in user.roles|filter(r => r != 'ROLE_USER') %}
+                                               <span class="d-block">{{ role|libelle_role }}</span>
+                                           {% else %}
+                                               <span class="text-muted">—</span>
+                                           {% endfor %}
+                                       </td>
                                        <td>{% if user.actif==false %}
                                                <span class="badge bg-danger-subtle text-danger badge-borde">{{ 'Inactif' }}</span>
                                            {% else %}

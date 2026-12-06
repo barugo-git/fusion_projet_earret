@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ est_gec ? 'Signature et cachet' : 'Ma signature' }}{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">{{ est_gec ? 'Signature et cachet du greffe' : 'Ma signature' }}</h4>
+                </div>
+                <div class="card-body">
+                    {% if interim %}
+                        <p class="alert alert-info">Intérim du greffier en chef jusqu'au {{ interim.fin|date('d/m/Y') }}.</p>
+                    {% endif %}
+                    <p class="text-secondary">
+                        Déposez une image nette (PNG à fond transparent de préférence, ou JPEG ; 2 Mo au plus). Elle est conservée hors
+                        du site public et n'est apposée que sur les actes que vous signez, sous la mention « {{ mention }} ».
+                    </p>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <h5 class="fs-6">Signature</h5>
+                            <div class="border rounded p-2 text-center bg-light" style="min-height: 8rem;">
+                                {% if signature %}<img src="{{ signature }}" alt="Votre signature" style="max-height: 7rem; max-width: 100%;">{% else %}<span class="text-secondary">Aucune signature déposée</span>{% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="fs-6">Cachet du greffe</h5>
+                            <div class="border rounded p-2 text-center bg-light" style="min-height: 8rem;">
+                                {% if cachet %}<img src="{{ cachet }}" alt="Cachet du greffe" style="max-height: 7rem; max-width: 100%;">{% else %}<span class="text-secondary">Aucun cachet déposé</span>{% endif %}
+                            </div>
+                            {% if not est_gec %}<p class="small text-secondary mt-1 mb-0">Le cachet est déposé par le greffier en chef.</p>{% endif %}
+                        </div>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="_token" value="{{ csrf_token('ma-signature') }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="signature">{{ signature ? 'Remplacer la signature' : 'Image de la signature' }}</label>
+                            <input class="form-control" type="file" id="signature" name="signature" accept="image/png,image/jpeg">
+                        </div>
+                        {% if est_gec %}
+                            <div class="mb-3">
+                                <label class="form-label" for="cachet">{{ cachet_propre ? 'Remplacer le cachet' : 'Image du cachet' }}</label>
+                                <input class="form-control" type="file" id="cachet" name="cachet" accept="image/png,image/jpeg">
+                                <div class="form-text">Ce cachet est aussi apposé sur les actes signés par votre intérimaire.</div>
+                            </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

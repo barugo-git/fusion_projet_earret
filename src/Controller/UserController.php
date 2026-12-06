@@ -34,11 +34,15 @@ use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Encoder\UserPasswordEncoderInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 
 
 #[Route(path: '/users')]
 class UserController extends AbstractController
 {
+    /** Durée de validité du lien de définition du mot de passe envoyé à la création du compte (72 heures). */
+    private const DUREE_LIEN_CREATION = 259200;
+
     #[Route(path: '/', name: 'app_admin_user', methods: ['POST', 'GET'])]
     #[IsGranted('ROLE_SUPER_ADMIN')]
     public function index(UserRepository $userRepository): Response
@@ -54,44 +58,42 @@ class UserController extends AbstractController
 
     #[Route(path: '/nouveau', name: 'app_admin_user_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_SUPER_ADMIN')]
-    public function new(Request $request, MailerInterface $mailer, UserPasswordHasherInterface $userPasswordHasher, EntityManagerInterface $entityManager)
+    public function new(Request $request, MailerInterface $mailer, UserPasswordHasherInterface $userPasswordHasher, EntityManagerInterface $entityManager, ResetPasswordHelperInterface $resetPasswordHelper)
     {
 
         $user = new User();
-        $form = $this->createForm(RegistrationFormType::class, $user);
+        $form = $this->createForm(RegistrationFormType::class, $user, ['avec_mot_de_passe' => false]);
 
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            // encode the plain password
-            $user->setPassword(
-                $userPasswordHasher->hashPassword(
-                    $user,
-                    $form->get('password')->getData()
-                )
-            );
+            // Aucun mot de passe ne circule par courriel : le compte reçoit un mot de passe aléatoire que personne ne
+            // connaît, et l'utilisateur définit le sien avec le lien à usage unique du courriel de bienvenue.
+            $user->setPassword($userPasswordHasher->hashPassword($user, bin2hex(random_bytes(32))));
 
             $entityManager->persist($user);
             $entityManager->flush();
 
+            $jeton = $resetPasswordHelper->generateResetToken($user, self::DUREE_LIEN_CREATION);
+
             $email = (new TemplatedEmail())
-                ->from('moussabaka@openkanz.com')
+                ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême — e-Arrêt'))
                 ->to(new Address($user->getEmail()))
-                ->subject('Création de compte utilisateur de : ' . $user->getFullName())
+                ->subject('Création de votre compte e-Arrêt')
                 ->priority(Email::PRIORITY_HIGH)
                 ->htmlTemplate('mailer/index.html.twig')
                 ->context([
                     'user' => $user,
-                    'password' => $form->get('password')->getData(),
-                    'lien_login' => $this->generateUrl('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL)
-
+                    'lien_mot_de_passe' => $this->generateUrl('app_reset_password', ['token' => $jeton->getToken()], UrlGeneratorInterface::ABSOLUTE_URL),
+                    'expiration' => $jeton->getExpiresAt(),
+                    'lien_login' => $this->generateUrl('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL),
                 ]);
 
             $mailer->send($email);
 
             $this->addFlash(
                 'success',
-                "Votre enregistrement a été effectué avec succès!"
+                "Le compte a été créé. L'utilisateur a reçu par courriel un lien pour définir son mot de passe."
             );
 
             return $this->redirectToRoute('app_admin_user');

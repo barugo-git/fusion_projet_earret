@@ -487,10 +487,11 @@ class GreffierController extends AbstractController
 
     #[Route(path: '/audience-programme/{id}', name: 'greffier_audience_programme', methods: ['GET', 'POST'])]
     #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
-    public function audienceProgramme(Audience $audience): Response
+    public function audienceProgramme(Audience $audience, \App\Repository\ActeRepository $acteRepository): Response
     {
         return $this->render('dossier/audience_programme.html.twig', [
             'audience' => $audience,
+            'actes' => $acteRepository->deLAudience($audience),
         ]);
     }
 
@@ -609,7 +610,7 @@ class GreffierController extends AbstractController
                 'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL),
             ];
 
-            $mailService->sendEmail($mail, $sujet, 'notificationsstatut.html.twig', $context);
+            $mailService->sendEmail($mail, $sujet, 'notification_statut.html.twig', $context);
 
             return $this->redirectToRoute('dossier_historique', ['id' => $dossier->getId()]);
         }

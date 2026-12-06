@@ -1,0 +1,18 @@
+{# Message envoyé au greffe depuis le formulaire « Nous contacter » du site public (FrontController). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}Message reçu depuis la plateforme{% endblock %}
+{% block remerciement %}Pour répondre, utilisez la fonction « Répondre » de votre messagerie : la réponse partira à l'adresse de l'expéditeur.{% endblock %}
+
+{% block contenu %}
+    <p style="margin: 0 0 16px 0;">Un visiteur a écrit au greffe depuis le formulaire de contact de la plateforme e-Arrêt.</p>
+    {% set details %}
+        {{ c.ligne('Nom', nom) }}
+        {{ c.ligne('Email', email_contact) }}
+        {{ c.ligne('Objet', objet) }}
+    {% endset %}
+    {{ c.encadre(details, 'info', 'Expéditeur') }}
+    <p style="margin: 0 0 8px 0;"><strong>Message :</strong></p>
+    <p style="margin: 0 0 16px 0;">{{ message|nl2br }}</p>
+{% endblock %}

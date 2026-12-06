@@ -1,0 +1,17 @@
+{# Confirmation du paiement de la consignation, preuve en pièce jointe (PaiementConsignationController). Ce modèle manquait. #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}Confirmation de paiement{% endblock %}
+
+{% block contenu %}
+    {% set requerant = dossier.requerant ? (dossier.requerant.type == 'moral' ? dossier.requerant.intitule : dossier.requerant.nom ~ ' ' ~ dossier.requerant.prenoms) : '' %}
+    {{ c.salutation(requerant) }}
+    <p style="margin: 0 0 16px 0;">Le paiement de la consignation de votre recours a bien été enregistré. La preuve de paiement est jointe à ce message.</p>
+    {% set details %}
+        {{ c.ligne('Dossier', dossier.referenceDossier ?: dossier.codeSuivi) }}
+        {{ c.ligne('Date', dossier.dateConsignation ? dossier.dateConsignation|date('d/m/Y à H:i') : 'now'|date('d/m/Y')) }}
+    {% endset %}
+    {{ c.encadre(details, 'succes', 'Consignation payée') }}
+    {{ c.bouton(url('front_recours_status'), 'Suivre mon recours') }}
+{% endblock %}

@@ -120,6 +120,8 @@ class ResetPasswordController extends AbstractController
             );
 
             $user->setPassword($encodedPassword);
+            // Mot de passe choisi par l'utilisateur lui-même (oubli ou création de compte) : pas de changement forcé à la connexion.
+            $user->setPasswordChangeRequired(false);
             $this->entityManager->flush();
 
             // The session is cleaned up after the password has been changed.

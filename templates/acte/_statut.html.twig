@@ -1,0 +1,2 @@
+{% set couleurs = { brouillon: 'secondary', a_signer: 'warning', a_corriger: 'danger', signe: 'success', envoye: 'primary' } %}
+<span class="badge bg-{{ couleurs[acte.statut]|default('secondary') }}{{ acte.statut == 'a_signer' ? ' text-dark' : '' }}">{{ acte.statutLibelle }}</span>

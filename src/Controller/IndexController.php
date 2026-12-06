@@ -16,7 +16,10 @@ use App\Repository\ArretsRepository;
 use App\Repository\AudienceRepository;
 use App\Repository\DossierRepository;
 use App\Repository\UserDossierRepository;
-use Psr\Log\LoggerInterface;
+use App\Service\Statistiques\AnneesJudiciaires;
+use App\Service\Statistiques\Perimetre;
+use App\Service\Statistiques\TableauDeBord;
+use Symfony\Component\HttpFoundation\Request;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,9 +30,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class IndexController extends AbstractController
 {
     #[Route(path: '/dashboard', name: 'app_index')]
-    public function index(EntityManagerInterface $em, #[CurrentUser] User $user, LoggerInterface $dbLogger, DossierRepository $dossierRepository): Response
+    public function index(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user, DossierRepository $dossierRepository,
+                          AnneesJudiciaires $annees, TableauDeBord $tableauDeBord): Response
     {
-        $dbLogger->info('Notre premier log');
+        // Président de chambre, greffier en chef, conseiller rapporteur : tableau de bord de leur périmètre,
+        // sur l'année judiciaire (de rentrée solennelle à rentrée solennelle), délais comparés au manuel.
+        if ($perimetre = Perimetre::pour($user)) {
+            $periode = $annees->choisir($request->query->get('annee'));
+
+            return $this->render('tableau_de_bord/index.html.twig', [
+                'perimetre' => $perimetre,
+                'periode' => $periode,
+                'periodes' => $annees->periodes(),
+                'stats' => $tableauDeBord->calculer($perimetre, $periode),
+            ]);
+        }
 
         // 1. Nombre de recours enregistrés
         $nbRecours = $dossierRepository->count([]);

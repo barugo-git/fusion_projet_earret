@@ -1,11 +1,15 @@
-<h1>Hi! Please confirm your email!</h1>
+{# Confirmation de l'adresse électronique à l'inscription (RegistrationController, VerifyEmailBundle). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
 
-<p>
-    Please confirm your email address by clicking the following link: <br><br>
-    <a href="{{ signedUrl }}">Confirm my Email</a>.
-    This link will expire in {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle') }}.
-</p>
+{% block sous_titre %}Confirmation de votre adresse électronique{% endblock %}
 
-<p>
-    Cheers!
-</p>
+{% block contenu %}
+    {{ c.salutation('') }}
+    <p style="margin: 0 0 16px 0;">Pour activer votre compte sur la plateforme e-Arrêt, confirmez votre adresse électronique.</p>
+    {{ c.bouton(signedUrl, 'Confirmer mon adresse') }}
+    <p style="margin: 0 0 16px 0; color: #64748b; font-size: 13px;">
+        Ce lien expire dans {{ expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle', 'fr') }}.
+        Si vous n'êtes pas à l'origine de cette inscription, ignorez ce message.
+    </p>
+{% endblock %}

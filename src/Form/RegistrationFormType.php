@@ -65,8 +65,11 @@ class RegistrationFormType extends AbstractType
                 ],
                 'label' => 'Titre de l\'utilisateur',
                 'placeholder' => 'Choisissez un titre',
-            ])
-            ->add('password', RepeatedType::class, [
+            ]);
+
+        // Création par l'administrateur : pas de mot de passe saisi, l'utilisateur le définit lui-même par un lien.
+        if ($options['avec_mot_de_passe']) {
+            $builder->add('password', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'mapped' => false,
                 'invalid_message' => 'Les deux mots de passe doivent correspondre.',
@@ -86,7 +89,10 @@ class RegistrationFormType extends AbstractType
                         'max' => 4096,
                     ]),
                 ],
-            ])
+            ]);
+        }
+
+        $builder
             ->add('structure', EntityType::class, [
                 'class' => Structure::class,
                 'label' => 'Structure :',
@@ -126,6 +132,8 @@ class RegistrationFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => User::class,
+            'avec_mot_de_passe' => true,
         ]);
+        $resolver->setAllowedTypes('avec_mot_de_passe', 'bool');
     }
 }

@@ -51,6 +51,7 @@ use App\Repository\AffecterStructureRepository;
 use Symfony\Component\Routing\Annotation\Route;
 use App\Repository\MesuresInstructionsRepository;
 use App\Repository\RenvoiInstructionRepository;
+use App\Repository\ActeRepository;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -422,7 +423,7 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/details-dossier/{id}', name: 'admin_dossier_details')]
-    public function detailsDossier(#[CurrentUser] User    $user, Request $request, Dossier $dossier, MesuresInstructionsRepository $mesure, RenvoiInstructionRepository $renvoiRepository): Response
+    public function detailsDossier(#[CurrentUser] User    $user, Request $request, Dossier $dossier, MesuresInstructionsRepository $mesure, RenvoiInstructionRepository $renvoiRepository, ActeRepository $acteRepository, UserDossierRepository $userDossierRepository): Response
     {
         $generate_rapport = false;
         $dossier1 = new Dossier();
@@ -439,13 +440,18 @@ class DossierController extends AbstractController
         } else {
             $generate_rapport = false;
         }
-
+        $estGreffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
 
         return $this->render('dossier/details_dossier.html.twig', [
             'dossier' => $dossier,
             'generate_rapport' => $generate_rapport,
             'form' => $form->createView(),
             'renvois' => $renvoiRepository->historique($dossier),
+            // Actes du greffe (communications de pièces) : visibles du greffe, rédigés par le greffier du dossier.
+            'actes' => $estGreffe ? $acteRepository->duDossier($dossier) : [],
+            'peut_rediger_acte' => $estGreffe && (\in_array('ROLE_GREFFIER_EN_CHEF', $user->getRoles(), true)
+                || $userDossierRepository->findOneBy(['dossier' => $dossier, 'user' => $user, 'profil' => 'GREFFIER']) !== null),
+            'est_greffe' => $estGreffe,
         ]);
     }
 

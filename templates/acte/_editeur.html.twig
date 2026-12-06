@@ -1,0 +1,42 @@
+{# Éditeur de texte d'un acte ou d'un modèle (CKEditor 5), avec les balises insérables d'un clic.
+   Paramètres : nom (champ), contenu (HTML déjà nettoyé), balises (nom => description), avec_balises (bool). #}
+<label class="form-label" for="eb-editeur-{{ nom }}">Texte</label>
+<textarea id="eb-editeur-{{ nom }}" name="{{ nom }}" class="form-control" rows="16">{{ contenu }}</textarea>
+
+{% if avec_balises|default(false) %}
+    <div class="mt-2 small">
+        <span class="text-secondary">Balises remplacées à la rédaction de chaque acte :</span>
+        {% for balise, description in balises %}
+            <button type="button" class="btn btn-sm btn-light border py-0 px-1 mt-1" data-eb-balise="{{ '{' ~ balise ~ '}' }}" title="{{ description }}">{{ '{' ~ balise ~ '}' }}</button>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<script src="{{ asset('libs/@ckeditor/ckeditor5-build-classic/build/ckeditor.js') }}"></script>
+<script src="{{ asset('libs/@ckeditor/ckeditor5-build-classic/build/translations/fr.js') }}"></script>
+<script>
+    (function () {
+        var zone = document.getElementById('eb-editeur-{{ nom|e('js') }}');
+        if (!window.ClassicEditor || !zone) { return; }
+        ClassicEditor.create(zone, {
+            language: 'fr',
+            toolbar: ['heading', '|', 'bold', 'italic', '|', 'bulletedList', 'numberedList', '|', 'insertTable', '|', 'undo', 'redo'],
+            table: { contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells'] }
+        }).then(function (editeur) {
+            document.querySelectorAll('[data-eb-balise]').forEach(function (bouton) {
+                bouton.addEventListener('click', function () {
+                    editeur.model.change(function (writer) {
+                        editeur.model.insertContent(writer.createText(bouton.getAttribute('data-eb-balise')));
+                    });
+                    editeur.editing.view.focus();
+                });
+            });
+            zone.form && zone.form.addEventListener('submit', function () { editeur.updateSourceElement(); });
+        }).catch(function (erreur) { console.error(erreur); });
+    })();
+</script>
+<style>
+    .ck-editor__editable_inline { min-height: 22rem; }
+    .ck-content table { border-collapse: collapse; }
+    .ck-content table td, .ck-content table th { border: 1px solid #bbb; padding: 4px 6px; }
+</style>

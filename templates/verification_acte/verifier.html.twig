@@ -1,0 +1,53 @@
+{% extends 'front/layout.html.twig' %}
+
+{% block title %}Vérification d'un acte{% endblock %}
+{% block description %}Vérifier l'authenticité d'un acte délivré par le greffe de la Cour suprême du Bénin.{% endblock %}
+
+{% block body %}
+<div class="container py-5" style="max-width: 820px;">
+    <h1 class="mb-2">Vérification d'un acte du greffe</h1>
+    <p class="text-secondary mb-4">Code de vérification : <strong>{{ code }}</strong></p>
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    {% if not acte %}
+        <div class="alert alert-danger" role="alert">
+            <strong>Aucun acte ne correspond à ce code.</strong> Vérifiez sa saisie. Si vous avez scanné le QR code d'un document,
+            ce document n'a pas été délivré par la plateforme e-Arrêt : rapprochez-vous du greffe de la Cour suprême.
+        </div>
+    {% else %}
+        <div class="alert alert-success" role="status">
+            <strong>Acte authentique.</strong> Cet acte a été délivré et signé électroniquement par le greffe de la Cour suprême.
+        </div>
+        <div class="ea-carte mb-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Acte</dt><dd class="col-sm-8">{{ acte.typeLibelle }} — {{ acte.titre }}</dd>
+                {% if acte.dossier %}<dt class="col-sm-4">Dossier</dt><dd class="col-sm-8">{{ acte.dossier.referenceDossier }}</dd>{% endif %}
+                {% if acte.structure %}<dt class="col-sm-4">Chambre</dt><dd class="col-sm-8">{{ acte.structure.name }}</dd>{% endif %}
+                <dt class="col-sm-4">Signataire</dt><dd class="col-sm-8">{{ acte.mentionSignature }}</dd>
+                <dt class="col-sm-4">Signé le</dt><dd class="col-sm-8">{{ acte.signeAt|date('d/m/Y à H:i') }}</dd>
+                <dt class="col-sm-4">Empreinte SHA-256</dt><dd class="col-sm-8"><code class="text-break small">{{ acte.empreinte }}</code></dd>
+            </dl>
+            <a class="btn btn-primary mt-3" href="{{ path('acte_verification_pdf', { code: acte.codeVerification }) }}" target="_blank" rel="noopener">Voir la version authentique (PDF)</a>
+        </div>
+
+        <div class="ea-carte">
+            <h2 class="h6 fw-semibold">Comparer le fichier reçu</h2>
+            <p>Déposez le PDF que vous avez reçu : la plateforme vérifie qu'il est identique, octet pour octet, à l'acte signé. Le fichier n'est pas conservé.</p>
+            {% if comparaison is same as(true) %}
+                <div class="alert alert-success" role="status">Le fichier est identique à l'acte signé.</div>
+            {% elseif comparaison is same as(false) %}
+                <div class="alert alert-danger" role="alert">Le fichier est différent de l'acte signé : il a pu être modifié. Fiez-vous à la version authentique ci-dessus.</div>
+            {% endif %}
+            <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
+                <input class="form-control" style="max-width: 26rem;" type="file" name="fichier" accept="application/pdf" required aria-label="Fichier PDF reçu">
+                <button type="submit" class="btn btn-outline-primary">Comparer</button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

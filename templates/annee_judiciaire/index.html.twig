@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Années judiciaires{% endblock %}
+
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Années judiciaires</h1>
+            <p>Chaque année judiciaire commence à la rentrée solennelle. Les tableaux de bord présentent leurs chiffres année par année.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <section class="ea-carte">
+                <h2 class="h6">Rentrées enregistrées</h2>
+                {% if annees is empty %}
+                    <p class="text-muted mb-0">Aucune rentrée enregistrée : les tableaux de bord utilisent l'année civile.</p>
+                {% else %}
+                    <table class="table align-middle" data-eb-tableau="non">
+                        <thead>
+                        <tr>
+                            <th scope="col">Année judiciaire</th>
+                            <th scope="col">Rentrée solennelle</th>
+                            <th scope="col">Ordonnance</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for annee in annees %}
+                            <tr>
+                                <td>{{ annee.libelle }}</td>
+                                <td>{{ annee.dateRentree|date('d/m/Y') }}</td>
+                                <td>{{ annee.ordonnance ?? '—' }}</td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-light" href="{{ path('annee_judiciaire_edit', {id: annee.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('annee_judiciaire_delete', {id: annee.id}) }}" class="d-inline"
+                                          onsubmit="return confirm('Supprimer l\'année judiciaire {{ annee.libelle }} ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('supprimer-annee-' ~ annee.id) }}">
+                                        <button class="btn btn-sm btn-light text-danger">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="ea-carte">
+                <h2 class="h6">Nouvelle rentrée solennelle</h2>
+                {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_widget(form) }}
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                {{ form_end(form) }}
+            </section>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% set libelle = type == 'communication_pieces' ? 'Communication de pièces' : 'Rôle d\'audience' %}
+
+{% block title %}Modèle — {{ libelle }}{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-xxl-9 col-xl-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Modèle « {{ libelle }} » — {{ chambre ? chambre.name : 'toutes les chambres' }}</h4>
+                </div>
+                <div class="card-body">
+                    {% if erreurs|length > 0 %}
+                        <div class="alert alert-danger" role="alert">{% for erreur in erreurs %}<div>{{ erreur }}</div>{% endfor %}</div>
+                    {% endif %}
+                    {% if not modele %}
+                        <p class="alert alert-light border">
+                            Cette {{ chambre ? 'chambre' : 'plateforme' }} n'a pas encore de modèle enregistré : le texte ci-dessous est celui qui
+                            s'applique aujourd'hui. Enregistrez-le pour le fixer.
+                        </p>
+                    {% endif %}
+                    {{ include('acte/_aide_mise_en_page.html.twig', { type: type }) }}
+                    <form method="post" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('modele-acte') }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="titre">Titre</label>
+                            <input type="text" class="form-control" id="titre" name="titre" value="{{ valeurs.titre }}" maxlength="255" required>
+                        </div>
+                        <div class="mb-3">
+                            {{ include('acte/_editeur.html.twig', { nom: 'contenu', contenu: valeurs.contenu, balises: balises, avec_balises: true }) }}
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+                            <a href="{{ path('signature_modeles') }}" class="btn btn-light">Annuler</a>
+                            {% if modele and chambre %}
+                                <button type="submit" name="action" value="supprimer" class="btn btn-outline-danger"
+                                        onclick="return confirm('Supprimer le modèle propre à cette chambre ? Le modèle commun s\'appliquera.');">
+                                    Revenir au modèle commun
+                                </button>
+                            {% endif %}
+                            <button type="submit" name="action" value="enregistrer" class="btn btn-primary">Enregistrer le modèle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

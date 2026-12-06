@@ -255,3 +255,54 @@ a.eb-tuile:hover { border-color: var(--ea-vert); color: var(--ea-encre); }
 .eb-back .ea-carte h2.h6 { font-family: var(--ea-police); font-size: 1rem; font-weight: 600; margin-bottom: .6rem; }
 .eb-back .ea-carte dt { font-weight: 400; }
 .eb-back .ea-progression li { font-size: .95rem; }
+
+/* ---------- Tableau de bord par rôle (tableau_de_bord/index.html.twig) ---------- */
+.eb-tuile__aide { color: var(--ea-discret); font-size: .8rem; }
+.eb-tdb-periode { display: flex; align-items: center; gap: 8px; }
+.eb-tdb-periode .form-select { min-width: 230px; }
+.eb-tdb-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.eb-tdb-grille--2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+.eb-tdb-bloc { margin: 0; }
+.eb-back .eb-tdb-bloc__titre { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: .98rem; margin: 0 0 4px; }
+.eb-tdb-aide { color: var(--ea-discret); font-size: .82rem; margin: 0 0 10px; }
+.eb-tdb-vide { color: var(--ea-vert); font-size: .9rem; margin: 0; }
+.eb-tdb-liste { list-style: none; margin: 0; padding: 0; }
+.eb-tdb-liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--ea-bord); }
+.eb-tdb-liste li:first-child { border-top: 0; }
+.eb-tdb-liste__ref { font-weight: 600; }
+.eb-tdb-liste__detail { color: var(--ea-discret); font-size: .84rem; flex: 1 1 140px; }
+.eb-tdb-liste__age { margin-left: auto; font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eb-tdb-hors { color: var(--ea-rouge); font-weight: 600; }
+.eb-tdb-delais th[scope="row"] { font-weight: 600; }
+.eb-tdb-non-mesure th, .eb-tdb-non-mesure td { color: var(--ea-discret); font-weight: 400 !important; }
+.eb-tdb-jauge { display: inline-block; vertical-align: middle; width: 110px; height: 8px; border-radius: 4px; background: #ecebe4; overflow: hidden; margin-right: 8px; }
+.eb-tdb-jauge--large { width: calc(100% - 48px); max-width: 320px; }
+.eb-tdb-jauge__barre { display: block; height: 100%; border-radius: 4px; }
+.eb-tdb-jauge__barre--bon { background: var(--ea-vert); }
+.eb-tdb-jauge__barre--moyen { background: var(--ea-or); }
+.eb-tdb-jauge__barre--faible { background: var(--ea-rouge); }
+.eb-tdb-jauge__barre--neutre { background: #6f8f7c; }
+.eb-tdb-jauge__valeur { font-variant-numeric: tabular-nums; font-size: .88rem; }
+.eb-tdb-details summary { cursor: pointer; list-style: none; display: inline; }
+.eb-tdb-details summary::after { content: " ▾"; font-weight: 400; }
+.eb-tdb-details[open] .eb-tdb-liste { text-align: left; min-width: 220px; margin-top: 6px; }
+.eb-tdb-barres { display: grid; grid-template-columns: minmax(150px, max-content) 1fr; gap: 8px 12px; align-items: center; margin: 0; }
+.eb-tdb-barres dt { font-weight: 400; font-size: .9rem; }
+.eb-tdb-barres dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+.eb-tdb-barres__barre { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ea-vert); }
+.eb-tdb-barres__valeur { font-variant-numeric: tabular-nums; font-size: .88rem; }
+.eb-tdb-mois { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 8px; }
+.eb-tdb-mois__colonne { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.eb-tdb-mois__barres { flex: 1 1 auto; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid var(--ea-bord); }
+.eb-tdb-mois__barre { display: block; width: 42%; max-width: 14px; border-radius: 3px 3px 0 0; }
+.eb-tdb-mois__barre--entrees { background: var(--ea-vert); }
+.eb-tdb-mois__barre--sorties { background: var(--ea-or); }
+.eb-tdb-mois__libelle { font-size: .72rem; color: var(--ea-discret); white-space: nowrap; }
+.eb-tdb-legende { display: flex; gap: 16px; font-size: .82rem; color: var(--ea-discret); margin: 10px 0 0; }
+.eb-tdb-puce { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 575.98px) {
+    .eb-tdb-grille, .eb-tdb-grille--2 { grid-template-columns: 1fr; }
+    .eb-tdb-periode .form-select { min-width: 0; }
+    .eb-tdb-mois { gap: 2px; }
+    .eb-tdb-mois__libelle { font-size: .62rem; }
+}

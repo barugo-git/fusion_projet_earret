@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes actes rédigés{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">Mes actes rédigés</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-secondary">
+                Une communication de pièces se rédige depuis la page du dossier (bouton « Rédiger une communication de pièces ») ;
+                le rôle d'une audience depuis la liste des <a href="{{ path('greffier_audience_liste') }}">audiences programmées</a>.
+                Une fois signé par le greffier en chef, l'acte vous revient pour l'envoyer aux parties.
+            </p>
+            {{ include('acte/_liste.html.twig', { actes: actes, avec_objet: true }) }}
+        </div>
+    </div>
+{% endblock %}

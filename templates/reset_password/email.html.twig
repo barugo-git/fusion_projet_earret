@@ -1,10 +1,15 @@
-<h1>Bonjour  Monsieur/Madame {{ fullname.fullname}}</h1>
+{# Réinitialisation du mot de passe (ResetPasswordController). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
 
-<p>Pour réinitialiser votre mot de passe, veuillez visiter le lien suivant</p>
+{% block sous_titre %}Réinitialisation du mot de passe{% endblock %}
 
-<a href="{{ url('app_reset_password', {token: resetToken.token}) }}">{{ url('app_reset_password', {token: resetToken.token}) }}</a>
-
-<p>Ce lien expirera dans {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}.</p>
-
-<p>Coordialement!</p>
-
+{% block contenu %}
+    {{ c.salutation(fullname.fullname ?? '') }}
+    <p style="margin: 0 0 16px 0;">Vous avez demandé à réinitialiser votre mot de passe sur la plateforme e-Arrêt.</p>
+    {{ c.bouton(url('app_reset_password', {token: resetToken.token}), 'Choisir un nouveau mot de passe') }}
+    <p style="margin: 0 0 16px 0; color: #64748b; font-size: 13px;">
+        Ce lien expire dans {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle', 'fr') }}.
+        Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.
+    </p>
+{% endblock %}

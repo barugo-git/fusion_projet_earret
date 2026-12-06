@@ -1,11 +1,13 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Audiences programmées{% endblock %}
+
 {% block body %}
     <div class="row">
         <div class="col-lg-12">
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title mb-0">Liste des audiences programméss</h4>
+                    <h4 class="card-title mb-0">Audiences programmées</h4>
                 </div><!-- end card header -->
 
                 <div class="card-body data_table">
@@ -41,14 +43,17 @@
 {#                                <td>{{ audience.commentaire }}</td>#}
 
                                 <td>
-                                    <a href="{{ path('greffier_audience_programme',{'id': audience.id}) }}" title="Voir les details du dossier">
-                                        <i class="ri-eye-fill"></i>
+                                    <a href="{{ path('greffier_audience_programme',{'id': audience.id}) }}" title="Voir l'audience et son rôle">
+                                        <i class="ri-eye-fill" aria-hidden="true"></i><span class="visually-hidden">Voir l'audience</span>
+                                    </a>
+                                    <a href="{{ path('acte_role_new',{'id': audience.id}) }}" title="Rédiger le rôle de l'audience" class="ms-2">
+                                        <i class="ri-quill-pen-line" aria-hidden="true"></i><span class="visually-hidden">Rédiger le rôle</span>
                                     </a>
                                 </td>
                             </tr>
                         {% else %}
                             <tr>
-                                <td colspan="6">no records found</td>
+                                <td colspan="4">Aucune audience programmée.</td>
                             </tr>
                         {% endfor %}
                         </tbody>

@@ -10,6 +10,15 @@
 
 Extensions PHP nécessaires : ctype, iconv, intl, mbstring, xml, gd, zip, pdo_mysql, opcache.
 
+## Stockage privé à sauvegarder
+
+`var/storage/` contient les actes signés (PDF dont l'empreinte est publiée sur la page de vérification) et les
+images de signature et de cachet du greffe. Ce dossier :
+
+- doit être accessible en écriture par PHP et **jamais** servi par le serveur web (il est hors de `public/`) ;
+- doit être sauvegardé avec la base de données : un acte dont le PDF est perdu ne peut pas être régénéré à l'identique ;
+- ne doit pas être vidé lors d'un déploiement (contrairement à `var/cache/`).
+
 ## Après chaque mise à jour du code ou des dépendances
 
 Vider entièrement le cache, pas seulement `cache:clear` :

@@ -1,0 +1,33 @@
+{# Liste d'actes (page d'un dossier, d'une audience, « Mes actes »). Paramètres : actes, avec_objet (bool). #}
+{% if actes|length == 0 %}
+    <p class="text-secondary mb-0">Aucun acte rédigé.</p>
+{% else %}
+    <table class="table table-sm align-middle mb-0" data-eb-tableau="{{ avec_objet|default(false) ? 'oui' : 'non' }}">
+        <thead>
+        <tr>
+            <th>Acte</th>
+            {% if avec_objet|default(false) %}<th>Dossier ou audience</th>{% endif %}
+            <th>Statut</th>
+            <th>Rédigé par</th>
+            <th>Mis à jour</th>
+            <th>Signé</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for acte in actes %}
+            <tr>
+                <td><span class="text-secondary small d-block">{{ acte.typeLibelle }}</span>{{ acte.titre }}</td>
+                {% if avec_objet|default(false) %}
+                    <td>{{ acte.dossier ? acte.dossier.referenceDossier : (acte.audience and acte.audience.dateAudience ? 'Audience du ' ~ acte.audience.dateAudience|date('d/m/Y') : '') }}</td>
+                {% endif %}
+                <td>{{ include('acte/_statut.html.twig') }}</td>
+                <td>{{ acte.redigePar ? acte.redigePar.fullName : '' }}</td>
+                <td data-order="{{ acte.updatedAt|date('YmdHi') }}">{{ acte.updatedAt|date('d/m/Y H:i') }}</td>
+                <td>{{ acte.signeAt ? acte.signeAt|date('d/m/Y') ~ ' — ' ~ acte.mentionSignature : '' }}</td>
+                <td><a href="{{ path('acte_show', { id: acte.id }) }}" class="btn btn-sm btn-light" title="Ouvrir l'acte"><i class="ri-eye-fill" aria-hidden="true"></i><span class="visually-hidden">Ouvrir</span></a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

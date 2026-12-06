@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Signer — {{ acte.titre }}{% endblock %}
+
+{% block body %}
+    <div class="row g-3">
+        <div class="col-xl-8">
+            <div class="card h-100">
+                <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                    <h4 class="card-title mb-0 me-auto">{{ acte.titre }}</h4>
+                    {{ include('acte/_statut.html.twig') }}
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">
+                        {{ acte.typeLibelle }}
+                        {% if acte.dossier %} — dossier {{ acte.dossier.referenceDossier }}{% endif %}
+                        {% if acte.audience and acte.audience.dateAudience %} — audience du {{ acte.audience.dateAudience|date('d/m/Y') }}{% endif %}
+                        — rédigé par {{ acte.redigePar ? acte.redigePar.fullName : '' }}
+                    </p>
+                    <object data="{{ path('acte_apercu', { id: acte.id }) }}" type="application/pdf" class="w-100 border rounded" style="height: 72vh;">
+                        <a href="{{ path('acte_apercu', { id: acte.id }) }}" target="_blank" rel="noopener">Ouvrir le PDF</a>
+                    </object>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            {% if acte.statut == 'a_signer' %}
+                <div class="card">
+                    <div class="card-header"><h4 class="card-title mb-0">Signer</h4></div>
+                    <div class="card-body">
+                        {% if manque %}
+                            <div class="alert alert-warning mb-0" role="alert">{{ manque }}
+                                <a href="{{ path('signature_ma_signature') }}" class="alert-link">Déposer maintenant</a>
+                            </div>
+                        {% else %}
+                            <p>Votre signature et le cachet du greffe seront apposés sous la mention :</p>
+                            <p class="fw-semibold">{{ mention|nl2br }}</p>
+                            <p class="text-secondary small">L'acte reçoit un QR code de vérification. Une fois signé, il n'est plus modifiable et retourne au greffier pour envoi aux parties.</p>
+                            <form method="post" action="{{ path('signature_acte_signer', { id: acte.id }) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('signer' ~ acte.id) }}">
+                                <button type="submit" class="btn btn-success w-100"
+                                        onclick="return confirm('Signer cet acte ? Votre signature et le cachet y seront apposés.');">
+                                    <i class="ri-quill-pen-line" aria-hidden="true"></i> Signer l'acte
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h4 class="card-title mb-0">Renvoyer au greffier</h4></div>
+                    <div class="card-body">
+                        <form method="post" action="{{ path('signature_acte_renvoyer', { id: acte.id }) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('renvoyer' ~ acte.id) }}">
+                            <label for="commentaire" class="form-label">Ce qu'il faut corriger</label>
+                            <textarea id="commentaire" name="commentaire" class="form-control mb-2" rows="4" maxlength="2000" required></textarea>
+                            <button type="submit" class="btn btn-outline-danger w-100">Renvoyer pour correction</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="card">
+                    <div class="card-body">
+                        {% if acte.estSigne %}
+                            <p class="mb-1">Signé le {{ acte.signeAt|date('d/m/Y à H:i') }}</p>
+                            <p class="fw-semibold">{{ acte.mentionSignature }}</p>
+                            <p class="mb-0">Code de vérification : <code>{{ code }}</code></p>
+                        {% else %}
+                            <p class="mb-0">Cet acte n'est pas en attente de signature.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+            <a href="{{ path('signature_actes') }}" class="btn btn-light w-100">Retour aux actes à signer</a>
+        </div>
+    </div>
+{% endblock %}

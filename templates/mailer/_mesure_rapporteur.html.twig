@@ -1,0 +1,48 @@
+{#
+    Corps des courriels de mesure d'instruction adressés aux membres du dossier (rapporteur…), première notification
+    et alertes. Variables : destinataire, profile, mesureInstruction (entité), mesureInstructionLibelle, nomRequerant,
+    ResponsemesureInstruction (date de notification), numeroRecours, infoConseille, lien, niveau_alert et joursRestants (alertes).
+#}
+{% import 'mailer/_composants.html.twig' as c %}
+{% set niveau = niveau_alert ?? null %}
+{% set libelle %}<strong>{{ mesureInstructionLibelle }}</strong>{% endset %}
+{% set creee %}<strong>{{ mesureInstruction.createdAt|date('d/m/Y') }}</strong>{% endset %}
+{% set notifiee %}<strong>{{ ResponsemesureInstruction|date('d/m/Y') }}</strong>{% endset %}
+{% set limite %}<strong>{{ mesureInstruction.termineAt ? mesureInstruction.termineAt|date('d/m/Y') : 'non fixée' }}</strong>{% endset %}
+
+{{ c.salutation(destinataire ~ (profile ?? false ? ', ' ~ profile : '')) }}
+
+{% set rappels = {
+    avertissement: ['attention', 'Rappel important !'],
+    information: ['info', 'Rappel'],
+    urgent: ['attention', 'Dernier rappel !'],
+    critique: ['urgent', 'Dernier jour !'],
+    echec: ['urgent', 'Délai expiré'],
+} %}
+{% if niveau and rappels[niveau] is defined %}
+    {% set texte %}
+        {% if niveau == 'critique' %}
+            Aujourd'hui est le dernier jour d'exécution de la mesure d'instruction {{ libelle }}.
+        {% elseif niveau == 'echec' %}
+            Le requérant {{ nomRequerant }} n'a pas donné suite dans les délais à la mesure d'instruction {{ libelle }}.
+        {% else %}
+            Il reste <strong>{{ joursRestants }} jour(s)</strong> pour l'exécution de la mesure d'instruction {{ libelle }} ; la date limite est le {{ limite }}.
+        {% endif %}
+    {% endset %}
+    {{ c.encadre(texte, rappels[niveau][0], rappels[niveau][1]) }}
+{% endif %}
+
+<p style="margin: 0 0 16px 0;">
+    La mesure {{ libelle }} a été initiée le {{ creee }}. Le requérant {{ nomRequerant }} en a été notifié le {{ notifiee }} ;
+    elle prend fin le {{ limite }}.
+</p>
+{% set details %}
+    {{ c.ligne('Mesure d\'instruction', mesureInstructionLibelle) }}
+    {{ c.ligne('Numéro de recours', numeroRecours) }}
+    {{ c.ligne('Requérant', nomRequerant) }}
+    {% for info in infoConseille %}
+        {{ c.ligne('Représentant', 'Me ' ~ info.prenomAvocat ~ ' ' ~ info.nomAvocat ~ (info.nomCabinet ? ' (cabinet ' ~ info.nomCabinet ~ ')' : '')) }}
+    {% endfor %}
+{% endset %}
+{{ c.encadre(details, 'info', 'Détails de la mesure') }}
+{{ c.bouton(lien, 'Consulter la mesure') }}

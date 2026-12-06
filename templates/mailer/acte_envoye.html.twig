@@ -1,0 +1,21 @@
+{# Acte du greffe signé (communication de pièces, rôle d'audience) envoyé aux parties, PDF en pièce jointe (ActeController). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}{{ acte.typeLibelle }}{% endblock %}
+
+{% block contenu %}
+    {{ c.salutation(destinataire ?? '') }}
+    <p style="margin: 0 0 16px 0;">
+        Veuillez trouver ci-joint l'acte « <strong>{{ acte.titre }}</strong> »{% if acte.dossier %} relatif au dossier <strong>{{ acte.dossier.referenceDossier }}</strong>{% endif %},
+        signé par le greffe de la Cour suprême.
+    </p>
+    {% set details %}
+        {{ c.ligne('Signataire', acte.mentionSignature|replace({"\n": ' '})) }}
+        {{ c.ligne('Signé le', acte.signeAt|date('d/m/Y')) }}
+        {{ c.ligne('Code de vérification', code) }}
+    {% endset %}
+    {{ c.encadre(details, 'info', 'Authenticité de l\'acte') }}
+    <p style="margin: 0 0 16px 0;">Son authenticité peut être vérifiée en scannant le QR code qui figure sur l'acte, ou en ligne :</p>
+    {{ c.bouton(lien_verification, 'Vérifier l\'acte') }}
+{% endblock %}

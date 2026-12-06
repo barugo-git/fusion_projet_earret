@@ -31,8 +31,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -380,23 +380,19 @@ class FrontController extends AbstractController
             }
 
             $contactData = $form->getData();
-            $e = static fn (string $valeur): string => htmlspecialchars($valeur, ENT_QUOTES, 'UTF-8');
             // Expéditeur fixe (adresse de la Cour) : l'adresse du visiteur sert seulement de réponse.
-            $email = (new Email())
+            $email = (new TemplatedEmail())
                 ->from(new Address('juridiction@coursupreme.bj', 'Plateforme e-Arrêt'))
                 ->replyTo(new Address($contactData['email'], $contactData['name']))
                 ->to('juridiction@coursupreme.bj')
                 ->subject('[e-Arrêt] ' . $contactData['subject'])
-                ->text(sprintf("Message envoyé depuis la plateforme e-Arrêt.\n\nNom : %s\nEmail : %s\n\n%s", $contactData['name'], $contactData['email'], $contactData['message']))
-                ->html('
-                    <p>Message envoyé depuis la plateforme e-Arrêt.</p>
-                    <ul>
-                        <li><strong>Nom :</strong> ' . $e($contactData['name']) . '</li>
-                        <li><strong>Email :</strong> ' . $e($contactData['email']) . '</li>
-                    </ul>
-                    <p><strong>Message :</strong></p>
-                    <p>' . nl2br($e($contactData['message'])) . '</p>
-                ');
+                ->htmlTemplate('mailer/contact.html.twig')
+                ->context([
+                    'nom' => $contactData['name'],
+                    'email_contact' => $contactData['email'],
+                    'objet' => $contactData['subject'],
+                    'message' => $contactData['message'],
+                ]);
 
             $mailer->send($email);
 

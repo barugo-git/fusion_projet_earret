@@ -1,0 +1,11 @@
+<div class="alert alert-light border small" role="note">
+    <strong>Mise en page du PDF.</strong>
+    L'en-tête de la Cour (République du Bénin, Cour suprême, chambre, greffe, emblème), la mention
+    « Fait à Porto-Novo, le … » datée du jour de la signature, la signature, le cachet, le paraphe de chaque page
+    et la numérotation des pages sont ajoutés automatiquement : ne les saisissez pas.
+    {% if type == 'role_audience' %}
+        Le texte placé <strong>avant le tableau</strong> (audience, rôle des affaires, section, salle) s'imprime
+        en majuscules à droite de l'en-tête, comme sur les rôles papier. Le tableau peut être complété ou réordonné ;
+        la colonne « Décisions » reste vide pour l'audience.
+    {% endif %}
+</div>

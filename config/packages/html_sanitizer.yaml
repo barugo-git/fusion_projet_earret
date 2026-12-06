@@ -1,0 +1,12 @@
+# Texte des actes du greffe saisi dans l'éditeur (CKEditor) : seules les balises de mise en forme sûres sont gardées,
+# sans script, sans attribut d'événement ni ressource externe (le PDF est produit sans accès au réseau).
+framework:
+    html_sanitizer:
+        sanitizers:
+            app.acte_sanitizer:
+                allow_safe_elements: true
+                allow_attributes:
+                    colspan: ['td', 'th']
+                    rowspan: ['td', 'th']
+                block_elements: ['img', 'a']
+                max_input_length: 200000

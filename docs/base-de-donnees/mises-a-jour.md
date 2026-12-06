@@ -127,3 +127,140 @@ Retour arrière :
 ```sql
 DROP TABLE renvoi_instruction;
 ```
+
+## 2026-12-06 — Actes du greffe signés par le greffier en chef
+
+Communications de pièces et rôles d'audience : rédaction par le greffier à partir du modèle de sa chambre, signature
+(image + cachet + QR code de vérification) par le greffier en chef ou son intérimaire, envoi aux parties.
+Quatre tables : modèles d'actes, actes, images de signature et de cachet, intérims de signature.
+
+```sql
+CREATE TABLE modele_acte (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    type VARCHAR(30) NOT NULL,
+    structure_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    titre VARCHAR(255) NOT NULL,
+    contenu LONGTEXT NOT NULL,
+    updated_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    updated_by_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    UNIQUE INDEX UNIQ_MODELE_ACTE_TYPE_STRUCTURE (type, structure_id),
+    INDEX IDX_MODELE_ACTE_STRUCTURE (structure_id),
+    INDEX IDX_MODELE_ACTE_UPDATED_BY (updated_by_id),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_MODELE_ACTE_STRUCTURE FOREIGN KEY (structure_id) REFERENCES structure (id) ON DELETE CASCADE,
+    CONSTRAINT FK_MODELE_ACTE_UPDATED_BY FOREIGN KEY (updated_by_id) REFERENCES `user` (id) ON DELETE SET NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+
+CREATE TABLE acte (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    type VARCHAR(30) NOT NULL,
+    dossier_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    audience_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    structure_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    titre VARCHAR(255) NOT NULL,
+    contenu LONGTEXT NOT NULL,
+    statut VARCHAR(20) NOT NULL,
+    redige_par_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    created_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    updated_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    soumis_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    commentaire_retour LONGTEXT DEFAULT NULL,
+    signataire_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    mention_signature VARCHAR(255) DEFAULT NULL,
+    signe_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    fichier VARCHAR(255) DEFAULT NULL,
+    empreinte VARCHAR(64) DEFAULT NULL,
+    code_verification VARCHAR(32) DEFAULT NULL,
+    envoye_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    destinataires LONGTEXT DEFAULT NULL,
+    UNIQUE INDEX UNIQ_ACTE_CODE_VERIFICATION (code_verification),
+    INDEX IDX_ACTE_DOSSIER (dossier_id),
+    INDEX IDX_ACTE_AUDIENCE (audience_id),
+    INDEX IDX_ACTE_STRUCTURE (structure_id),
+    INDEX IDX_ACTE_REDIGE_PAR (redige_par_id),
+    INDEX IDX_ACTE_SIGNATAIRE (signataire_id),
+    INDEX IDX_ACTE_STATUT (statut),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_ACTE_DOSSIER FOREIGN KEY (dossier_id) REFERENCES dossier (id) ON DELETE CASCADE,
+    CONSTRAINT FK_ACTE_AUDIENCE FOREIGN KEY (audience_id) REFERENCES audience (id) ON DELETE CASCADE,
+    CONSTRAINT FK_ACTE_STRUCTURE FOREIGN KEY (structure_id) REFERENCES structure (id) ON DELETE SET NULL,
+    CONSTRAINT FK_ACTE_REDIGE_PAR FOREIGN KEY (redige_par_id) REFERENCES `user` (id) ON DELETE SET NULL,
+    CONSTRAINT FK_ACTE_SIGNATAIRE FOREIGN KEY (signataire_id) REFERENCES `user` (id) ON DELETE SET NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+
+CREATE TABLE signature_utilisateur (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    user_id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    signature_fichier VARCHAR(255) DEFAULT NULL,
+    cachet_fichier VARCHAR(255) DEFAULT NULL,
+    updated_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    UNIQUE INDEX UNIQ_SIGNATURE_UTILISATEUR_USER (user_id),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_SIGNATURE_UTILISATEUR_USER FOREIGN KEY (user_id) REFERENCES `user` (id) ON DELETE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+
+CREATE TABLE delegation_signature (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    delegant_id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    delegue_id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    debut DATE NOT NULL COMMENT '(DC2Type:date_immutable)',
+    fin DATE NOT NULL COMMENT '(DC2Type:date_immutable)',
+    created_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    revoquee_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    INDEX IDX_DELEGATION_SIGNATURE_DELEGANT (delegant_id),
+    INDEX IDX_DELEGATION_SIGNATURE_DELEGUE (delegue_id),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_DELEGATION_SIGNATURE_DELEGANT FOREIGN KEY (delegant_id) REFERENCES `user` (id) ON DELETE CASCADE,
+    CONSTRAINT FK_DELEGATION_SIGNATURE_DELEGUE FOREIGN KEY (delegue_id) REFERENCES `user` (id) ON DELETE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+```
+
+Vérification :
+
+```sql
+SHOW CREATE TABLE modele_acte;
+SHOW CREATE TABLE acte;
+SHOW CREATE TABLE signature_utilisateur;
+SHOW CREATE TABLE delegation_signature;
+```
+
+Les PDF signés et les images de signature et de cachet sont rangés hors du site public, dans `var/storage/`
+(voir `docs/hebergement.md`).
+
+Retour arrière :
+
+```sql
+DROP TABLE acte;
+DROP TABLE modele_acte;
+DROP TABLE delegation_signature;
+DROP TABLE signature_utilisateur;
+```
+
+## 2026-12-06 — Années judiciaires (statistiques par rôle)
+
+Les tableaux de bord du président de chambre, du greffier en chef et du conseiller rapporteur présentent leurs chiffres
+par année judiciaire. Une année judiciaire commence à la rentrée solennelle et finit la veille de la rentrée suivante.
+Les dates de rentrée sont saisies dans Paramètres › Années judiciaires (administrateur ou greffier en chef).
+Tant qu'aucune n'est saisie, les tableaux de bord utilisent l'année civile.
+
+```sql
+CREATE TABLE annee_judiciaire (
+    id INT AUTO_INCREMENT NOT NULL,
+    date_rentree DATE NOT NULL COMMENT '(DC2Type:date_immutable)',
+    ordonnance VARCHAR(255) DEFAULT NULL,
+    UNIQUE INDEX UNIQ_1383B83D373DCF84 (date_rentree),
+    PRIMARY KEY (id)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+```
+
+Vérification :
+
+```sql
+SHOW CREATE TABLE annee_judiciaire;
+```
+
+Retour arrière :
+
+```sql
+DROP TABLE annee_judiciaire;
+```

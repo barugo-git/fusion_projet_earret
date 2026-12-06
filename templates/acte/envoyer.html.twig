@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Envoyer l'acte{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Envoyer « {{ acte.titre }} » aux parties</h4>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">
+                        L'acte signé part en pièce jointe (PDF) du courriel. Les destinataires peuvent en vérifier l'authenticité
+                        en scannant son QR code.
+                    </p>
+                    <form method="post" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('envoyer' ~ acte.id) }}">
+                        <fieldset class="mb-3">
+                            <legend class="fs-6 fw-semibold">Destinataires</legend>
+                            {% for adresse, description in destinataires %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destinataires[]" value="{{ adresse }}" id="dest-{{ loop.index }}" checked>
+                                    <label class="form-check-label" for="dest-{{ loop.index }}">{{ description }} — <span class="text-secondary">{{ adresse }}</span></label>
+                                </div>
+                            {% else %}
+                                <p class="text-secondary mb-2">Aucune adresse électronique n'est enregistrée pour les parties ni pour leurs avocats.</p>
+                            {% endfor %}
+                        </fieldset>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="hors_plateforme" value="1" id="hors-plateforme">
+                            <label class="form-check-label" for="hors-plateforme">L'acte a aussi été remis hors de la plateforme (courrier, main propre)</label>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+                            <a href="{{ path('acte_show', { id: acte.id }) }}" class="btn btn-light">Annuler</a>
+                            <button type="submit" class="btn btn-primary">Envoyer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

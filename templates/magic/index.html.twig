@@ -1,20 +1,12 @@
-<div class="container">
-    <div class="row">
-        <div class="col-md-10">
-            <p>Bonjour Monsieur/Madame {{ user.fullname }}. Votre lien de connexion a été crée et il s'expire dans 1h.
-            </p>
-            <table>
-                <tbody>
+{# Lien de connexion sans mot de passe (SecurityController). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
 
-                <tr>
-                    <th>Lien de Connexion:</th>
-                    <td><a href="{{ lien }}">Se connecter</a> </td>
-                </tr>
+{% block sous_titre %}Lien de connexion{% endblock %}
 
-                </tbody>
-            </table>
-
-
-        </div>
-    </div>
-</div>
+{% block contenu %}
+    {{ c.salutation(user.fullname) }}
+    <p style="margin: 0 0 16px 0;">Votre lien de connexion à la plateforme e-Arrêt a été créé. Il expire dans une heure.</p>
+    {{ c.bouton(lien, 'Se connecter') }}
+    <p style="margin: 0 0 16px 0; color: #64748b; font-size: 13px;">Si vous n'avez pas demandé ce lien, ignorez ce message.</p>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ acte.titre }}{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-xxl-9 col-xl-10">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                    <h4 class="card-title mb-0 me-auto">{{ acte.titre }}</h4>
+                    {{ include('acte/_statut.html.twig') }}
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-3">
+                        <dt class="col-sm-3">Nature</dt><dd class="col-sm-9">{{ acte.typeLibelle }}</dd>
+                        {% if acte.dossier %}
+                            <dt class="col-sm-3">Dossier</dt>
+                            <dd class="col-sm-9"><a href="{{ path('admin_dossier_details', { id: acte.dossier.id }) }}">{{ acte.dossier.referenceDossier }}</a></dd>
+                        {% endif %}
+                        {% if acte.audience %}
+                            <dt class="col-sm-3">Audience</dt>
+                            <dd class="col-sm-9"><a href="{{ path('greffier_audience_programme', { id: acte.audience.id }) }}">{{ acte.audience.dateAudience ? acte.audience.dateAudience|date('d/m/Y') : '' }}</a></dd>
+                        {% endif %}
+                        <dt class="col-sm-3">Rédigé par</dt>
+                        <dd class="col-sm-9">{{ acte.redigePar ? acte.redigePar.fullName : '' }}, mis à jour le {{ acte.updatedAt|date('d/m/Y à H:i') }}</dd>
+                        {% if acte.soumisAt %}
+                            <dt class="col-sm-3">Transmis</dt><dd class="col-sm-9">le {{ acte.soumisAt|date('d/m/Y à H:i') }}</dd>
+                        {% endif %}
+                        {% if acte.signeAt %}
+                            <dt class="col-sm-3">Signé</dt>
+                            <dd class="col-sm-9">le {{ acte.signeAt|date('d/m/Y à H:i') }} — {{ acte.mentionSignature }}</dd>
+                            <dt class="col-sm-3">Code de vérification</dt>
+                            <dd class="col-sm-9"><code>{{ code }}</code> — <a href="{{ path('acte_verification', { code: acte.codeVerification }) }}" target="_blank" rel="noopener">page de vérification</a></dd>
+                        {% endif %}
+                        {% if acte.envoyeAt %}
+                            <dt class="col-sm-3">Envoyé</dt>
+                            <dd class="col-sm-9">le {{ acte.envoyeAt|date('d/m/Y à H:i') }} à :<br>{{ acte.destinataires|nl2br }}</dd>
+                        {% endif %}
+                    </dl>
+
+                    {% if acte.statut == 'a_corriger' and acte.commentaireRetour %}
+                        <div class="alert alert-warning" role="status">
+                            <strong>Renvoyé pour correction par le greffier en chef :</strong><br>{{ acte.commentaireRetour|nl2br }}
+                        </div>
+                    {% elseif acte.statut == 'a_signer' %}
+                        <div class="alert alert-info" role="status">L'acte attend la signature du greffier en chef.</div>
+                    {% elseif acte.statut == 'signe' and est_redacteur %}
+                        <div class="alert alert-success" role="status">L'acte est signé : envoyez-le aux parties.</div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if acte.estSigne %}
+                            <a href="{{ path('acte_pdf', { id: acte.id }) }}" class="btn btn-outline-primary"><i class="ri-download-2-line" aria-hidden="true"></i> Télécharger l'acte signé</a>
+                        {% else %}
+                            <a href="{{ path('acte_apercu', { id: acte.id }) }}" class="btn btn-outline-primary" target="_blank" rel="noopener"><i class="ri-file-pdf-line" aria-hidden="true"></i> Aperçu du projet</a>
+                        {% endif %}
+                        {% if est_redacteur and acte.estModifiable %}
+                            <a href="{{ path('acte_edit', { id: acte.id }) }}" class="btn btn-light"><i class="ri-edit-line" aria-hidden="true"></i> Modifier</a>
+                            <form method="post" action="{{ path('acte_soumettre', { id: acte.id }) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('soumettre' ~ acte.id) }}">
+                                <button type="submit" class="btn btn-primary">Transmettre pour signature</button>
+                            </form>
+                        {% endif %}
+                        {% if est_redacteur and acte.estSigne %}
+                            <a href="{{ path('acte_envoyer', { id: acte.id }) }}" class="btn btn-primary"><i class="ri-mail-send-line" aria-hidden="true"></i> {{ acte.statut == 'envoye' ? 'Envoyer de nouveau' : 'Envoyer aux parties' }}</a>
+                        {% endif %}
+                        {% if peut_signer_actes() and acte.statut == 'a_signer' %}
+                            <a href="{{ path('signature_acte_show', { id: acte.id }) }}" class="btn btn-success"><i class="ri-quill-pen-line" aria-hidden="true"></i> Signer ou renvoyer</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h4 class="card-title mb-0">Texte de l'acte</h4></div>
+                <div class="card-body eb-texte-acte">{{ acte.contenu|raw }}</div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

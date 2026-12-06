@@ -6,7 +6,7 @@
     <div class="eb-entete-page">
         <div>
             <h1>Nouvel utilisateur</h1>
-            <p>L'utilisateur reçoit ses identifiants par email.</p>
+            <p>L'utilisateur reçoit par email un lien pour définir lui-même son mot de passe.</p>
         </div>
         <a class="btn btn-light" href="{{ path('app_admin_user') }}">Revenir à la liste</a>
     </div>
@@ -35,13 +35,10 @@
                 </div>
             </fieldset>
 
-            <fieldset class="ea-carte">
-                <legend class="ea-legende">Mot de passe provisoire</legend>
-                <div class="row g-3">
-                    <div class="col-md-6">{{ form_row(registrationForm.password.first, {label: 'Mot de passe', attr: {autocomplete: 'new-password'}}) }}</div>
-                    <div class="col-md-6">{{ form_row(registrationForm.password.second, {label: 'Confirmation', attr: {autocomplete: 'new-password'}}) }}</div>
-                </div>
-            </fieldset>
+            <p class="text-muted mb-0">
+                Aucun mot de passe n'est saisi ici : un lien à usage unique, valable 72 heures, est envoyé à l'adresse
+                ci-dessus. Passé ce délai, l'utilisateur passe par « Mot de passe oublié » sur la page de connexion.
+            </p>
 
             <div class="ea-actions-etape">
                 <a class="btn btn-light" href="{{ path('app_admin_user') }}">Annuler</a>

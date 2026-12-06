@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ acte.titre }}</title>
+    {# Mise en page des actes papier de la Cour (rôle d'audience du 27 février 2026 pris pour modèle).
+       Numéro de page, paraphe et cachet de chaque page sont ajoutés par ActePdf (page_script). #}
+    <style>
+        @page { margin: 1.5cm 1.8cm 3.3cm; }
+        body { font-family: "DejaVu Serif", serif; font-size: {{ role ? '9.5pt' : '10.5pt' }}; color: #111; line-height: 1.4; }
+        .initiales { position: fixed; top: -0.9cm; left: 0; font-size: 8pt; color: #444; }
+
+        .entete { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+        .entete td { vertical-align: top; padding: 0; }
+        .entete .cour { width: {{ role ? '8.5cm' : '7.5cm' }}; text-align: center; font-weight: bold; font-size: 9.5pt; }
+        .entete .cour div { margin: 0; }
+        .filet { font-weight: normal; line-height: 1; margin: 0 0 3px; letter-spacing: -1px; }
+        .entete .greffe { margin-top: 2px; }
+        .entete .embleme { width: 2.1cm; margin-top: 4px; }
+        .entete-droite { text-align: center; font-weight: bold; text-transform: uppercase; font-size: 10pt; padding-left: 0.6cm; }
+        .entete-droite p { margin: 0 0 1px; }
+
+        h1 { font-size: 12.5pt; text-align: center; text-transform: uppercase; margin: 4px 0 16px; letter-spacing: .03em; }
+        .contenu p { margin: 0 0 8px; }
+        .contenu ul, .contenu ol { margin: 0 0 8px 18px; padding: 0; }
+        .contenu table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+        .contenu th, .contenu td { border: 1px solid #333; padding: 5px 6px; vertical-align: top; text-align: left; }
+        .contenu th { font-weight: bold; }
+        .role .contenu table { font-weight: bold; text-transform: uppercase; }
+        .role .contenu th, .role .contenu td { text-align: center; padding: 6px 5px; }
+        .role .contenu td[colspan] { padding: 7px 5px; }
+        .role .contenu th:nth-child(1) { width: 8%; }
+        .role .contenu th:nth-child(2) { width: 11%; }
+        .role .contenu th:nth-child(3) { width: 21%; }
+        .role .contenu th:nth-child(4) { width: 23%; }
+
+        .signature { width: 100%; margin-top: 16px; page-break-inside: avoid; }
+        .signature .bloc { width: 9cm; margin-left: auto; margin-right: 0; text-align: center; font-weight: bold; }
+        .signature .images { position: relative; height: 3.2cm; }
+        .signature .cachet { position: absolute; left: 0.8cm; top: 0; height: 3.1cm; opacity: .9; }
+        .signature .paraphe { position: absolute; left: 2.9cm; top: 0.4cm; height: 2.3cm; }
+        .signature .electronique { font-weight: normal; font-size: 7.5pt; color: #555; margin-top: 2px; }
+        .attente { border: 1px dashed #999; color: #777; font-weight: normal; padding: 18px 8px; font-size: 9pt; margin: 6px 0; }
+
+        .pied { position: fixed; bottom: -2.9cm; left: 0; width: 15cm; height: 2cm; font-size: 7.5pt; color: #444; }
+        .pied td { vertical-align: top; }
+        .pied .qr { width: 1.6cm; height: 1.6cm; }
+        .filigrane { position: fixed; top: 38%; left: -5%; width: 110%; text-align: center; font-size: 54pt; color: rgba(180, 35, 24, .13); transform: rotate(-30deg); font-weight: bold; letter-spacing: .1em; }
+    </style>
+</head>
+<body class="{{ role ? 'role' : 'communication' }}">
+    {% if projet %}<div class="filigrane">PROJET NON SIGNÉ</div>{% endif %}
+    {% if initiales %}<div class="initiales">{{ initiales }}</div>{% endif %}
+
+    <div class="pied">
+        <table>
+            <tr>
+                {% if not projet %}<td style="width: 1.9cm;"><img class="qr" src="{{ qr }}" alt=""></td>{% endif %}
+                <td>
+                    {% if projet %}
+                        Document de travail : il n'a aucune valeur tant qu'il n'est pas signé par le greffier en chef.
+                    {% else %}
+                        Acte signé électroniquement. Authenticité vérifiable en scannant le QR code<br>
+                        ou à l'adresse {{ lien }}<br>
+                        Code de vérification : <strong>{{ code }}</strong>
+                    {% endif %}
+                    {% if acte.dossier %}<br>Dossier n° {{ acte.dossier.referenceDossier }}{% endif %}
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="entete">
+        <tr>
+            <td class="cour">
+                <div>RÉPUBLIQUE DU BÉNIN</div>
+                <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                <div>COUR SUPRÊME PORTO-NOVO</div>
+                {% if acte.structure %}
+                    <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                    <div>{{ acte.structure.name|upper }}</div>
+                {% endif %}
+                <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                <div class="greffe">GREFFE</div>
+                {% if logo %}<img class="embleme" src="{{ logo }}" alt="">{% endif %}
+            </td>
+            <td class="entete-droite">{{ entete_droite|raw }}</td>
+        </tr>
+    </table>
+
+    {% if not role or not entete_droite %}<h1>{{ acte.titre }}</h1>{% endif %}
+
+    {# Texte nettoyé à l'enregistrement (HtmlSanitizer app.acte_sanitizer). #}
+    <div class="contenu">{{ corps|raw }}</div>
+
+    <div class="signature">
+        <div class="bloc">
+            <div>Fait à Porto-Novo, le {{ fait_le ?: '… (date de la signature)' }}</div>
+            {% if projet %}
+                <div>Le Greffier en chef,</div>
+                <div class="attente">Signature et cachet apposés à la validation</div>
+            {% else %}
+                <div>{{ mention[0] }}</div>
+                <div class="images">
+                    <img class="cachet" src="{{ cachet }}" alt="">
+                    <img class="paraphe" src="{{ signature }}" alt="">
+                </div>
+                <div>{{ mention[1] }}</div>
+                <div class="electronique">Signé électroniquement le {{ acte.signeAt|date('d/m/Y à H:i') }}</div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

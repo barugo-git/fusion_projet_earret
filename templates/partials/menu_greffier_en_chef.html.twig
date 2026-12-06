@@ -15,6 +15,15 @@
         <a href="{{ path('paiement_consignation_admin_list') }}" class="nav-link" data-key="t-analytics"> <i class="ri-folder-add-fill"></i> Gestion des consignations</a>
     {% endif %}
 </li>
+{% include 'partials/menu_actes.html.twig' %}
+{% if is_granted('ROLE_GREFFIER_EN_CHEF') %}
+    <li class="nav-item">
+        <a href="{{ path('annee_judiciaire_index') }}" class="nav-link">
+            <i class="ri-calendar-event-line" aria-hidden="true"></i>
+            Années judiciaires
+        </a>
+    </li>
+{% endif %}
 
 {#<li class="nav-item">#}
 {#    <a class="nav-link menu-link" href="#sidebarDashboards" data-bs-toggle="collapse" role="button"#}

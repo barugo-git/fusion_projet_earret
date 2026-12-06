@@ -17,6 +17,8 @@ parameters:
     upload_consignation: '%upload_directory%/consignations'
     upload_calendrier: '%upload_directory%/calendrier'
     profile_photos_directory: '%kernel.project_dir%/public/uploads/profile_photos'
+    # Expéditeur des actes du greffe envoyés aux parties (même adresse que MailService)
+    app.mail_expediteur: 'juridiction@coursupreme.bj'
 
 services:
     # default configuration for services in *this* file

@@ -4,15 +4,14 @@
 
 
         {% endblock %}
+{% block title %}Audience{% if audience.dateAudience %} du {{ audience.dateAudience|date('d/m/Y') }}{% endif %}{% endblock %}
+
 {% block body %}
 <div class="row">
     <div class="col-lg-12">
         <div class="card">
             <div class="card-header">
-                <h4 class="card-title mb-0">{{ audience.avisAudience }}
-                    du
-                    à {{ audience.heureAudience ? audience.heureAudience|date('H') : '' }}
-                    h{{ audience.heureAudience ? audience.heureAudience|date('i') : '' }}</h4>
+                <h4 class="card-title mb-0">{{ audience.avisAudience ?: 'Audience' }}</h4>
             </div><!-- end card header -->
 
             <div class="card-body">
@@ -20,10 +19,10 @@
                     à {{ audience.heureAudience ? audience.heureAudience|date('H') : '' }}
                     h{{ audience.heureAudience ? audience.heureAudience|date('i') : '' }}
                 </h2>
-                <h3>
-                    Section : {{ app.user.sections.name }}
-                </h3>
-                <table class="table align-middle" id="customerTable">
+                {% if app.user.sections %}
+                    <h3>Section : {{ app.user.sections.name }}</h3>
+                {% endif %}
+                <table class="table align-middle" id="customerTable" data-eb-tableau="non">
                     <thead class="table-light">
                     <tr>
                         {#                            <th class="sort"></th> #}
@@ -31,7 +30,7 @@
                         <th class="sort" data-sort="id"></th>
                         <th class="sort" data-sort="id">N°Dossiers</th>
                         <th class="sort" data-sort="customer_name">Nom & prénoms du demandeur</th>
-                        <th class="sort" data-sort="email">Decision attaquée</th>
+                        <th class="sort" data-sort="email">Objet</th>
                         <th class="sort" data-sort="customer_name">Nom & prénoms du defendeur</th>
                         <th class="sort" data-sort="date">Decision</th>
 
@@ -45,60 +44,22 @@
                     <tr>
                         <td>{{ loop.index }}</td>
                         <td>{{ dossier.referenceDossier }}</td>
+                        {% for partie in [dossier.requerant, null, dossier.defendeur] %}
                         <td>
-                            {% if dossier.requerant.type =='moral' %}
-
-                                {{ dossier.requerant.intitule }}
+                            {% if partie is null %}
+                                {{ dossier.objet ? dossier.objet.name : dossier.intituleObjet }}
                             {% else %}
-
-                                {{ dossier.requerant.nom ~" "~ dossier.requerant.prenoms }}
-                            {% endif %}
-
-                            {% if dossier.requerant.conseil %} <br>
-                                {%if (dossier.requerant.conseil | length) > 0 %}
-                                (
-
-
-                                {% for conseiller in dossier.requerant.conseil %}
-                                    {{ conseiller.fullName }}
-                                    {% if conseiller.nomCabinet %}
-                                        <br>
-                                        du cabinet
-                                        {{ conseiller.nomCabinet }}
-                                    {% endif %} <br>
-                                {% endfor %}
-                                )
-                            {% endif %}
-                            {% endif %}
-
-                        </td>
-                        <td>
-                            {{ dossier.objet.name }}
-                        </td>
-                        <td>
-                            {% if dossier.defendeur.type =='moral' %}
-
-                                {{ dossier.defendeur.intitule }}
-                            {% else %}
-
-                                {{ dossier.defendeur.nom ~" "~ dossier.defendeur.prenoms }}
-                            {% endif %} <br>
-
-                            {% if dossier.defendeur.defendeurs %}
-                            {%if (dossier.defendeur.defendeurs | length) > 0 %}
-                                (
-                                {% for defendeurs in dossier.defendeur.defendeurs %}
-                                    {{ defendeurs.fullName }}
-                                    {% if defendeurs.nomCabinet %}
-                                        <br>
-                                        du cabinet
-                                        {{ defendeurs.nomCabinet }}
-                                    {% endif %}
-                                {% endfor %}
-                            {% endif %}
-                            )
+                                {{ partie.type == 'moral' ? partie.intitule : partie.nom ~ ' ' ~ partie.prenoms }}
+                                {% if partie.conseiller|length > 0 %}
+                                    <br><span class="text-secondary">(
+                                    {%- for conseil in partie.conseiller -%}
+                                        Me {{ conseil.nomAvocat }} {{ conseil.prenomAvocat }}{% if conseil.nomCabinet %}, cabinet {{ conseil.nomCabinet }}{% endif %}{{ not loop.last ? ' ; ' }}
+                                    {%- endfor -%}
+                                    )</span>
+                                {% endif %}
                             {% endif %}
                         </td>
+                        {% endfor %}
                         <td>
 
                         </td>
@@ -157,6 +118,18 @@
                     </tbody>
                 </table>
 
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                <h4 class="card-title mb-0 me-auto">Rôle de l'audience</h4>
+                <a href="{{ path('acte_role_new', { id: audience.id }) }}" class="btn btn-sm btn-primary">
+                    <i class="ri-quill-pen-line" aria-hidden="true"></i> Rédiger le rôle
+                </a>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary">Le rôle est prérempli avec les affaires inscrites, puis signé par le greffier en chef avant publication.</p>
+                {{ include('acte/_liste.html.twig', { actes: actes|default([]) }) }}
             </div>
         </div>
     </div>

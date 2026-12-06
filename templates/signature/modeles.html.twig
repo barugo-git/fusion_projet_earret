@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modèles d'actes{% endblock %}
+
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">Modèles d'actes</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-secondary">
+                Chaque chambre peut avoir son propre modèle. À défaut, le modèle commun s'applique, et à défaut de modèle commun
+                le texte fourni avec la plateforme. Le greffier part du modèle pour rédiger chaque acte et peut l'adapter.
+            </p>
+            <table class="table align-middle mb-0" data-eb-tableau="non">
+                <thead>
+                <tr><th>Acte</th><th>Chambre</th><th>Modèle en vigueur</th><th>Dernière modification</th><th></th></tr>
+                </thead>
+                <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>{{ ligne.type == 'communication_pieces' ? 'Communication de pièces' : 'Rôle d\'audience' }}</td>
+                        <td>{{ ligne.structure ? ligne.structure.name : 'Toutes les chambres (modèle commun)' }}</td>
+                        <td>
+                            {% if ligne.modele %}
+                                <span class="badge bg-success">{{ ligne.structure ? 'Propre à la chambre' : 'Modèle commun' }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">{{ ligne.structure ? 'Modèle commun' : 'Texte fourni' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ ligne.modele ? ligne.modele.updatedAt|date('d/m/Y') ~ (ligne.modele.updatedBy ? ' — ' ~ ligne.modele.updatedBy.fullName : '') : '' }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-light" href="{{ path('signature_modele_edit', { type: ligne.type, structure: ligne.structure ? ligne.structure.id : 'toutes' }) }}">
+                                <i class="ri-edit-line" aria-hidden="true"></i> Modifier
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

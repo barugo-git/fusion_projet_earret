@@ -1,0 +1,264 @@
+{% extends 'base.html.twig' %}
+
+{#
+  Tableau de bord par rôle (président de chambre, greffier en chef, conseiller rapporteur).
+  Période : l'année judiciaire, de rentrée solennelle à rentrée solennelle. Délais : manuel de procédures, partie IV.
+#}
+
+{% macro lien_ligne(l) %}
+    {%- if l.id is defined and l.id -%}
+        <a href="{{ path('admin_dossier_details', {id: l.id}) }}">{{ l.reference }}</a>
+    {%- elseif l.acte is defined -%}
+        <a href="{{ path('signature_acte_show', {id: l.acte}) }}">{{ l.reference }}</a>
+    {%- elseif l.audience is defined -%}
+        <a href="{{ path('greffier_audience_programme', {id: l.audience}) }}">{{ l.reference }}</a>
+    {%- else -%}
+        {{ l.reference }}
+    {%- endif -%}
+{% endmacro %}
+
+{% set libelles_entrees = {greffe: 'Recours reçus', chambre: 'Recours reçus', rapporteur: 'Dossiers reçus en affectation'} %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p>{{ perimetre.libelle }} · {{ periode.libelle }}, du {{ periode.debut|date('d/m/Y') }} au {{ periode.fin|date_modify('-1 day')|date('d/m/Y') }}</p>
+        </div>
+        <form method="get" class="eb-tdb-periode">
+            <label for="tdb-annee" class="form-label mb-0">Période</label>
+            <select id="tdb-annee" name="annee" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for p in periodes %}
+                    <option value="{{ p.cle }}" {{ p.cle == periode.cle ? 'selected' }}>{{ p.libelle }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button class="btn btn-sm btn-light">Afficher</button></noscript>
+        </form>
+    </div>
+
+    {% if not periode.anneeJudiciaire %}
+        <div class="alert alert-warning">
+            Aucune date de rentrée solennelle n'est enregistrée : les chiffres portent sur l'année civile.
+            {% if is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_GREFFIER_EN_CHEF') %}
+                <a href="{{ path('annee_judiciaire_index') }}">Enregistrer la date de rentrée</a>.
+            {% else %}
+                L'administrateur ou le greffier en chef peut l'enregistrer.
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {# 1. Chiffres-clés #}
+    {% set f = stats.flux %}
+    <div class="eb-tuiles">
+        <div class="eb-tuile eb-tuile--accent">
+            <span class="eb-tuile__libelle">{{ libelles_entrees[perimetre.type] }}</span>
+            <span class="eb-tuile__valeur">{{ f.entrees|number_format(0, ',', ' ') }}</span>
+            <span class="eb-tuile__aide">dans la période</span>
+        </div>
+        <div class="eb-tuile">
+            <span class="eb-tuile__libelle">Dossiers vidés</span>
+            <span class="eb-tuile__valeur">{{ f.sorties|number_format(0, ',', ' ') }}</span>
+            <span class="eb-tuile__aide">arrêt rendu ou dossier clos</span>
+        </div>
+        <div class="eb-tuile">
+            <span class="eb-tuile__libelle">Dossiers en cours</span>
+            <span class="eb-tuile__valeur">{{ f.stock|number_format(0, ',', ' ') }}</span>
+            <span class="eb-tuile__aide">{{ periode.estEnCours ? 'aujourd\'hui' : 'à la fin de la période' }}</span>
+        </div>
+        <div class="eb-tuile">
+            <span class="eb-tuile__libelle">Taux d'écoulement</span>
+            <span class="eb-tuile__valeur">{{ f.ecoulement is null ? '—' : f.ecoulement ~ ' %' }}</span>
+            <span class="eb-tuile__aide">
+                {%- if f.ecoulement is null %}aucune entrée dans la période
+                {%- elseif f.ecoulement >= 100 %}le stock diminue
+                {%- else %}le stock augmente{% endif -%}
+            </span>
+        </div>
+    </div>
+
+    {# 2. À traiter #}
+    <h2 class="eb-section-titre">À traiter aujourd'hui</h2>
+    <div class="eb-tdb-grille">
+        {% for cle, bloc in stats.a_traiter %}
+            <section class="ea-carte eb-tdb-bloc">
+                <h3 class="eb-tdb-bloc__titre">
+                    {{ bloc.titre }}
+                    <span class="badge {{ bloc.total ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}">{{ bloc.total }}</span>
+                </h3>
+                {% if bloc.aide %}<p class="eb-tdb-aide">{{ bloc.aide }}</p>{% endif %}
+                {% if bloc.lignes is empty %}
+                    <p class="eb-tdb-vide">Rien à signaler.</p>
+                {% else %}
+                    <ul class="eb-tdb-liste">
+                        {% for l in bloc.lignes %}
+                            <li>
+                                <span class="eb-tdb-liste__ref">{{ _self.lien_ligne(l) }}</span>
+                                {% if l.detail %}<span class="eb-tdb-liste__detail">{{ l.detail }}</span>{% endif %}
+                                {% if l.anciennete is defined and l.anciennete %}
+                                    <span class="eb-tdb-liste__age {{ l.hors_delai ? 'eb-tdb-hors' }}" title="{{ l.depuis ? 'depuis le ' ~ l.depuis|date('d/m/Y') }}">
+                                        {{ cle == 'mesures' ? 'échue depuis ' : '' }}{{ l.anciennete }}
+                                    </span>
+                                {% elseif l.depuis %}
+                                    <span class="eb-tdb-liste__age {{ l.hors_delai ? 'eb-tdb-hors' }}">{{ l.depuis|date('d/m/Y') }}</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if bloc.total > bloc.lignes|length %}
+                        <p class="eb-tdb-aide">… et {{ bloc.total - bloc.lignes|length }} autre(s).</p>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+
+    {# 3. Délais comparés au manuel #}
+    <h2 class="eb-section-titre">Délais du manuel de procédures (partie IV)</h2>
+    <section class="ea-carte">
+        <p class="eb-tdb-aide">
+            Pour chaque étape terminée dans la période : la durée médiane (la moitié des dossiers ont été plus rapides)
+            et la part traitée dans le délai du manuel. « Hors délai » : étapes encore en cours dont le délai est dépassé.
+        </p>
+        <div class="table-responsive">
+            <table class="table align-middle eb-tdb-delais" data-eb-tableau="non">
+                <thead>
+                <tr>
+                    <th scope="col">Étape</th>
+                    <th scope="col">Délai du manuel</th>
+                    <th scope="col" class="text-end">Terminées</th>
+                    <th scope="col" class="text-end">Médiane</th>
+                    <th scope="col">Dans le délai</th>
+                    <th scope="col" class="text-end">Hors délai en cours</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for e in stats.delais %}
+                    {% if e.mesure %}
+                        <tr>
+                            <th scope="row">{{ e.libelle }}<span class="eb-tdb-aide d-block">{{ e.acteur }} · réf. {{ e.reference }}</span></th>
+                            <td>{{ e.texte }}</td>
+                            <td class="text-end">{{ e.mesures }}</td>
+                            <td class="text-end">{{ e.mediane ?? '—' }}</td>
+                            <td class="text-nowrap">
+                                {% if e.dans_delai is null %}
+                                    <span class="text-muted">—</span>
+                                {% else %}
+                                    {% set ton = e.dans_delai >= 80 ? 'bon' : (e.dans_delai >= 50 ? 'moyen' : 'faible') %}
+                                    <span class="eb-tdb-jauge" role="img" aria-label="{{ e.dans_delai }} % dans le délai">
+                                        <span class="eb-tdb-jauge__barre eb-tdb-jauge__barre--{{ ton }}" style="width: {{ e.dans_delai }}%"></span>
+                                    </span>
+                                    <span class="eb-tdb-jauge__valeur">{{ e.dans_delai }} %</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if e.nb_en_retard %}
+                                    <details class="eb-tdb-details">
+                                        <summary class="eb-tdb-hors">{{ e.nb_en_retard }}</summary>
+                                        <ul class="eb-tdb-liste">
+                                            {% for l in e.en_retard %}
+                                                <li>
+                                                    <span class="eb-tdb-liste__ref">{{ _self.lien_ligne(l) }}</span>
+                                                    <span class="eb-tdb-liste__age eb-tdb-hors">+ {{ l.retard }}</span>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </details>
+                                {% elseif e.cle == 'avis_audience' %}
+                                    <span class="text-muted">—</span>
+                                {% else %}
+                                    0
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% elseif e.mesure is null %}
+                        <tr class="eb-tdb-non-mesure">
+                            <th scope="row">{{ e.libelle }}<span class="eb-tdb-aide d-block">{{ e.acteur }} · réf. {{ e.reference }}</span></th>
+                            <td>{{ e.texte }}</td>
+                            <td colspan="4" class="text-muted">Non mesuré : la plateforme n'enregistre pas encore cette date.</td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="eb-tdb-grille eb-tdb-grille--2">
+        {# 4. Dossiers en cours par étape #}
+        <section class="ea-carte">
+            <h2 class="h6">Dossiers en cours par étape</h2>
+            {% set max_etape = max(stats.par_etape|merge([1])) %}
+            <dl class="eb-tdb-barres">
+                {% for cle, n in stats.par_etape %}
+                    <dt>{{ constant('App\\Service\\Statistiques\\TableauDeBord::ETAPES_COURANTES')[cle] }}</dt>
+                    <dd>
+                        <span class="eb-tdb-barres__barre" style="width: {{ (100 * n / max_etape)|round }}%"></span>
+                        <span class="eb-tdb-barres__valeur">{{ n }}</span>
+                    </dd>
+                {% endfor %}
+            </dl>
+        </section>
+
+        {# 5. Entrées et sorties par mois #}
+        <section class="ea-carte">
+            <h2 class="h6">Entrées et sorties par mois</h2>
+            {% set max_mois = max(stats.par_mois|map(m => max(m.entrees, m.sorties))|merge([1])) %}
+            <div class="eb-tdb-mois" role="img" aria-label="Histogramme des entrées et des sorties par mois">
+                {% for m in stats.par_mois %}
+                    <div class="eb-tdb-mois__colonne" title="{{ m.mois }} : {{ m.entrees }} entrée(s), {{ m.sorties }} sortie(s)">
+                        <div class="eb-tdb-mois__barres">
+                            <span class="eb-tdb-mois__barre eb-tdb-mois__barre--entrees" style="height: {{ (100 * m.entrees / max_mois)|round }}%"></span>
+                            <span class="eb-tdb-mois__barre eb-tdb-mois__barre--sorties" style="height: {{ (100 * m.sorties / max_mois)|round }}%"></span>
+                        </div>
+                        <span class="eb-tdb-mois__libelle">{{ m.mois|split(' ')|first }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="eb-tdb-legende">
+                <span><i class="eb-tdb-puce eb-tdb-mois__barre--entrees"></i>Entrées</span>
+                <span><i class="eb-tdb-puce eb-tdb-mois__barre--sorties"></i>Sorties</span>
+            </p>
+            <table class="visually-hidden" data-eb-tableau="non">
+                <caption>Entrées et sorties par mois</caption>
+                <thead><tr><th>Mois</th><th>Entrées</th><th>Sorties</th></tr></thead>
+                <tbody>{% for m in stats.par_mois %}<tr><td>{{ m.mois }}</td><td>{{ m.entrees }}</td><td>{{ m.sorties }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </section>
+    </div>
+
+    {# 6. Charge de travail (président de chambre : par rapporteur ; greffier en chef : par greffier) #}
+    {% if stats.charge is not empty %}
+        <h2 class="eb-section-titre">Charge de travail {{ perimetre.type == 'chambre' ? 'des rapporteurs' : 'des greffiers' }}</h2>
+        <section class="ea-carte">
+            <p class="eb-tdb-aide">Dossiers affectés et en cours, aujourd'hui. Visible uniquement par {{ perimetre.type == 'chambre' ? 'le président de chambre' : 'le greffier en chef' }}.</p>
+            {% set max_charge = max(stats.charge|map(c => c.total)|merge([1])) %}
+            <div class="table-responsive">
+                <table class="table align-middle" data-eb-tableau="non">
+                    <thead>
+                    <tr>
+                        <th scope="col">{{ perimetre.type == 'chambre' ? 'Rapporteur' : 'Greffier' }}</th>
+                        <th scope="col" class="w-50">Dossiers en cours</th>
+                        <th scope="col" class="text-end">En instruction</th>
+                        <th scope="col" class="text-end">Instruction au-delà de 6 mois</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for c in stats.charge %}
+                        <tr>
+                            <td>{{ c.nom }}</td>
+                            <td>
+                                <span class="eb-tdb-jauge eb-tdb-jauge--large"><span class="eb-tdb-jauge__barre eb-tdb-jauge__barre--neutre" style="width: {{ (100 * c.total / max_charge)|round }}%"></span></span>
+                                <span class="eb-tdb-jauge__valeur">{{ c.total }}</span>
+                            </td>
+                            <td class="text-end">{{ c.instruction }}</td>
+                            <td class="text-end">{% if c.en_retard %}<span class="eb-tdb-hors">{{ c.en_retard }}</span>{% else %}0{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
