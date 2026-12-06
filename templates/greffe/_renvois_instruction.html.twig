@@ -1,0 +1,35 @@
+{# Historique des renvois à l'instruction d'un dossier (variable renvois : RenvoiInstruction[], du plus récent au plus ancien). #}
+<table class="table align-middle mb-0" data-eb-tableau="non">
+    <thead class="table-light">
+    <tr>
+        <th>Décision</th>
+        <th>Demandé par</th>
+        <th>Pièce(s) non reçue(s)</th>
+        <th>Enregistré par</th>
+        <th>Retour au rôle</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for renvoi in renvois %}
+        <tr>
+            <td class="text-nowrap">
+                {{ renvoi.dateDecision|date('d/m/Y') }}
+                {% if renvoi.audience %}<div class="small text-secondary">audience du {{ renvoi.audience.dateAudience|date('d/m/Y') }}</div>{% endif %}
+            </td>
+            <td>{{ renvoi.demandeParLibelle }}</td>
+            <td>
+                {{ renvoi.piecesNonRecues }}
+                {% if renvoi.motif %}<div class="small text-secondary">{{ renvoi.motif|nl2br }}</div>{% endif %}
+            </td>
+            <td>{{ renvoi.enregistrePar ? renvoi.enregistrePar.fullName : '—' }}</td>
+            <td>
+                {% if renvoi.retourRoleAt %}
+                    {{ renvoi.retourRoleAt|date('d/m/Y') }}
+                {% else %}
+                    <span class="badge rounded-pill border border-warning text-warning">En instruction</span>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

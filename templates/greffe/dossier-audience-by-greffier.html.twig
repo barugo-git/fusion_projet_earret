@@ -7,7 +7,11 @@
         <div class="col-lg-12">
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title mb-0">Liste des dossiers passe en audience</h4>
+                    <h4 class="card-title mb-0">Liste des dossiers passés en audience</h4>
+                    <p class="text-secondary small mb-0 mt-1">
+                        <i class="ri-arrow-go-back-line"></i> Renvoyer à l'instruction : à utiliser quand la formation renvoie le dossier,
+                        par exemple parce qu'une partie n'a pas reçu une pièce.
+                    </p>
                 </div><!-- end card header -->
 
                 <div class="card-body">
@@ -65,6 +69,14 @@
                                                    title="Deliberer le dossier">
                                                     <i class="ri-folder-open-fill"></i>
                                                 </a>
+                                                {# Renvoi décidé en audience : enregistré par le greffier du dossier. #}
+                                                {% set greffierDossier = dossier.affecterSection ? dossier.affecterSection.greffier : null %}
+                                                {% if greffierDossier and greffierDossier.id == app.user.id %}
+                                                    <a href="{{ path('greffier_renvoi_instruction', {'id': dossier.id}) }}"
+                                                       title="Renvoyer le dossier à l'instruction" class="ms-1">
+                                                        <i class="ri-arrow-go-back-line"></i>
+                                                    </a>
+                                                {% endif %}
                                                 {#                                                <a href="{{ path('greffier_chef_affectations_greffe',{'id':dossier.id}) }}" title="affecter un greffe au recours"> Affecter un greffe</a>#}
 
                                             </td>

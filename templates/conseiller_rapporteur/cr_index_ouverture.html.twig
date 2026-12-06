@@ -67,8 +67,18 @@
                                             {#                                           {{ dump(dossier.UserDossiers) }} #}
                                             Greffe
                                         </td>
+                                        {% set renvoi = renvois[dossier.id|trim] ?? null %}
                                         <td>
-                                            {% if dossier.mesuresInstructions|length > 0 %}
+                                            {% if renvoi %}
+                                                {# Renvoi décidé en audience : la pièce doit être communiquée avant la remise au rôle. #}
+                                                <span class="badge bg-warning-subtle text-warning text-uppercase">Renvoyé à l'instruction</span>
+                                                <div class="small mt-1">
+                                                    Le {{ renvoi.dateDecision|date('d/m/Y') }} · pièce non reçue : {{ renvoi.piecesNonRecues }}
+                                                </div>
+                                                <div class="small text-secondary">
+                                                    {{ remiseAuRolePossible[dossier.id|trim] ? 'Mesures exécutées : le dossier peut être remis au rôle.' : 'Ordonnez la communication de la pièce ; une fois la mesure exécutée par le greffe, remettez le dossier au rôle.' }}
+                                                </div>
+                                            {% elseif dossier.mesuresInstructions|length > 0 %}
                                                 {% if dossier.finMesuresInstruction %}
                                                     <span class="badge bg-success-subtle text-success text-uppercase">Terminées</span>
                                                 {% else %}
@@ -81,7 +91,7 @@
                                             {% endif %}
                                             {# Manuel, partie IV : instruction en six mois sauf urgence, depuis la désignation du rapporteur. #}
                                             {% set limite = dossier.dateLimiteInstruction %}
-                                            {% if limite and not dossier.finMesuresInstruction %}
+                                            {% if limite and not dossier.finMesuresInstruction and not renvoi %}
                                                 {% set restants = ((limite|date('U') - 'now'|date('U')) / 86400)|round(0, 'floor') %}
                                                 <div class="small mt-1 {{ restants < 0 ? 'text-danger fw-semibold' : (restants <= 30 ? 'text-warning' : 'text-muted') }}">
                                                     {% if restants < 0 %}
@@ -122,7 +132,24 @@
                                                                 </a>
                                                             </li>
 
-                                                            {% if not dossier.finMesuresInstruction %}
+                                                            {% if renvoi %}
+                                                                <li class="dropdown-divider"> </li>
+                                                                {% if remiseAuRolePossible[dossier.id|trim] %}
+                                                                    <li>
+                                                                        <form method="post" action="{{ path('cr_remise_au_role', {'id': dossier.id}) }}"
+                                                                              onsubmit="return confirm('Remettre le dossier au rôle ? Le greffier pourra le programmer à une nouvelle audience.');">
+                                                                            <input type="hidden" name="_token" value="{{ csrf_token('remise-role' ~ dossier.id) }}">
+                                                                            <button type="submit" class="dropdown-item">
+                                                                                <i class="ri-calendar-check-fill align-bottom me-2 text-muted"></i> Remettre au rôle
+                                                                            </button>
+                                                                        </form>
+                                                                    </li>
+                                                                {% else %}
+                                                                    <li><span class="dropdown-item-text small text-muted">
+                                                                        Remise au rôle après exécution de la communication de la pièce
+                                                                    </span></li>
+                                                                {% endif %}
+                                                            {% elseif not dossier.finMesuresInstruction %}
                                                                 <li class="dropdown-divider"> </li>
                                                                 {% if dossier.mesuresNonTerminees|length > 0 %}
                                                                     <li><span class="dropdown-item-text small text-muted">

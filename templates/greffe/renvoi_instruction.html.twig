@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Renvoi à l'instruction{% endblock %}
+
+{% block body %}
+    {% set partie = dossier.requerant.type == 'moral' ? dossier.requerant.intitule : (dossier.requerant.nom ~ ' ' ~ dossier.requerant.prenoms) %}
+    {% set adverse = dossier.defendeur.type == 'moral' ? dossier.defendeur.intitule : (dossier.defendeur.nom ~ ' ' ~ dossier.defendeur.prenoms) %}
+    <div class="row">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">Renvoyer le dossier {{ dossier.referenceDossier }} à l'instruction</h4>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>{{ partie }}</strong> contre <strong>{{ adverse }}</strong></p>
+                    <p class="text-secondary mb-3">
+                        Enregistrez ici la décision de la formation qui renvoie le dossier à l'instruction, par exemple parce qu'une partie
+                        n'a pas reçu un mémoire de son adversaire. Le dossier sort du rôle et revient chez le conseiller rapporteur,
+                        <strong>{{ rapporteur.fullName }}</strong>, qui ordonnera la communication de la pièce puis remettra le dossier au rôle.
+                    </p>
+
+                    {{ form_start(form) }}
+                    <div class="row g-3">
+                        <div class="col-md-5">{{ form_row(form.dateDecision) }}</div>
+                        <div class="col-12">{{ form_row(form.demandePar) }}</div>
+                        <div class="col-12">{{ form_row(form.piecesNonRecues) }}</div>
+                        <div class="col-12">{{ form_row(form.motif) }}</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 justify-content-end mt-3">
+                        <a href="{{ path('greffier_audience_dossier') }}" class="btn btn-light">Annuler</a>
+                        <button type="submit" class="btn btn-primary"
+                                onclick="return confirm('Renvoyer le dossier {{ dossier.referenceDossier|e('js') }} à l\'instruction ? Il sortira du rôle de l\'audience.');">
+                            Renvoyer à l'instruction
+                        </button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            {% if historique|length > 0 %}
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">Renvois précédents</h4>
+                    </div>
+                    <div class="card-body">
+                        {{ include('greffe/_renvois_instruction.html.twig', { renvois: historique }) }}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

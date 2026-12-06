@@ -11,6 +11,7 @@ use App\Service\FileUploader;
 use App\Form\ReponseMesureType;
 use App\Repository\UserRepository;
 use App\Entity\MesuresInstructions;
+use App\Repository\RenvoiInstructionRepository;
 use App\Repository\StatutRepository;
 use App\Form\MesuresInstructionsType;
 use App\Repository\DossierRepository;
@@ -36,11 +37,21 @@ class ConseillerRapporteurController extends AbstractController
     private const DELAI_OBSERVATIONS_CONCLUSIONS = 30;
 
     #[Route(path: '/', name: 'app_conseiller_rapporteur')]
-    public function index(DossierRepository $dossierRepository): Response
-    {        //dd( $dossierRepository,$this->getUser()->getId()->toBinary());
+    public function index(DossierRepository $dossierRepository, RenvoiInstructionRepository $renvoiRepository): Response
+    {
+        $dossiers = $dossierRepository->listeDossierOuvertParConseillerRapporteur($this->getUser());
+        $renvois = $renvoiRepository->enCoursParDossier($dossiers);
+        // Dossier renvoyé : remise au rôle possible quand la communication de la pièce est ordonnée et exécutée.
+        $remiseAuRolePossible = [];
+        foreach ($renvois as $id => $renvoi) {
+            $dossier = $renvoi->getDossier();
+            $remiseAuRolePossible[$id] = RenvoiInstructionController::mesuresDepuis($dossier, $renvoi) !== [] && $dossier->getMesuresNonTerminees() === [];
+        }
 
         return $this->render('conseiller_rapporteur/cr_index_ouverture.html.twig', [
-            'dossiers' => $dossierRepository->listeDossierOuvertParConseillerRapporteur($this->getUser()),
+            'dossiers' => $dossiers,
+            'renvois' => $renvois,
+            'remiseAuRolePossible' => $remiseAuRolePossible,
         ]);
     }
 
@@ -247,12 +258,13 @@ class ConseillerRapporteurController extends AbstractController
      * au Parquet général par le président de chambre. Le rapport final viendra plus tard.
      */
     #[Route(path: '/cloture-instruction/{id}', name: 'cr_cloture_instruction', methods: ['POST'])]
-    public function clotureInstruction(Request $request, Dossier $dossier, UserRepository $userRepository, StatutRepository $statutRepository, EntityManagerInterface $em, UserDossierRepository $userDossierRepository): Response
+    public function clotureInstruction(Request $request, Dossier $dossier, UserRepository $userRepository, StatutRepository $statutRepository, EntityManagerInterface $em, UserDossierRepository $userDossierRepository, RenvoiInstructionRepository $renvoiRepository): Response
     {
         $this->verifierRapporteur($dossier, $userDossierRepository);
 
         $refus = match (true) {
             !$this->isCsrfTokenValid('cloture' . $dossier->getId(), (string) $request->request->get('_token')) => 'Jeton de sécurité invalide, recommencez.',
+            $renvoiRepository->enCours($dossier) !== null => 'Ce dossier a été renvoyé à l\'instruction par la formation : une fois la pièce communiquée, remettez-le au rôle.',
             !$dossier->suitProcedureJudiciaire() => 'Dans cette procédure, l\'instruction se clôt par le dépôt du rapport.',
             (bool) $dossier->isFinMesuresInstruction() => 'L\'instruction de ce dossier est déjà close.',
             $dossier->getMesuresNonTerminees() !== [] => $this->messageMesuresNonTerminees($dossier),

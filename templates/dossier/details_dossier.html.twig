@@ -232,6 +232,16 @@
               {% endif %}
             </div>
           </div>
+          {% if renvois|default([])|length > 0 %}
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title mb-0">Renvois à l'instruction</h4>
+              </div>
+              <div class="card-body">
+                {{ include('greffe/_renvois_instruction.html.twig', { renvois: renvois }) }}
+              </div>
+            </div>
+          {% endif %}
         </div>
       </div>
     </div>

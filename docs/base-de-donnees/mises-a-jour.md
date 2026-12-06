@@ -76,3 +76,54 @@ ALTER TABLE conseiller_partie
     DROP avocat_barreau_id;
 DROP TABLE avocat_barreau;
 ```
+
+## 2026-12-06 — Renvoi à l'instruction décidé en audience
+
+Quand une partie soutient en audience ne pas avoir reçu une pièce et que la formation renvoie le dossier à
+l'instruction, le greffier du dossier enregistre la décision ; chaque renvoi est conservé (date, partie qui l'a
+demandé, pièces non reçues, retour au rôle).
+
+```sql
+CREATE TABLE renvoi_instruction (
+    id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    dossier_id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    audience_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    date_decision DATE NOT NULL COMMENT '(DC2Type:date_immutable)',
+    demande_par VARCHAR(20) NOT NULL,
+    pieces_non_recues VARCHAR(255) NOT NULL,
+    motif LONGTEXT DEFAULT NULL,
+    etat_avant VARCHAR(50) NOT NULL,
+    statut_avant VARCHAR(255) DEFAULT NULL,
+    enregistre_par_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    created_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    retour_role_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    retour_role_par_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    INDEX IDX_RENVOI_INSTRUCTION_DOSSIER (dossier_id),
+    INDEX IDX_RENVOI_INSTRUCTION_AUDIENCE (audience_id),
+    INDEX IDX_RENVOI_INSTRUCTION_ENREGISTRE_PAR (enregistre_par_id),
+    INDEX IDX_RENVOI_INSTRUCTION_RETOUR_PAR (retour_role_par_id),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_RENVOI_INSTRUCTION_DOSSIER FOREIGN KEY (dossier_id) REFERENCES dossier (id) ON DELETE CASCADE,
+    CONSTRAINT FK_RENVOI_INSTRUCTION_AUDIENCE FOREIGN KEY (audience_id) REFERENCES audience (id) ON DELETE SET NULL,
+    CONSTRAINT FK_RENVOI_INSTRUCTION_ENREGISTRE_PAR FOREIGN KEY (enregistre_par_id) REFERENCES `user` (id) ON DELETE SET NULL,
+    CONSTRAINT FK_RENVOI_INSTRUCTION_RETOUR_PAR FOREIGN KEY (retour_role_par_id) REFERENCES `user` (id) ON DELETE SET NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+```
+
+Vérification :
+
+```sql
+SHOW CREATE TABLE renvoi_instruction;
+```
+
+Le statut « Dossier renvoyé à l'instruction » doit exister dans la table `statut` (il y est déjà en local) :
+
+```sql
+SELECT libelle FROM statut WHERE libelle = 'Dossier renvoyé à l''instruction';
+```
+
+Retour arrière :
+
+```sql
+DROP TABLE renvoi_instruction;
+```

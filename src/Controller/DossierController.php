@@ -50,6 +50,7 @@ use Symfony\Component\HttpFoundation\Response;
 use App\Repository\AffecterStructureRepository;
 use Symfony\Component\Routing\Annotation\Route;
 use App\Repository\MesuresInstructionsRepository;
+use App\Repository\RenvoiInstructionRepository;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -421,7 +422,7 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/details-dossier/{id}', name: 'admin_dossier_details')]
-    public function detailsDossier(#[CurrentUser] User    $user, Request $request, Dossier $dossier, MesuresInstructionsRepository $mesure): Response
+    public function detailsDossier(#[CurrentUser] User    $user, Request $request, Dossier $dossier, MesuresInstructionsRepository $mesure, RenvoiInstructionRepository $renvoiRepository): Response
     {
         $generate_rapport = false;
         $dossier1 = new Dossier();
@@ -444,6 +445,7 @@ class DossierController extends AbstractController
             'dossier' => $dossier,
             'generate_rapport' => $generate_rapport,
             'form' => $form->createView(),
+            'renvois' => $renvoiRepository->historique($dossier),
         ]);
     }
 
