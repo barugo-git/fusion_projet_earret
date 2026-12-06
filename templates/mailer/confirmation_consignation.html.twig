@@ -10,8 +10,15 @@
     <p style="margin: 0 0 16px 0;">Le paiement de la consignation de votre recours a bien été enregistré. La preuve de paiement est jointe à ce message.</p>
     {% set details %}
         {{ c.ligne('Dossier', dossier.referenceDossier ?: dossier.codeSuivi) }}
-        {{ c.ligne('Date', dossier.dateConsignation ? dossier.dateConsignation|date('d/m/Y à H:i') : 'now'|date('d/m/Y')) }}
+        {{ c.ligne('Date', dossier.dateConsignation ? dossier.dateConsignation|date('d/m/Y à H:i', 'Africa/Porto-Novo') : 'now'|date('d/m/Y')) }}
     {% endset %}
     {{ c.encadre(details, 'succes', 'Consignation payée') }}
+    {% if memoire|default(null) %}
+        {% set suite %}
+            <p style="margin: 0 0 8px 0;">Vous devez maintenant produire votre <strong>mémoire ampliatif</strong>, depuis la page de suivi de votre recours.</p>
+            {{ c.ligne('Date limite', memoire.termineAt|date('d/m/Y', 'Africa/Porto-Novo')) }}
+        {% endset %}
+        {{ c.encadre(suite, 'info', 'Prochaine étape : mémoire ampliatif') }}
+    {% endif %}
     {{ c.bouton(url('front_recours_status'), 'Suivre mon recours') }}
 {% endblock %}

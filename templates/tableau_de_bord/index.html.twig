@@ -1,7 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#
-  Tableau de bord par rôle (président de chambre, greffier en chef, conseiller rapporteur).
+  Tableau de bord par rôle (Président de la Cour, présidents de chambre et de section, greffier en chef, greffier,
+  conseiller rapporteur, bureau d'orientation, Parquet général). Le contenu vient de App\Service\Statistiques\TableauDeBord.
   Période : l'année judiciaire, de rentrée solennelle à rentrée solennelle. Délais : manuel de procédures, partie IV.
 #}
 
@@ -9,15 +10,13 @@
     {%- if l.id is defined and l.id -%}
         <a href="{{ path('admin_dossier_details', {id: l.id}) }}">{{ l.reference }}</a>
     {%- elseif l.acte is defined -%}
-        <a href="{{ path('signature_acte_show', {id: l.acte}) }}">{{ l.reference }}</a>
-    {%- elseif l.audience is defined -%}
+        <a href="{{ path(is_granted('ROLE_GREFFIER_EN_CHEF') ? 'signature_acte_show' : 'acte_show', {id: l.acte}) }}">{{ l.reference }}</a>
+    {%- elseif l.audience is defined and (is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF')) -%}
         <a href="{{ path('greffier_audience_programme', {id: l.audience}) }}">{{ l.reference }}</a>
     {%- else -%}
         {{ l.reference }}
     {%- endif -%}
 {% endmacro %}
-
-{% set libelles_entrees = {greffe: 'Recours reçus', chambre: 'Recours reçus', rapporteur: 'Dossiers reçus en affectation'} %}
 
 {% block title %}Tableau de bord{% endblock %}
 
@@ -50,36 +49,18 @@
     {% endif %}
 
     {# 1. Chiffres-clés #}
-    {% set f = stats.flux %}
     <div class="eb-tuiles">
-        <div class="eb-tuile eb-tuile--accent">
-            <span class="eb-tuile__libelle">{{ libelles_entrees[perimetre.type] }}</span>
-            <span class="eb-tuile__valeur">{{ f.entrees|number_format(0, ',', ' ') }}</span>
-            <span class="eb-tuile__aide">dans la période</span>
-        </div>
-        <div class="eb-tuile">
-            <span class="eb-tuile__libelle">Dossiers vidés</span>
-            <span class="eb-tuile__valeur">{{ f.sorties|number_format(0, ',', ' ') }}</span>
-            <span class="eb-tuile__aide">arrêt rendu ou dossier clos</span>
-        </div>
-        <div class="eb-tuile">
-            <span class="eb-tuile__libelle">Dossiers en cours</span>
-            <span class="eb-tuile__valeur">{{ f.stock|number_format(0, ',', ' ') }}</span>
-            <span class="eb-tuile__aide">{{ periode.estEnCours ? 'aujourd\'hui' : 'à la fin de la période' }}</span>
-        </div>
-        <div class="eb-tuile">
-            <span class="eb-tuile__libelle">Taux d'écoulement</span>
-            <span class="eb-tuile__valeur">{{ f.ecoulement is null ? '—' : f.ecoulement ~ ' %' }}</span>
-            <span class="eb-tuile__aide">
-                {%- if f.ecoulement is null %}aucune entrée dans la période
-                {%- elseif f.ecoulement >= 100 %}le stock diminue
-                {%- else %}le stock augmente{% endif -%}
-            </span>
-        </div>
+        {% for t in stats.tuiles %}
+            <div class="eb-tuile{{ loop.first ? ' eb-tuile--accent' }}">
+                <span class="eb-tuile__libelle">{{ t.libelle }}</span>
+                <span class="eb-tuile__valeur">{{ t.valeur }}</span>
+                <span class="eb-tuile__aide">{{ t.aide }}</span>
+            </div>
+        {% endfor %}
     </div>
 
     {# 2. À traiter #}
-    <h2 class="eb-section-titre">À traiter aujourd'hui</h2>
+    <h2 class="eb-section-titre">{{ perimetre.type == 'cour' ? 'Points d\'attention aujourd\'hui' : 'À traiter aujourd\'hui' }}</h2>
     <div class="eb-tdb-grille">
         {% for cle, bloc in stats.a_traiter %}
             <section class="ea-carte eb-tdb-bloc">
@@ -96,10 +77,8 @@
                             <li>
                                 <span class="eb-tdb-liste__ref">{{ _self.lien_ligne(l) }}</span>
                                 {% if l.detail %}<span class="eb-tdb-liste__detail">{{ l.detail }}</span>{% endif %}
-                                {% if l.anciennete is defined and l.anciennete %}
-                                    <span class="eb-tdb-liste__age {{ l.hors_delai ? 'eb-tdb-hors' }}" title="{{ l.depuis ? 'depuis le ' ~ l.depuis|date('d/m/Y') }}">
-                                        {{ cle == 'mesures' ? 'échue depuis ' : '' }}{{ l.anciennete }}
-                                    </span>
+                                {% if l.age %}
+                                    <span class="eb-tdb-liste__age {{ l.hors_delai ? 'eb-tdb-hors' }}" title="{{ l.depuis ? l.depuis|date('d/m/Y') }}">{{ l.age }}</span>
                                 {% elseif l.depuis %}
                                     <span class="eb-tdb-liste__age {{ l.hors_delai ? 'eb-tdb-hors' }}">{{ l.depuis|date('d/m/Y') }}</span>
                                 {% endif %}
@@ -160,7 +139,7 @@
                                             {% for l in e.en_retard %}
                                                 <li>
                                                     <span class="eb-tdb-liste__ref">{{ _self.lien_ligne(l) }}</span>
-                                                    <span class="eb-tdb-liste__age eb-tdb-hors">+ {{ l.retard }}</span>
+                                                    <span class="eb-tdb-liste__age eb-tdb-hors">{{ l.age }}</span>
                                                 </li>
                                             {% endfor %}
                                         </ul>
@@ -172,7 +151,7 @@
                                 {% endif %}
                             </td>
                         </tr>
-                    {% elseif e.mesure is null %}
+                    {% else %}
                         <tr class="eb-tdb-non-mesure">
                             <th scope="row">{{ e.libelle }}<span class="eb-tdb-aide d-block">{{ e.acteur }} · réf. {{ e.reference }}</span></th>
                             <td>{{ e.texte }}</td>
@@ -187,27 +166,31 @@
 
     <div class="eb-tdb-grille eb-tdb-grille--2">
         {# 4. Dossiers en cours par étape #}
-        <section class="ea-carte">
-            <h2 class="h6">Dossiers en cours par étape</h2>
-            {% set max_etape = max(stats.par_etape|merge([1])) %}
-            <dl class="eb-tdb-barres">
-                {% for cle, n in stats.par_etape %}
-                    <dt>{{ constant('App\\Service\\Statistiques\\TableauDeBord::ETAPES_COURANTES')[cle] }}</dt>
-                    <dd>
-                        <span class="eb-tdb-barres__barre" style="width: {{ (100 * n / max_etape)|round }}%"></span>
-                        <span class="eb-tdb-barres__valeur">{{ n }}</span>
-                    </dd>
-                {% endfor %}
-            </dl>
-        </section>
+        {% if stats.par_etape is not empty %}
+            <section class="ea-carte">
+                <h2 class="h6">Dossiers en cours par étape</h2>
+                {% set max_etape = max(stats.par_etape|merge([1])) %}
+                {% set libelles_etapes = constant('App\\Service\\Statistiques\\TableauDeBord::ETAPES_COURANTES') %}
+                <dl class="eb-tdb-barres">
+                    {% for cle, n in stats.par_etape %}
+                        <dt>{{ libelles_etapes[cle] }}</dt>
+                        <dd>
+                            <span class="eb-tdb-barres__barre" style="width: {{ (100 * n / max_etape)|round }}%"></span>
+                            <span class="eb-tdb-barres__valeur">{{ n }}</span>
+                        </dd>
+                    {% endfor %}
+                </dl>
+            </section>
+        {% endif %}
 
         {# 5. Entrées et sorties par mois #}
+        {% set legende = stats.libelles_mois %}
         <section class="ea-carte">
-            <h2 class="h6">Entrées et sorties par mois</h2>
+            <h2 class="h6">{{ legende[0] }} et {{ legende[1]|lower }} par mois</h2>
             {% set max_mois = max(stats.par_mois|map(m => max(m.entrees, m.sorties))|merge([1])) %}
-            <div class="eb-tdb-mois" role="img" aria-label="Histogramme des entrées et des sorties par mois">
+            <div class="eb-tdb-mois" role="img" aria-label="Histogramme mensuel : {{ legende[0]|lower }} et {{ legende[1]|lower }}">
                 {% for m in stats.par_mois %}
-                    <div class="eb-tdb-mois__colonne" title="{{ m.mois }} : {{ m.entrees }} entrée(s), {{ m.sorties }} sortie(s)">
+                    <div class="eb-tdb-mois__colonne" title="{{ m.mois }} : {{ m.entrees }} — {{ legende[0]|lower }}, {{ m.sorties }} — {{ legende[1]|lower }}">
                         <div class="eb-tdb-mois__barres">
                             <span class="eb-tdb-mois__barre eb-tdb-mois__barre--entrees" style="height: {{ (100 * m.entrees / max_mois)|round }}%"></span>
                             <span class="eb-tdb-mois__barre eb-tdb-mois__barre--sorties" style="height: {{ (100 * m.sorties / max_mois)|round }}%"></span>
@@ -217,48 +200,53 @@
                 {% endfor %}
             </div>
             <p class="eb-tdb-legende">
-                <span><i class="eb-tdb-puce eb-tdb-mois__barre--entrees"></i>Entrées</span>
-                <span><i class="eb-tdb-puce eb-tdb-mois__barre--sorties"></i>Sorties</span>
+                <span><i class="eb-tdb-puce eb-tdb-mois__barre--entrees"></i>{{ legende[0] }}</span>
+                <span><i class="eb-tdb-puce eb-tdb-mois__barre--sorties"></i>{{ legende[1] }}</span>
             </p>
             <table class="visually-hidden" data-eb-tableau="non">
-                <caption>Entrées et sorties par mois</caption>
-                <thead><tr><th>Mois</th><th>Entrées</th><th>Sorties</th></tr></thead>
+                <caption>{{ legende[0] }} et {{ legende[1]|lower }} par mois</caption>
+                <thead><tr><th>Mois</th><th>{{ legende[0] }}</th><th>{{ legende[1] }}</th></tr></thead>
                 <tbody>{% for m in stats.par_mois %}<tr><td>{{ m.mois }}</td><td>{{ m.entrees }}</td><td>{{ m.sorties }}</td></tr>{% endfor %}</tbody>
             </table>
         </section>
     </div>
 
-    {# 6. Charge de travail (président de chambre : par rapporteur ; greffier en chef : par greffier) #}
-    {% if stats.charge is not empty %}
-        <h2 class="eb-section-titre">Charge de travail {{ perimetre.type == 'chambre' ? 'des rapporteurs' : 'des greffiers' }}</h2>
+    {# 6. Répartition (charge des rapporteurs, des greffiers, par chambre, par avocat général) #}
+    {% if stats.charge %}
+        {% set c = stats.charge %}
+        <h2 class="eb-section-titre">{{ c.titre }}</h2>
         <section class="ea-carte">
-            <p class="eb-tdb-aide">Dossiers affectés et en cours, aujourd'hui. Visible uniquement par {{ perimetre.type == 'chambre' ? 'le président de chambre' : 'le greffier en chef' }}.</p>
-            {% set max_charge = max(stats.charge|map(c => c.total)|merge([1])) %}
-            <div class="table-responsive">
-                <table class="table align-middle" data-eb-tableau="non">
-                    <thead>
-                    <tr>
-                        <th scope="col">{{ perimetre.type == 'chambre' ? 'Rapporteur' : 'Greffier' }}</th>
-                        <th scope="col" class="w-50">Dossiers en cours</th>
-                        <th scope="col" class="text-end">En instruction</th>
-                        <th scope="col" class="text-end">Instruction au-delà de 6 mois</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for c in stats.charge %}
+            <p class="eb-tdb-aide">{{ c.aide }}</p>
+            {% if c.lignes is empty %}
+                <p class="eb-tdb-vide mb-0">Aucun dossier en cours.</p>
+            {% else %}
+                {% set max_charge = max(c.lignes|map(l => l.total)|merge([1])) %}
+                <div class="table-responsive">
+                    <table class="table align-middle" data-eb-tableau="non">
+                        <thead>
                         <tr>
-                            <td>{{ c.nom }}</td>
-                            <td>
-                                <span class="eb-tdb-jauge eb-tdb-jauge--large"><span class="eb-tdb-jauge__barre eb-tdb-jauge__barre--neutre" style="width: {{ (100 * c.total / max_charge)|round }}%"></span></span>
-                                <span class="eb-tdb-jauge__valeur">{{ c.total }}</span>
-                            </td>
-                            <td class="text-end">{{ c.instruction }}</td>
-                            <td class="text-end">{% if c.en_retard %}<span class="eb-tdb-hors">{{ c.en_retard }}</span>{% else %}0{% endif %}</td>
+                            <th scope="col">{{ c.colonne }}</th>
+                            <th scope="col" class="w-50">Dossiers en cours</th>
+                            <th scope="col" class="text-end">{{ c.colonnes[0] }}</th>
+                            <th scope="col" class="text-end">{{ c.colonnes[1] }}</th>
                         </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                        {% for l in c.lignes %}
+                            <tr>
+                                <td>{{ l.nom }}</td>
+                                <td>
+                                    <span class="eb-tdb-jauge eb-tdb-jauge--large"><span class="eb-tdb-jauge__barre eb-tdb-jauge__barre--neutre" style="width: {{ (100 * l.total / max_charge)|round }}%"></span></span>
+                                    <span class="eb-tdb-jauge__valeur">{{ l.total }}</span>
+                                </td>
+                                <td class="text-end">{{ l.a }}</td>
+                                <td class="text-end">{% if l.b %}<span class="eb-tdb-hors">{{ l.b }}</span>{% else %}0{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
         </section>
     {% endif %}
 {% endblock %}

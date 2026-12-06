@@ -11,6 +11,10 @@ use Symfony\Component\Uid\UuidV7 as Uuid;
 #[ORM\Entity(repositoryClass: InstructionsRepository::class)]
 class Instructions
 {
+    /** Libellés des mesures que la plateforme reconnaît (table instructions, paramétrage). */
+    public const PAIEMENT_CONSIGNATION = 'Paiement de consignation';
+    public const MEMOIRE_AMPLIATIF = 'Production de mémoire ampliatif';
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

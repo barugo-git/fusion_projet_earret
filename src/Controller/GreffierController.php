@@ -42,6 +42,7 @@ use App\Service\CodeGenerator;
 use App\Security\AccesPartie;
 use App\Service\FileUploader;
 use App\Service\MailService;
+use App\Service\MesuresDuRequerant;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\FormInterface;
@@ -164,7 +165,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/memoire-ampliatif/{id}', name: 'greffier_dossier_memoire_ampliatif')]
-    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie): Response
+    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie, MesuresDuRequerant $mesuresDuRequerant): Response
     {
         // Page publique : réservée au greffe connecté ou au requérant qui a saisi son code de suivi.
         $greffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
@@ -186,7 +187,12 @@ class GreffierController extends AbstractController
 
             $dossier->setMemoireAmpliatif(true);
             $dossier->setDateMemoireAmpliatif(new DateTimeImmutable());
+            // La pièce demandée est déposée : la mesure est terminée, et le greffier averti si la partie l'a déposée en ligne.
+            $terminees = $mesuresDuRequerant->memoireDepose($dossier, !$greffe);
             $dossierRepository->add($dossier, true);
+            if (!$greffe && $terminees) {
+                $mesuresDuRequerant->avertirDuDepot($dossier, 'Mémoire ampliatif déposé', $dossier->getDateMemoireAmpliatif());
+            }
 
             $user = $this->getUser();
 
@@ -476,7 +482,7 @@ class GreffierController extends AbstractController
             }
             $audienceRepository->add($audience, true);
             $this->addFlash('success', 'L\'audience  a été programmé avec succes');
-            return $this->redirectToRoute('app_audience_programme', ['id' => $audience->getId()], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('greffier_audience_programme', ['id' => $audience->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('audience/new.html.twig', [

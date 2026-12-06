@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{# Tableau de bord de l'administrateur : comptes et paramétrage, aucune donnée juridictionnelle. #}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p>Administration de la plateforme · comptes et paramétrage, le {{ 'now'|date('d/m/Y') }}</p>
+        </div>
+        <a class="btn btn-primary" href="{{ path('app_admin_user_new') }}">Ajouter un utilisateur</a>
+    </div>
+
+    {% if annees is empty %}
+        <div class="alert alert-warning">
+            Aucune date de rentrée solennelle n'est enregistrée : les tableaux de bord des magistrats et du greffe
+            utilisent l'année civile. <a href="{{ path('annee_judiciaire_index') }}">Enregistrer la date de rentrée</a>.
+        </div>
+    {% endif %}
+
+    <div class="eb-tuiles">
+        <a class="eb-tuile eb-tuile--accent" href="{{ path('app_admin_user') }}">
+            <span class="eb-tuile__libelle">Comptes actifs</span>
+            <span class="eb-tuile__valeur">{{ comptes.actifs }}</span>
+            <span class="eb-tuile__aide">sur {{ comptes.total }} comptes</span>
+        </a>
+        <a class="eb-tuile" href="{{ path('app_admin_user') }}">
+            <span class="eb-tuile__libelle">Comptes inactifs</span>
+            <span class="eb-tuile__valeur">{{ comptes.total - comptes.actifs }}</span>
+            <span class="eb-tuile__aide">à activer ou désactivés</span>
+        </a>
+        <div class="eb-tuile">
+            <span class="eb-tuile__libelle">Jamais connectés</span>
+            <span class="eb-tuile__valeur">{{ comptes.jamais_connectes }}</span>
+            <span class="eb-tuile__aide">comptes actifs sans connexion enregistrée</span>
+        </div>
+        <div class="eb-tuile">
+            <span class="eb-tuile__libelle">Sans connexion depuis 90 jours</span>
+            <span class="eb-tuile__valeur">{{ comptes.sans_connexion_90j }}</span>
+            <span class="eb-tuile__aide">comptes actifs : à vérifier</span>
+        </div>
+    </div>
+
+    <div class="eb-tdb-grille eb-tdb-grille--2">
+        <section class="ea-carte">
+            <h2 class="h6">Comptes par profil</h2>
+            <table class="table align-middle mb-0" data-eb-tableau="non">
+                <thead>
+                <tr><th scope="col">Profil</th><th scope="col" class="text-end">Actifs</th><th scope="col" class="text-end">Inactifs</th></tr>
+                </thead>
+                <tbody>
+                {% for p in par_profil %}
+                    <tr><td>{{ p.profil }}</td><td class="text-end">{{ p.actifs }}</td><td class="text-end">{{ p.inactifs }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <section class="ea-carte">
+            <h2 class="h6">Années judiciaires</h2>
+            {% if annees is empty %}
+                <p class="text-muted">Aucune rentrée enregistrée.</p>
+            {% else %}
+                <ul class="eb-tdb-liste">
+                    {% for a in annees|slice(0, 5) %}
+                        <li><span class="eb-tdb-liste__ref">{{ a.libelle }}</span><span class="eb-tdb-liste__detail">rentrée le {{ a.dateRentree|date('d/m/Y') }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <a href="{{ path('annee_judiciaire_index') }}">Gérer les années judiciaires</a>
+        </section>
+    </div>
+{% endblock %}

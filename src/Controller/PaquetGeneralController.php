@@ -115,7 +115,12 @@ class PaquetGeneralController extends AbstractController
     {
         $affecterStructure = new AffecterStructure();
 
-        $structureAffectante = $affecterStructureRepository->findOneBy(['structure'=>$this->getUser()->getStructure()])->getDe();
+        // Le dossier revient à la chambre qui l'a communiqué au Parquet (avant : la première communication au Parquet
+        // de toute la base, si bien qu'un dossier de la chambre judiciaire pouvait repartir à la chambre administrative).
+        $structureAffectante = $affecterStructureRepository->findOneBy(
+            ['dossier' => $dossier, 'structure' => $this->getUser()->getStructure()],
+            ['dateAffection' => 'DESC'],
+        )?->getDe() ?? $dossier->getStructure();
 
         $affecterStructure->setDossier($dossier);
         $form = $this->createForm(RetourAffecterStructureType::class, $affecterStructure);

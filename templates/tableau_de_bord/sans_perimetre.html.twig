@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{# Compte sans rôle métier : pas de chiffres juridictionnels (chacun ne voit que son périmètre). #}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Bonjour {{ app.user.prenoms }}</h1>
+            <p>Plateforme e-Arrêt de la Cour suprême, le {{ 'now'|date('d/m/Y') }}.</p>
+        </div>
+    </div>
+    <section class="ea-carte" style="max-width: 640px;">
+        <p class="mb-0">
+            Votre profil n'a pas encore de tableau de bord. Utilisez le menu pour accéder à vos dossiers ;
+            si un accès vous manque, adressez-vous à l'administrateur de la plateforme.
+        </p>
+    </section>
+{% endblock %}

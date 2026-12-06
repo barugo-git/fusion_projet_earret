@@ -30,6 +30,9 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use App\Repository\PaiementConsignationRepository;
 use App\Service\ExportService;
+use App\Service\MesuresDuRequerant;
+use App\Entity\Instructions;
+use App\Entity\MesuresInstructions;
 
 #[Route('/paiement-consignation')]
 class PaiementConsignationController extends AbstractController
@@ -51,7 +54,8 @@ class PaiementConsignationController extends AbstractController
         ParameterBagInterface $params,
         PaiementConsignationRepository $paiementConsignationRepository,
         MesuresInstructionsRepository $mesuresInstructionsRepository,
-        ExportService $exportService
+        ExportService $exportService,
+        private readonly MesuresDuRequerant $mesuresDuRequerant,
     ) {
         $this->em = $em;
         $this->mailer = $mailer;
@@ -190,7 +194,7 @@ class PaiementConsignationController extends AbstractController
             ]);
         }
 
-        $mesure = $mesuresRepo->findOneBy(['dossier' => $dossier]);
+        $mesure = $this->mesureDeConsignation($dossier);
         if (!$mesure) {
             return $this->render('paiement_consignation/erreur.html.twig', [
                 'message' => 'Aucune mesure d\'instruction trouvée pour ce dossier.',
@@ -484,11 +488,21 @@ class PaiementConsignationController extends AbstractController
             $tempPdfPath = $this->saveTempFile($pdfContent, $transaction->id);
             $pdfPath = $this->uploadProofFile($tempPdfPath, $dossier->getId(), $fileUploader);
 
-            $this->registerPayment($dossier, $transaction, $pdfPath, $this->mesuresInstructionsRepository);
-            $this->sendConfirmationEmail($dossier, $tempPdfPath);
-
+            $memoire = $this->registerPayment($dossier, $transaction, $pdfPath);
             $this->em->commit();
-            return $this->renderSuccess($dossier);
+
+            $this->sendConfirmationEmail($dossier, $tempPdfPath, $memoire);
+            try {
+                // Le greffier apprend le paiement, puis la mesure de mémoire ampliatif qui en découle.
+                $this->mesuresDuRequerant->avertirDuDepot($dossier, 'Consignation payée en ligne', new \DateTimeImmutable());
+                if ($memoire) {
+                    $this->mesuresDuRequerant->avertirDeLaMesure($memoire);
+                }
+            } catch (\Throwable $e) {
+                    // Le paiement est enregistré : un échec d'envoi ne doit pas l'annuler.
+                $this->logger->error('Avertissement du greffier impossible', ['error' => $e->getMessage(), 'dossier_id' => (string) $dossier->getId()]);
+            }
+            return $this->renderSuccess($dossier, $memoire);
         } catch (\Exception $e) {
             $this->em->rollback();
             throw $e;
@@ -564,7 +578,25 @@ class PaiementConsignationController extends AbstractController
         return $path;
     }
 
-    private function registerPayment(Dossier $dossier, $transaction, string $pdfPath, $mesure): void
+    /**
+     * La mesure « Paiement de consignation » du dossier (avant : la première mesure du dossier, quelle qu'elle soit).
+     */
+    private function mesureDeConsignation(Dossier $dossier): ?MesuresInstructions
+    {
+        $mesures = array_filter(
+            $dossier->getMesuresInstructions()->toArray(),
+            fn (MesuresInstructions $m) => $m->getInstruction()?->getLibelle() === Instructions::PAIEMENT_CONSIGNATION,
+        );
+        usort($mesures, fn ($a, $b) => $b->getCreatedAt() <=> $a->getCreatedAt());
+
+        return $mesures[0] ?? null;
+    }
+
+    /**
+     * Enregistre le paiement, marque la mesure de consignation exécutée et prescrit le mémoire ampliatif.
+     * Retourne la mesure de mémoire ampliatif créée, ou null.
+     */
+    private function registerPayment(Dossier $dossier, $transaction, string $pdfPath): ?MesuresInstructions
     {
         $paiement = new PaiementConsignation();
         $paiement->setDossier($dossier);
@@ -578,14 +610,15 @@ class PaiementConsignationController extends AbstractController
         $dossier->setConsignation(true);
         $dossier->setDateConsignation(new \DateTimeImmutable());
         $dossier->setPreuveConsignation($pdfPath);
-        $mesure_instruction = $mesure->findOneBy(['dossier' => $dossier]);
-        $mesure_instruction->setEtat('EXECUTE');
+        $memoire = $this->mesuresDuRequerant->consignationPayee($dossier, $transaction->mode ?? 'FedaPay');
 
         $this->em->persist($paiement);
         $this->em->flush();
+
+        return $memoire;
     }
 
-    private function sendConfirmationEmail(Dossier $dossier, string $pdfPath): void
+    private function sendConfirmationEmail(Dossier $dossier, string $pdfPath, ?MesuresInstructions $memoire = null): void
     {
         try {
             // Modèle commun des courriels ; l'ancien chemin (emails/…) n'existait pas et l'envoi échouait.
@@ -594,7 +627,7 @@ class PaiementConsignationController extends AbstractController
                 ->to($dossier->getRequerant()->getEmail())
                 ->subject('Confirmation du paiement de la consignation — ' . ($dossier->getReferenceDossier() ?? $dossier->getCodeSuivi()))
                 ->htmlTemplate('mailer/confirmation_consignation.html.twig')
-                ->context(['dossier' => $dossier])
+                ->context(['dossier' => $dossier, 'memoire' => $memoire])
                 ->attachFromPath($pdfPath, 'preuve_paiement.pdf', 'application/pdf');
 
             $this->mailer->send($email);
@@ -618,10 +651,11 @@ class PaiementConsignationController extends AbstractController
         ]);
     }
 
-    private function renderSuccess(Dossier $dossier): Response
+    private function renderSuccess(Dossier $dossier, ?MesuresInstructions $memoire = null): Response
     {
         return $this->render('paiement_consignation/success.html.twig', [
-            'dossier' => $dossier
+            'dossier' => $dossier,
+            'memoire' => $memoire,
         ]);
     }
 }

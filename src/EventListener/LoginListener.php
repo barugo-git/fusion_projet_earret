@@ -1,39 +1,30 @@
 <?php
-/**
- * Created by PhpStorm.
- * User: USER
- * Date: 23/01/2020
- * Time: 18:56
- */
 
 namespace App\EventListener;
 
-
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Security\Http\Event\InteractiveLoginEvent;
 use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Security\Http\Event\InteractiveLoginEvent;
 
+/**
+ * Enregistre la date de dernière connexion (tableau de bord de l'administrateur : comptes jamais connectés ou inactifs).
+ */
+#[AsEventListener(event: InteractiveLoginEvent::class, method: 'onSecurityInteractiveLogin')]
 class LoginListener
 {
-    private $em;
-
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em)
     {
-        $this->em = $em;
     }
 
-    public function onSecurityInteractiveLogin(InteractiveLoginEvent $event)
+    public function onSecurityInteractiveLogin(InteractiveLoginEvent $event): void
     {
-        // Get the User entity.
         $user = $event->getAuthenticationToken()->getUser();
+        if (!$user instanceof User) {
+            return;
+        }
 
-
-        // Update your field here.
         $user->setLastLogin(new \DateTime());
-        // Persist the data to database.
-        $this->em->persist($user);
         $this->em->flush();
     }
-
-
 }

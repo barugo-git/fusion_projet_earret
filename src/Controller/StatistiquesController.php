@@ -11,12 +11,16 @@ use App\Repository\DossierRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 
 
 
+/** Anciennes listes « statistiques » (tous les dossiers de la Cour) : réservées aux profils qui voient toute la Cour. */
 #[Route(path: '/statistiques', name: 'app_statistiques')]
+#[IsGranted(new Expression('is_granted("ROLE_PCS") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
 class StatistiquesController extends AbstractController
 {
     #[Route(path: '/listerequetes', name: 'liste_requete')]

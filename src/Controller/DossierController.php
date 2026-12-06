@@ -642,7 +642,7 @@ class DossierController extends AbstractController
             }
             $audienceRepository->add($audience, true);
             $this->addFlash('success', 'L\'audience du dossier : ' . $dossier->getReferenceDossier() . ' a été programmé avec succes');
-            return $this->redirectToRoute('app_audience_programme', ['id' => $audience->getId()], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('greffier_audience_programme', ['id' => $audience->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('audience/new.html.twig', [

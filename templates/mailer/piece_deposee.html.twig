@@ -1,0 +1,18 @@
+{# Mesure d'instruction exécutée en ligne par le requérant (mémoire déposé, consignation payée) : au greffier du dossier (MesuresDuRequerant). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}Mesure exécutée par le requérant{% endblock %}
+
+{% block contenu %}
+    {{ c.salutation(greffier) }}
+    <p style="margin: 0 0 16px 0;">Le requérant a exécuté en ligne une mesure d'instruction de votre dossier. La mesure est marquée terminée.</p>
+    {% set details %}
+        {{ c.ligne('Objet', piece) }}
+        {{ c.ligne('Numéro de recours', numeroRecours) }}
+        {{ c.ligne('Le', date|date('d/m/Y à H:i', 'Africa/Porto-Novo')) }}
+    {% endset %}
+    {{ c.encadre(details, 'succes', 'Mesure exécutée') }}
+    <p style="margin: 0 0 16px 0;">Vérifiez la pièce et informez le conseiller rapporteur si elle est incomplète.</p>
+    {{ c.bouton(lien, 'Voir les mesures du dossier') }}
+{% endblock %}
