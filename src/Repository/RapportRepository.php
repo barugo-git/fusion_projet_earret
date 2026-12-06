@@ -16,7 +16,7 @@ class RapportRepository extends ServiceEntityRepository
         parent::__construct($registry, Rapport::class);
     }
 
-    public function countForUserOrStructure(User $user, \DateTimeInterface $startDate = null): int
+    public function countForUserOrStructure(User $user, ?\DateTimeInterface $startDate = null): int
     {
         $qb = $this->createQueryBuilder('r')
             ->select('COUNT(r.id)');
@@ -60,7 +60,7 @@ class RapportRepository extends ServiceEntityRepository
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
 
-    public function findWithFilters(array $filters = [], \DateTimeInterface $startDate = null): array
+    public function findWithFilters(array $filters = [], ?\DateTimeInterface $startDate = null): array
     {
         $qb = $this->createQueryBuilder('r')
             ->orderBy('r.created_at', 'DESC');

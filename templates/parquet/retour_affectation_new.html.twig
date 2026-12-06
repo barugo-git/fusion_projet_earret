@@ -15,9 +15,13 @@
                 {{ include('affecter_structure/_form.html.twig') }}
                 </div>
                 <div class="mt-5  alert  alert-border-left alert-dismissible fade show material-shadow" role="alert">
-                    <a href="{{  dossier.piecesDoc[0].rapportFichier  }}" target="_blank">
-                    <h6> Voir le rapport de l'avocat general  </h6>
+                    {% if dossier.piecesDoc|length > 0 %}
+                    <a href="{{ dossier.piecesDoc|first.rapportFichier }}" target="_blank">
+                        <h6> Voir le rapport de l'avocat general  </h6>
                     </a>
+                    {% else %}
+                    <h6 class="mb-0">Rapport de l'avocat général non joint</h6>
+                    {% endif %}
                 </div>
             </div>
         </div>

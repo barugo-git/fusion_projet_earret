@@ -57,10 +57,15 @@
                                                 {% endif %}
                                             </strong></td>
                                         <td>
-                                            <a  href="{{  dossier.piecesDoc[0].rapportFichier  }}"  title="Voir les conclusions du parquet" target="_blank">
+                                            {# Conclusions sans document joint : piecesDoc[0] faisait tomber la page en erreur 500. #}
+                                            {% if dossier.piecesDoc|length > 0 %}
+                                            <a  href="{{  dossier.piecesDoc|first.rapportFichier  }}"  title="Voir les conclusions du parquet" target="_blank">
                                                 <i class="ri-news-fill align-bottom me-2 text-muted"></i> <br>
                                                 Détails
                                             </a>
+                                            {% else %}
+                                            <span class="text-muted small">Document non joint</span>
+                                            {% endif %}
 
                                         </td>
                                         <td>

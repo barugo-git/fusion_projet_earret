@@ -77,74 +77,12 @@ class DossierController extends AbstractController
 
 
     #[Route(path: '/new', name: 'app_dossier_new')]
-    // Point d'entrée unique des recours (manuel 4.1.1) : même accès que le dépôt en trois étapes.
+    // Ancienne saisie en un seul écran (en erreur depuis le premier commit : DossierType n'a pas de requérant) :
+    // les liens existants mènent à la saisie en étapes.
     #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF") or is_granted("ROLE_BUREAU_ORIENTATION")'))]
-    public function new(
-        #[CurrentUser] User    $user,
-        Request $request,
-        DossierRepository $dossierRepository,
-        ArrondissementRepository $arrondissementRepository,
-        DefendeurRepository $defendeurRepository,
-        PartieRepository      $requerantRepository
-    ): Response {
-        $dossier = new Dossier();
-        $form = $this->createForm(DossierType::class, $dossier);
-        $form->handleRequest($request);
-
-
-        if ($form->isSubmitted() && $form->isValid()) {
-
-            //            dd($request->request->get("city"));
-            // dd($arrondissementRepository->find($request->request->get("localite_requerent")),$arrondissementRepository->find($request->request->get("localite_defendeur")));
-            // Recuperation des id de la locallite du requerent et du defendeur
-            //            $localite_requerant_id= $request->request->get("localite_requerent");
-            //            $localite_defendeur_id=$request->request->get("localite_defendeur");
-            //            $localite_requerant= $arrondissementRepository->find( $localite_requerant_id);
-            //            $localite_defendeur=  $arrondissementRepository->find($localite_defendeur_id);
-            //            $dossier->getRequerant()->setLocalite( $localite_requerant);
-            //            $dossier->getDefendeur()->setLocalite( $localite_defendeur);
-
-            $requerant_telephone = $form->get('requerant')->get('Telephone')->getData();
-            $defendeur_telephone = $form->get('defendeur')->get('telephone')->getData();
-            //            $defendeur_telephone = $form->get('defendeur')->get('telephone')->getData();
-            $requerant_exist = $requerantRepository->findOneBy(['Telephone' => $requerant_telephone]);
-            $defendeur_exist = $defendeurRepository->findOneBy(['telephone' => $defendeur_telephone]);
-
-            //            if ($requerant_exist) {
-            //                $dossier->setRequerant($requerant_exist);
-            //            } else {
-            //                $localite_requerant_id = $request->request->get("localite_requerent");
-            //                $localite_requerant = $arrondissementRepository->find($localite_requerant_id);
-            //                $dossier->getRequerant()->setLocalite($localite_requerant);
-            //            }
-            //
-            //
-            //            if ($defendeur_exist) {
-            //                $dossier->setDefendeur($defendeur_exist);
-            //            } else {
-            //                $localite_defendeur_id = $request->request->get("localite_defendeur");
-            //                $localite_defendeur = $arrondissementRepository->find($localite_defendeur_id);
-            //                $dossier->getDefendeur()->setLocalite($localite_defendeur);
-            //
-            //            }
-
-
-            //            dd($requerant_telephone,$defendeur_telephone);
-
-
-            foreach ($dossier->getPieces() as $piece) {
-                $piece->setDossier($dossier);
-            }
-            // $dossier->setCreatedBy($this->getUser());
-            $dossierRepository->add($dossier, true);
-            $this->addFlash('success', 'La réquete a été enregistrée avec success');
-            return $this->redirectToRoute('app_dossier_index', [], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('dossier/new.html.twig', [
-            'dossier' => $dossier,
-            'form' => $form,
-        ]);
+    public function new(): Response
+    {
+        return $this->redirectToRoute('app_dossier_new_requerant');
     }
 
     #[Route(path: '/new/requerant', name: 'app_dossier_new_requerant')]

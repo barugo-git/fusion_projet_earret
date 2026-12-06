@@ -9,14 +9,12 @@ use Infobip\Api\SendSmsApi;
 use App\Entity\PasswordUpdate;
 use App\Form\PasswordUpdateType;
 use App\Form\UpdateUserFormType;
-use App\Model\ProfilePhotoUpdate;
 use Infobip\Model\SmsDestination;
 use Symfony\Component\Mime\Email;
 use App\Form\RegistrationFormType;
 use App\Repository\UserRepository;
 use Symfony\Component\Mime\Address;
 use App\Form\PasswordUpdateUserType;
-use App\Form\ProfilePhotoUpdateType;
 use Infobip\Model\SmsTextualMessage;
 use App\Entity\PasswordUpdateProfile;
 use Symfony\Component\Form\FormError;
@@ -103,59 +101,6 @@ class UserController extends AbstractController
             'pagetitle' => 'Liste',
             'title' => 'Utilisateurs',
             'registrationForm' => $form->createView(),
-        ]);
-    }
-
-    #[Route('/account/photo-update', name: 'account_photo_update')]
-    #[IsGranted('ROLE_USER')]
-    public function updateProfilePhoto(
-        Request $request,
-        EntityManagerInterface $entityManager,
-        ParameterBagInterface $params,
-        SluggerInterface $slugger
-    ): Response {
-        /** @var User $user */
-        $user = $this->getUser();
-        $photoUpdate = new ProfilePhotoUpdate();
-
-        $form = $this->createForm(ProfilePhotoUpdateType::class, $photoUpdate);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $photoFile = $photoUpdate->getNewPhoto();
-
-            if ($photoFile) {
-                $originalFilename = pathinfo($photoFile->getClientOriginalName(), PATHINFO_FILENAME);
-                $safeFilename = $slugger->slug($originalFilename);
-                $newFilename = $safeFilename . '-' . uniqid() . '.' . $photoFile->guessExtension();
-
-                try {
-                    if ($user->getPhoto()) {
-                        $oldPhotoPath = $params->get('profile_photos_directory') . '/' . $user->getPhoto();
-                        if (file_exists($oldPhotoPath)) {
-                            unlink($oldPhotoPath);
-                        }
-                    }
-
-                    $photoFile->move(
-                        $params->get('profile_photos_directory'),
-                        $newFilename
-                    );
-
-                    $user->setPhoto($newFilename);
-                    $entityManager->flush();
-
-                    $this->addFlash('success', 'Photo de profil mise à jour avec succès !');
-                    return $this->redirectToRoute('app_index');
-                } catch (FileException $e) {
-                    $this->addFlash('error', "Erreur lors de l'upload : " . $e->getMessage());
-                }
-            }
-        }
-
-        return $this->render('user/update_photo.html.twig', [
-            'form' => $form->createView(),
-            'user' => $user
         ]);
     }
 

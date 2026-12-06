@@ -22,7 +22,7 @@ class CustomLoginLinkHandler implements LoginLinkHandlerInterface
         $this->userProvider = $userProvider;
     }
 
-    public function createLoginLink(UserInterface $user, Request $request = null, ?int $lifetime = null): LoginLinkDetails
+    public function createLoginLink(UserInterface $user, ?Request $request = null, ?int $lifetime = null): LoginLinkDetails
     {
 // Implémentez la logique pour créer le lien de connexion
         $url = $this->urlGenerator->generate('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL);

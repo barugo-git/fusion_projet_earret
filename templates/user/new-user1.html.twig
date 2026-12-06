@@ -1,154 +1,58 @@
 {% extends 'base.html.twig' %}
-{# {% block stylesheets %} #}
 
+{% block title %}Nouvel utilisateur{% endblock %}
 
-{#     <link rel="stylesheet" href="{{ asset('assets/css/datatables.min.css') }}"> #}
+{% block body %}
+    <div class="eb-entete-page">
+        <div>
+            <h1>Nouvel utilisateur</h1>
+            <p>L'utilisateur reçoit ses identifiants par email.</p>
+        </div>
+        <a class="btn btn-light" href="{{ path('app_admin_user') }}">Revenir à la liste</a>
+    </div>
 
+    {{ form_start(registrationForm, {attr: {novalidate: 'novalidate'}}) }}
+    {{ form_errors(registrationForm) }}
+    <div class="row g-4">
+        <div class="col-xl-8 d-flex flex-column gap-4">
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Identité</legend>
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(registrationForm.nom, {label: 'Nom'}) }}</div>
+                    <div class="col-md-6">{{ form_row(registrationForm.prenoms, {label: 'Prénoms'}) }}</div>
+                    <div class="col-md-6">{{ form_row(registrationForm.titre, {label: 'Titre'}) }}</div>
+                    <div class="col-md-6">{{ form_row(registrationForm.telephone, {label: 'Téléphone'}) }}</div>
+                    <div class="col-12">{{ form_row(registrationForm.email, {label: 'Email professionnel', help: 'Sert d\'identifiant de connexion.'}) }}</div>
+                </div>
+            </fieldset>
 
-{# {% endblock %} #}
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Affectation et droits</legend>
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(registrationForm.structure, {label: 'Structure'}) }}</div>
+                    <div class="col-md-6">{{ form_row(registrationForm.sections, {label: 'Section'}) }}</div>
+                    <div class="col-12">{{ form_row(registrationForm.roles, {label: 'Rôles', help: 'Ctrl + clic pour en choisir plusieurs.', attr: {size: 8}}) }}</div>
+                </div>
+            </fieldset>
 
-   {% block body %}
+            <fieldset class="ea-carte">
+                <legend class="ea-legende">Mot de passe provisoire</legend>
+                <div class="row g-3">
+                    <div class="col-md-6">{{ form_row(registrationForm.password.first, {label: 'Mot de passe', attr: {autocomplete: 'new-password'}}) }}</div>
+                    <div class="col-md-6">{{ form_row(registrationForm.password.second, {label: 'Confirmation', attr: {autocomplete: 'new-password'}}) }}</div>
+                </div>
+            </fieldset>
 
-       <div class="row">
-           <div class="col-lg-12">
-               <div class="card">
-                   <div class="card-header">
-                       <h4 class="card-title mb-0">Creation d'un utilisateur</h4>
-                   </div><!-- end card header -->
-
-                   <div class="card-body">
-
-                       {{ form_start(registrationForm) }}
-                       <div class="row">
-
-                           <div class="col-md-6">{{ form_row(registrationForm.nom) }}</div>
-                           <div class="col-md-6">  {{ form_row(registrationForm.prenoms) }}</div>
-                           <div class="col-md-6"> {{ form_row(registrationForm.telephone) }}</div>
-                           <div class="col-md-6"> {{ form_row(registrationForm.email) }}</div>
-                           <div class="col-md-6"> {{ form_row(registrationForm.titre) }}</div>
-                           <div class="col-md-6">
-                               {{ form_row(registrationForm.structure) }}
-                           </div>
-                           <div class="col-md-6">
-                               {{ form_row(registrationForm.sections) }}
-                           </div>
-                           <div class="col-md-6">   {{ form_row(registrationForm.password, {
-                                   label: 'Mot de passe'
-                               }) }}</div>
-                           <div class="col-md-6">    {{ form_row(registrationForm.passwordConfirm) }}
-
-                           </div>
-
-                           <div class="col-md-6"> {{ form_row(registrationForm.roles,{'attr': {'class':  ' data-choices data-choices-removeItem multiple'}}) }}</div>
-
-                           <div class="hstack gap-2 justify-content-center">
-                               <input type="reset" value="Annuler" class="btn btn-light"/>
-                               {#                               <button type="reset" class="btn btn-light" data-bs-dismiss="modal">Fermer</button> #}
-                               <button type="submit" class="btn btn-success" id="add-btn">Ajouter</button>
-                               {#                                   <button type="button" class="btn btn-success" id="edit-btn">Update</button> #}
-                           </div>
-                       </div>
-                       {{ form_end(registrationForm) }}
-
-                   </div>
-
-               </div>
-           </div>
-       </div>
-   {% endblock %}
-
-{% block javascripts %}
-    <script>
-        class LinkedSelect {
-
-            /**
-             * @param {HTMLSelectElement} $select
-             */
-            constructor($select) {
-                this.$select = $select
-                this.$target = document.querySelector(this.$select.dataset.target)
-                this.$placeholder = this.$target.firstElementChild
-                //  this.onChange = debounce(this.onChange.bind(this), 500)
-                this.onChange = this.onChange.bind(this)
-                this.$loader = null
-                this.cache = {}
-                this.$select.addEventListener('change', this.onChange)
-            }
-
-            /**
-             * Se déclenche au changement de valeur d'un select
-             * @param {Event} e
-             */
-            onChange(e) {
-                if (e.target.value === '0') {
-
-                    return
-                }
-
-                this.loadOptions(e.target.value, (options) => {
-                    this.$target.innerHTML = options
-                    this.$target.insertBefore(this.$placeholder, this.$target.firstChild)
-                    this.$target.selectedIndex = 0
-                    this.$target.style.display = null
-
-                })
-            }
-
-            /**
-             * Charge les options à partir du serveur (ou du cache)
-             * @param {string} id
-             * @param callback
-             */
-            loadOptions(id, callback) {
-                if (this.cache[id]) {
-                    callback(this.cache[id])
-                    return
-                }
-                this.showLoader()
-                let request = new XMLHttpRequest()
-                request.open('GET', this.$select.dataset.source.replace('id', id), true)
-                request.onload = () => {
-                    if (request.status >= 200 && request.status < 400) {
-                        let data = JSON.parse(request.responseText)
-                        let options = data.reduce(function (acc, option) {
-                            return acc + '<option value="' + option.value + '">' + option.label + '</option>'
-                        }, '')
-                        this.cache[id] = options
-                        this.hideLoader()
-                        callback(options)
-                    } else {
-                        alert('Impossible de charger la liste')
-                    }
-                }
-                request.onerror = function () {
-                    alert('Impossible de charger la liste')
-                }
-                request.send()
-            }
-
-            showLoader() {
-                this.$loader = document.createTextNode('Chargement...')
-                this.$target.parentNode.appendChild(this.$loader)
-            }
-
-            hideLoader() {
-                if (this.$loader !== null) {
-                    this.$loader.parentNode.removeChild(this.$loader)
-                    this.$loader = null
-                }
-            }
-
-        }
-
-        let $selects = document.querySelectorAll('.linked-select')
-        $selects.forEach(function ($select) {
-            new LinkedSelect($select)
-
-        })
-    </script>
+            <div class="ea-actions-etape">
+                <a class="btn btn-light" href="{{ path('app_admin_user') }}">Annuler</a>
+                <button type="submit" class="btn btn-primary">Créer le compte</button>
+            </div>
+        </div>
+    </div>
+    {{ form_end(registrationForm) }}
 {% endblock %}
 
-
-
-
-
+{% block javascripts %}
+    {# Liste des sections chargée selon la structure (select.linked-select). #}
+    <script src="{{ asset('js/depot-recours.js') }}"></script>
+{% endblock %}

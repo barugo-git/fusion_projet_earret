@@ -74,8 +74,10 @@
 {#                                                    <li><a class="dropdown-item"#}
 {#                                                           href="{{ path('admin_affecter_dossier_structure_new',{'id': dossier.id}) }}">A#}
 {#                                                            une structure</a></li>#}
+                                                    {% if dossier.piecesDoc|length > 0 %}
                                                     <li><a class="dropdown-item"
-                                                           href="{{  dossier.piecesDoc[0].rapportFichier  }}">Voir le rapport</a></li>
+                                                           href="{{  dossier.piecesDoc|first.rapportFichier  }}">Voir le rapport</a></li>
+                                                    {% endif %}
 
                                                     <li><a class="dropdown-item"
                                                            href="{{ path('pg_affecter_dossier_structure_new',{'id': dossier.id}) }}">
