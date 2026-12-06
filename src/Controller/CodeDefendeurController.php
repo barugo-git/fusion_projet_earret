@@ -233,7 +233,7 @@ class CodeDefendeurController extends AbstractController
     {
         return [
             'Un recours a été formé devant la Cour suprême contre une décision vous concernant (dossier ' . $dossier->getReferenceDossier() . ').',
-            'Ce code de suivi vous permet, à vous ou à votre avocat, de suivre le dossier en ligne et d\'y déposer vos observations dans les délais.',
+            'Ce code de suivi vous permet, à vous ou à votre avocat, de suivre le dossier en ligne, d\'y lire le mémoire ampliatif du requérant et d\'y déposer votre mémoire en défense, puis vos observations, dans les délais.',
             'Rendez-vous sur la page « Suivre mon dossier » de la plateforme e-Arrêt et saisissez le code ci-dessous. Conservez-le : il est personnel.',
         ];
     }

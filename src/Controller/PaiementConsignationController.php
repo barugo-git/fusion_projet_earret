@@ -30,7 +30,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use App\Repository\PaiementConsignationRepository;
 use App\Service\ExportService;
-use App\Service\MesuresDuRequerant;
+use App\Service\MesuresDesParties;
 use App\Entity\Instructions;
 use App\Entity\MesuresInstructions;
 
@@ -55,7 +55,7 @@ class PaiementConsignationController extends AbstractController
         PaiementConsignationRepository $paiementConsignationRepository,
         MesuresInstructionsRepository $mesuresInstructionsRepository,
         ExportService $exportService,
-        private readonly MesuresDuRequerant $mesuresDuRequerant,
+        private readonly MesuresDesParties $mesuresDesParties,
     ) {
         $this->em = $em;
         $this->mailer = $mailer;
@@ -494,9 +494,9 @@ class PaiementConsignationController extends AbstractController
             $this->sendConfirmationEmail($dossier, $tempPdfPath, $memoire);
             try {
                 // Le greffier apprend le paiement, puis la mesure de mémoire ampliatif qui en découle.
-                $this->mesuresDuRequerant->avertirDuDepot($dossier, 'Consignation payée en ligne', new \DateTimeImmutable());
+                $this->mesuresDesParties->avertirDuDepot($dossier, 'Consignation payée en ligne', new \DateTimeImmutable());
                 if ($memoire) {
-                    $this->mesuresDuRequerant->avertirDeLaMesure($memoire);
+                    $this->mesuresDesParties->avertirDeLaMesure($memoire);
                 }
             } catch (\Throwable $e) {
                     // Le paiement est enregistré : un échec d'envoi ne doit pas l'annuler.
@@ -610,7 +610,7 @@ class PaiementConsignationController extends AbstractController
         $dossier->setConsignation(true);
         $dossier->setDateConsignation(new \DateTimeImmutable());
         $dossier->setPreuveConsignation($pdfPath);
-        $memoire = $this->mesuresDuRequerant->consignationPayee($dossier, $transaction->mode ?? 'FedaPay');
+        $memoire = $this->mesuresDesParties->consignationPayee($dossier, $transaction->mode ?? 'FedaPay');
 
         $this->em->persist($paiement);
         $this->em->flush();

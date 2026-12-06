@@ -1,26 +1,55 @@
-{% extends 'base.html.twig' %}
+{# Page partagée : le greffe (base.html.twig) et le défendeur entré par son code (gabarit public). #}
+{% extends template_parent|default('base.html.twig') %}
 
-{% block title %}Dossiers{% endblock %}
+{% block title %}Mémoire en défense — {{ dossier.referenceDossier ?? 'dossier' }}{% endblock %}
 
 {% block body %}
+{% if template_parent|default('base.html.twig') == 'base.html.twig' %}
     <div class="row">
         <div class="col-lg-8 offset-lg-2">
             <div class="card">
                 <div class="card-header">
-
                     {% include 'partials/_intitule_dossier.html.twig' %} <br>
-
-                    <h4 class="card-title mb-0">Production du mémoire en defense du dossier {{ dossier.referenceDossier }}</h4>
-                </div><!-- end card header -->
-
+                    <h4 class="card-title mb-0">Production du mémoire en défense du dossier {{ dossier.referenceDossier }}</h4>
+                </div>
                 <div class="card-body">
                     {{ form_start(form) }}
+                    {{ form_errors(form) }}
                     {{ form_widget(form) }}
-                    <button class="btn  btn-success la-pull-right">{{ button_label|default('Enregistrer le memoire en defense') }}</button>
+                    <p class="text-muted small mt-3 mb-3">Le mémoire est communiqué au requérant et à ses avocats, pour information.</p>
+                    <div class="d-flex justify-content-center">
+                        <button class="btn btn-success">Enregistrer le mémoire en défense</button>
+                    </div>
                     {{ form_end(form) }}
                 </div>
             </div>
         </div>
     </div>
-
+{% else %}
+    <div class="container py-5">
+        <p class="mb-2"><a href="{{ path('front_recours_status', {dossier: dossier.id}) }}">← Retour au dossier</a></p>
+        <h1 class="mb-2">Déposer le mémoire en défense</h1>
+        <p class="text-secondary mb-4">Dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }}</p>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="ea-carte">
+                    {{ form_start(form) }}
+                    {{ form_errors(form) }}
+                    {{ form_widget(form) }}
+                    <div class="ea-actions-etape mt-4">
+                        <a href="{{ path('front_recours_status', {dossier: dossier.id}) }}" class="btn btn-light">Annuler</a>
+                        <button type="submit" class="btn btn-primary">Déposer le mémoire</button>
+                    </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+            <aside class="col-lg-4">
+                <section class="ea-carte">
+                    <h2 class="h6 fw-semibold">Le mémoire en défense</h2>
+                    <p class="mb-0">Il répond au mémoire ampliatif du requérant. Il est communiqué au requérant, puis le conseiller rapporteur poursuit l'instruction.</p>
+                </section>
+            </aside>
+        </div>
+    </div>
+{% endif %}
 {% endblock %}

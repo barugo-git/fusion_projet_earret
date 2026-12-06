@@ -7,6 +7,7 @@ use App\Entity\Mouvement;
 use App\Entity\AffecterUser;
 use App\Entity\Instructions;
 use App\Service\MailService;
+use App\Service\MesuresDesParties;
 use App\Service\FileUploader;
 use App\Form\ReponseMesureType;
 use App\Repository\UserRepository;
@@ -33,8 +34,12 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 #[IsGranted('ROLE_CONSEILLER')]
 class ConseillerRapporteurController extends AbstractController
 {
-    private const LIBELLE_COMMUNICATION_CONCLUSIONS = 'Communication des conclusions du Parquet général aux parties pour observations';
+    private const LIBELLE_COMMUNICATION_CONCLUSIONS = Instructions::COMMUNICATION_CONCLUSIONS;
     private const DELAI_OBSERVATIONS_CONCLUSIONS = 30;
+
+    public function __construct(private readonly MesuresDesParties $mesuresDesParties)
+    {
+    }
 
     #[Route(path: '/', name: 'app_conseiller_rapporteur')]
     public function index(DossierRepository $dossierRepository, RenvoiInstructionRepository $renvoiRepository): Response
@@ -285,6 +290,8 @@ class ConseillerRapporteurController extends AbstractController
 
     private function cloreInstruction(Dossier $dossier, string $motif, StatutRepository $statutRepository, UserDossierRepository $userDossierRepository, UserRepository $userRepository, EntityManagerInterface $em): void
     {
+        // Le défendeur qui n'a pas produit son mémoire en défense dans le délai est forclos.
+        $this->mesuresDesParties->forclore($dossier);
         $dossier->setFinMesuresInstruction(true);
         $dossier->setFinMesuresInstructionAt(new \DateTime());
         // Avant : le statut était cherché sous le seul libellé « Dossier audiencé » et la page plantait
@@ -322,7 +329,8 @@ class ConseillerRapporteurController extends AbstractController
 
     private function messageMesuresNonTerminees(Dossier $dossier): string
     {
-        $libelles = array_map(fn (MesuresInstructions $m) => $m->getInstruction()?->getLibelle() ?? 'mesure sans libellé', $dossier->getMesuresNonTerminees());
+        $libelles = array_map(fn (MesuresInstructions $m) => ($m->getInstruction()?->getLibelle() ?? 'mesure sans libellé')
+            . ($m->getTermineAt() ? ' (délai jusqu\'au ' . $m->getTermineAt()->format('d/m/Y') . ')' : ''), $dossier->getMesuresNonTerminees());
 
         return 'Le dossier n\'est pas en état : le greffe n\'a pas terminé ces mesures d\'instruction : ' . implode(', ', $libelles) . '.';
     }

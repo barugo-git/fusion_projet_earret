@@ -17,17 +17,18 @@
     {{ c.encadre('Attention : le délai de la mesure approche de son terme.', 'attention') }}
 {% endif %}
 
+{% set fin = date_fin_mesure ?? null %}
 <p style="margin: 0 0 16px 0;">
     Nous vous informons que la mesure d'instruction du dossier <strong>{{ numeroRecours }}</strong> a été initiée le
-    <strong>{{ date_debut_mesure|date('d/m/Y') }}</strong> et prendra fin le <strong>{{ date_fin_mesure|date('d/m/Y') }}</strong>.
+    <strong>{{ date_debut_mesure|date('d/m/Y', 'Africa/Porto-Novo') }}</strong>{% if fin %} et prendra fin le <strong>{{ fin|date('d/m/Y', 'Africa/Porto-Novo') }}</strong>{% endif %}.
 </p>
 {% set details %}
     {{ c.ligne('Mesure d\'instruction', mesureInstruction) }}
     {{ c.ligne('Numéro de recours', numeroRecours) }}
-    {{ c.ligne('Date de début', date_debut_mesure|date('d/m/Y')) }}
-    {{ c.ligne('Date de fin', date_fin_mesure|date('d/m/Y')) }}
+    {{ c.ligne('Date de début', date_debut_mesure|date('d/m/Y', 'Africa/Porto-Novo')) }}
+    {% if fin %}{{ c.ligne('Date de fin', fin|date('d/m/Y', 'Africa/Porto-Novo')) }}{% endif %}
     {% if delais ?? false %}{{ c.ligne('Délai de la mesure', delais ~ ' jours') }}{% endif %}
-    {{ c.ligne('Il vous reste', nombre_jour_restant ~ ' jour(s)') }}
+    {% if (nombre_jour_restant ?? null) is not null %}{{ c.ligne('Il vous reste', nombre_jour_restant ~ ' jour(s)') }}{% endif %}
 {% endset %}
 {{ c.encadre(details, 'info', 'Détails de la mesure') }}
 {{ c.bouton(lien, 'Suivre mon dossier') }}

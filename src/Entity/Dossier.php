@@ -1130,12 +1130,21 @@ class Dossier
      *
      * @return MesuresInstructions[]
      */
+    /** Le dossier est affecté à une section pénale (« … DROIT PENAL … ») : les délais de la matière pénale s'appliquent. */
+    public function isMatierePenale(): bool
+    {
+        $section = $this->getAffecterSection()?->getSection()?->getName();
+
+        return $section !== null && str_contains(mb_strtoupper($section), 'PENAL');
+    }
+
     public function getMesuresNonTerminees(): array
     {
         return array_values(array_filter(
             $this->getMesuresInstructions()->toArray(),
             fn (MesuresInstructions $m) => $m->getNature() !== self::NATURE_COMMUNICATION_CONCLUSIONS
-                && !$m->getReponses()?->isTermine(),
+                && !$m->getReponses()?->isTermine()
+                && !$m->isFacultativeEchue(),
         ));
     }
 

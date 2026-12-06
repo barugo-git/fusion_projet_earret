@@ -70,6 +70,8 @@ security:
         # depuis la page de suivi. A proteger au lot 1 par le code de suivi.
         - { path: '^/paiement-consignation/', roles: PUBLIC_ACCESS }
         - { path: '^/greffier/dossiers/memoire-ampliatif/', roles: PUBLIC_ACCESS }
+        # Dépôt du mémoire en défense par le défendeur entré par son code (contrôlé par AccesPartie).
+        - { path: '^/greffier/dossiers/memoire-en-defense/', roles: PUBLIC_ACCESS }
         - { path: '^/', roles: ROLE_USER }
 
 when@test:

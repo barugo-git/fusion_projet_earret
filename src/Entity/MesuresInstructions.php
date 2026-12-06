@@ -220,6 +220,21 @@ class MesuresInstructions
         return $this;
     }
 
+    /** Le délai de la mesure est passé. */
+    public function isDelaiExpire(): bool
+    {
+        return $this->termineAt !== null && $this->termineAt < new \DateTime();
+    }
+
+    /**
+     * La mesure ne retient pas la mise en état : le mémoire en défense est facultatif, le défendeur qui n'a pas
+     * conclu dans le délai est forclos.
+     */
+    public function isFacultativeEchue(): bool
+    {
+        return ($this->instruction?->isMemoireEnDefense() ?? false) && $this->isDelaiExpire();
+    }
+
     public function getDelais(): ?int
     {
         if ($this->instruction) {

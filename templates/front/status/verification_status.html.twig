@@ -84,31 +84,41 @@
                     </section>
                 {% endif %}
 
-                {% if requerant and dossier.recuConsignation and not dossier.memoireAmpliatif %}
-                    {% set dateLimite = null %}
-                    {% for mesure in dossier.mesuresInstructions %}
-                        {% if mesure.reponses and 'mémoire ampliatif' in mesure.reponses.reponse|lower %}
-                            {% set dateLimite = mesure.reponses.dateNotification|date_modify('+' ~ mesure.delais ~ ' days') %}
-                        {% endif %}
-                    {% endfor %}
-                    {% if dateLimite %}
-                        <section class="ea-carte ea-carte--accent">
-                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                                <h2 class="h4 mb-0">Déposer le mémoire ampliatif</h2>
-                                {% if date() > dateLimite %}
-                                    <span class="ea-etat ea-etat--rouge">Délai expiré le {{ dateLimite|date('d/m/Y') }}</span>
-                                {% else %}
-                                    <span class="ea-etat ea-etat--or">Avant le {{ dateLimite|date('d/m/Y') }} · {{ dateLimite.diff(date()).days }} jours restants</span>
+                {# Mémoire attendu de la partie : mesure en cours (non terminée) portant son libellé ; délai = fin de la mesure. #}
+                {% set dejaDepose = requerant ? dossier.memoireAmpliatif : dossier.memoireEnDefense %}
+                {% set dateLimite = null %}
+                {% for mesure in dossier.mesuresInstructions %}
+                    {% set attendue = mesure.instruction and (requerant ? mesure.instruction.libelle == constant('App\\Entity\\Instructions::MEMOIRE_AMPLIATIF') : mesure.instruction.memoireEnDefense) %}
+                    {% if attendue and not (mesure.reponses and mesure.reponses.termine) and mesure.termineAt %}
+                        {% set dateLimite = mesure.termineAt %}
+                    {% endif %}
+                {% endfor %}
+                {% if dateLimite and not dejaDepose and not dossier.finMesuresInstruction %}
+                    {% set expire = date() > dateLimite %}
+                    <section class="ea-carte ea-carte--accent">
+                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                            <h2 class="h4 mb-0">Déposer le mémoire {{ requerant ? 'ampliatif' : 'en défense' }}</h2>
+                            {% if expire %}
+                                <span class="ea-etat ea-etat--rouge">Délai expiré le {{ dateLimite|date('d/m/Y', 'Africa/Porto-Novo') }}</span>
+                            {% else %}
+                                <span class="ea-etat ea-etat--or">Avant le {{ dateLimite|date('d/m/Y', 'Africa/Porto-Novo') }} · {{ date().diff(dateLimite).days }} jours restants</span>
+                            {% endif %}
+                        </div>
+                        {% if expire %}
+                            <p class="mb-0">Le délai est écoulé : contactez le greffier en charge du dossier.</p>
+                        {% elseif requerant %}
+                            <p>Le greffe vous a invité à produire votre mémoire ampliatif.</p>
+                            <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_ampliatif', {id: dossier.id}) }}">Déposer le mémoire</a>
+                        {% else %}
+                            <p>Le requérant a déposé son mémoire ampliatif. Vous pouvez y répondre par un mémoire en défense, dans le délai.</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_en_defense', {id: dossier.id}) }}">Déposer le mémoire en défense</a>
+                                {% if dossier.urlMemoireAmpliatif %}
+                                    <a class="btn btn-light" href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Lire le mémoire ampliatif</a>
                                 {% endif %}
                             </div>
-                            {% if date() > dateLimite %}
-                                <p class="mb-0">Le délai est écoulé : contactez le greffier en charge du dossier.</p>
-                            {% else %}
-                                <p>Le greffe vous a invité à produire votre mémoire ampliatif.</p>
-                                <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_ampliatif', {id: dossier.id}) }}">Déposer le mémoire</a>
-                            {% endif %}
-                        </section>
-                    {% endif %}
+                        {% endif %}
+                    </section>
                 {% endif %}
 
                 {% include 'front/status/_observations.html.twig' %}
@@ -157,6 +167,21 @@
                     <p class="ea-champ-code fs-5 mb-3">{{ _self.code(requerant ? dossier.codeSuivi : dossier.codeSuiviDefendeur) }}</p>
                     <a class="btn btn-light btn-sm" href="{{ path('front_recours_status') }}">Consulter un autre dossier</a>
                 </section>
+
+                {# Mémoires échangés : chaque partie consulte les deux. #}
+                {% if (dossier.memoireAmpliatif and dossier.urlMemoireAmpliatif) or (dossier.memoireEnDefense and dossier.urlMemoireEnDefense) %}
+                    <section class="ea-carte">
+                        <h2 class="h6 fw-semibold">Mémoires du dossier</h2>
+                        <ul class="list-unstyled mb-0">
+                            {% if dossier.memoireAmpliatif and dossier.urlMemoireAmpliatif %}
+                                <li><a href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Mémoire ampliatif (PDF)</a>{% if dossier.dateMemoireAmpliatif %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireAmpliatif|date('d/m/Y') }}</span>{% endif %}</li>
+                            {% endif %}
+                            {% if dossier.memoireEnDefense and dossier.urlMemoireEnDefense %}
+                                <li class="mt-2"><a href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireEnDefense) }}" target="_blank" rel="noopener">Mémoire en défense (PDF)</a>{% if dossier.dateMemoireEnDefense %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireEnDefense|date('d/m/Y') }}</span>{% endif %}</li>
+                            {% endif %}
+                        </ul>
+                    </section>
+                {% endif %}
 
                 {% if dossier.calendrier and dossier.statut in ['Dossier au Rôle', 'Dossier vidé : Arrêt disponible'] %}
                     <section class="ea-carte">

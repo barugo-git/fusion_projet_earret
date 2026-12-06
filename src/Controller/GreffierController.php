@@ -42,9 +42,10 @@ use App\Service\CodeGenerator;
 use App\Security\AccesPartie;
 use App\Service\FileUploader;
 use App\Service\MailService;
-use App\Service\MesuresDuRequerant;
+use App\Service\MesuresDesParties;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Form\FormInterface;
 use Infobip\Api\SendSmsApi;
 use Infobip\Configuration;
@@ -67,8 +68,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use function Symfony\Component\Mime\from;
 
-// Chaque action est réservée au greffe (greffier ou greffier en chef), sauf le dépôt du mémoire
-// ampliatif, fait par le requérant depuis la page de suivi (route publique dans security.yaml).
+// Chaque action est réservée au greffe (greffier ou greffier en chef), sauf le dépôt des mémoires, fait aussi
+// par les parties depuis la page de suivi : mémoire ampliatif (requérant), mémoire en défense (défendeur).
+// Ces deux routes sont publiques dans security.yaml et contrôlées par AccesPartie.
 #[Route(path: '/greffier/dossiers')]
 class GreffierController extends AbstractController
 {
@@ -165,7 +167,7 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/memoire-ampliatif/{id}', name: 'greffier_dossier_memoire_ampliatif')]
-    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie, MesuresDuRequerant $mesuresDuRequerant): Response
+    public function memoireAmpliatif(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie, MesuresDesParties $mesuresDesParties, LoggerInterface $logger): Response
     {
         // Page publique : réservée au greffe connecté ou au requérant qui a saisi son code de suivi.
         $greffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
@@ -188,20 +190,27 @@ class GreffierController extends AbstractController
             $dossier->setMemoireAmpliatif(true);
             $dossier->setDateMemoireAmpliatif(new DateTimeImmutable());
             // La pièce demandée est déposée : la mesure est terminée, et le greffier averti si la partie l'a déposée en ligne.
-            $terminees = $mesuresDuRequerant->memoireDepose($dossier, !$greffe);
+            // Le mémoire est ensuite communiqué au défendeur, qui doit produire son mémoire en défense.
+            $terminees = $mesuresDesParties->memoireDepose($dossier, !$greffe);
+            $defense = $mesuresDesParties->prescrireLaDefense($dossier);
             $dossierRepository->add($dossier, true);
-            if (!$greffe && $terminees) {
-                $mesuresDuRequerant->avertirDuDepot($dossier, 'Mémoire ampliatif déposé', $dossier->getDateMemoireAmpliatif());
-            }
+            $this->avertir($logger, $dossier, function () use ($mesuresDesParties, $dossier, $greffe, $terminees, $defense) {
+                if (!$greffe && $terminees) {
+                    $mesuresDesParties->avertirDuDepot($dossier, 'Mémoire ampliatif déposé', $dossier->getDateMemoireAmpliatif());
+                }
+                if ($defense) {
+                    $mesuresDesParties->avertirDeLaMesure($defense);
+                }
+            });
 
-            $user = $this->getUser();
-
-            if ($user && in_array('ROLE_GREFFIER', $user->getRoles())) {
+            if ($greffe) {
+                if ($defense) {
+                    $this->addFlash('success', 'Mémoire ampliatif enregistré. La mesure « mémoire en défense » est prescrite au défendeur jusqu\'au ' . $defense->getTermineAt()->format('d/m/Y') . ' : communiquez-lui le mémoire et remettez-lui son code de suivi.');
+                }
                 return $this->redirectToRoute('greffier_dossier_open_list');
-            } else {
-                $this->addFlash('success', 'Votre document a bien été déposé.');
-                return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
             }
+            $this->addFlash('success', 'Votre document a bien été déposé.');
+            return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
         }
 
         $templateParent = $this->getUser() ? 'base.html.twig' : 'front/status_base.html.twig';
@@ -214,28 +223,63 @@ class GreffierController extends AbstractController
     }
 
     #[Route(path: '/memoire-en-defense/{id}', name: 'greffier_dossier_memoire_en_defense')]
-    #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
-    public function memoireEnDefense(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository): Response
+    public function memoireEnDefense(Request $request, Dossier $dossier, FileUploader $fileUploader, DossierRepository $dossierRepository, AccesPartie $accesPartie, MesuresDesParties $mesuresDesParties, LoggerInterface $logger): Response
     {
-        $form = $this->createForm(MemoireEnDefenseDossierType::class, $dossier);
+        // Page publique : réservée au greffe connecté ou au défendeur qui a saisi son code de suivi.
+        $greffe = $this->isGranted('ROLE_GREFFIER') || $this->isGranted('ROLE_GREFFIER_EN_CHEF');
+        if (!$greffe && $accesPartie->qualite($dossier) !== AccesPartie::DEFENDEUR) {
+            $this->addFlash('error', 'Saisissez votre code de suivi pour accéder à votre dossier.');
+            return $this->redirectToRoute('front_recours_status');
+        }
+        if ($dossier->isMemoireEnDefense()) {
+            $this->addFlash('error', 'Le mémoire en défense de ce dossier est déjà déposé.');
+            return $greffe ? $this->redirectToRoute('greffier_dossier_open_list') : $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
+        }
+
+        $form = $this->createForm(MemoireEnDefenseDossierType::class, $dossier, ['greffe' => $greffe]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($form->get('document')->getData()) {
-                $image = $form->get('document')->getData();
-                $fmane = $dossier->getReferenceEnregistrement();
-                $fichier = $fileUploader->upload($image, $fmane, 'piecesJointes');
-                $dossier->setUrlMemoireEnDefense($fichier);
-            }
+            $fichier = $fileUploader->upload($form->get('document')->getData(), $dossier->getReferenceEnregistrement(), 'piecesJointes');
+            $dossier->setUrlMemoireEnDefense($fichier);
             $dossier->setMemoireEnDefense(true);
+            // Le greffe saisit la date de dépôt ; en ligne, c'est le jour même.
+            if (!$greffe || !$dossier->getDateMemoireEnDefense()) {
+                $dossier->setDateMemoireEnDefense(new \DateTime());
+            }
+            $terminees = $mesuresDesParties->defenseDeposee($dossier, !$greffe);
             $dossierRepository->add($dossier, true);
-            $this->addFlash('success', 'Le memoire en défense a été produit avec succès.');
-            return $this->redirectToRoute('greffier_dossier_open_list');
+            // Le greffier est averti du dépôt en ligne ; le mémoire est communiqué au requérant, sans réplique.
+            $this->avertir($logger, $dossier, function () use ($mesuresDesParties, $dossier, $greffe, $terminees) {
+                if (!$greffe && $terminees) {
+                    $mesuresDesParties->avertirDuDepot($dossier, 'Mémoire en défense déposé', $dossier->getDateMemoireEnDefense(), 'le défendeur');
+                }
+                $mesuresDesParties->communiquerLaDefense($dossier);
+            });
+
+            if ($greffe) {
+                $this->addFlash('success', 'Le mémoire en défense est enregistré et communiqué au requérant.');
+                return $this->redirectToRoute('greffier_dossier_open_list');
+            }
+            $this->addFlash('success', 'Votre mémoire en défense a bien été déposé. Il est communiqué au requérant.');
+            return $this->redirectToRoute('front_recours_status', ['dossier' => $dossier->getId()]);
         }
-        return $this->render('greffe/paiementConsignation.html.twig', [
+
+        return $this->render('greffe/memoire_en_defense.html.twig', [
             'dossier' => $dossier,
             'form' => $form->createView(),
+            'template_parent' => $this->getUser() ? 'base.html.twig' : 'front/status_base.html.twig',
         ]);
+    }
+
+    /** Envoie les avis par courriel après l'enregistrement : un échec d'envoi ne doit pas annuler le dépôt. */
+    private function avertir(LoggerInterface $logger, Dossier $dossier, callable $envois): void
+    {
+        try {
+            $envois();
+        } catch (\Throwable $e) {
+            $logger->error('Avis par courriel non envoyé après un dépôt de mémoire', ['dossier' => (string) $dossier->getId(), 'exception' => $e]);
+        }
     }
     #[Route(path: '/reposnse-mesures-instruction/instruction/{id}', name: 'greffier_rapporteur_mesures_instructions_reponse')]
     #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
@@ -259,44 +303,6 @@ class GreffierController extends AbstractController
             $reponsePartieValue = $form->get('reponsePartie')->getData();
             if ($reponsePartieValue) {
                 $mesuresInstructions->setEtat('CONTACTE');
-                /* 
-                // --- 1. Envoi aux rapporteurs (UserDossiers) ---
-                foreach ($dossier->getUserDossiers() as $userDossier) {
-                    $this->sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService);
-                }
-
-                if ($mesuresInstructions->getPartiesConcernes() == 'Requérant') {
-                    // --- 2. Envoi au requérant ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Requérant');
-
-                    // --- 3. Envoi aux conseillers du requérant ---
-                    foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } elseif ($mesuresInstructions->getPartiesConcernes() == 'Défendeur') {
-                    // --- 2. Envoi au défendeur ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Défendeur');
-
-                    // --- 3. Envoi aux conseillers du défendeur ---
-                    foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } else {
-                    // --- 2. Envoi au requérant ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Requérant');
-
-                    // --- 3. Envoi aux conseillers du requérant ---
-                    foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                    // --- 2. Envoi au défendeur ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Défendeur');
-
-                    // --- 3. Envoi aux conseillers du défendeur ---
-                    foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } */
             } else {
                 $mesuresInstructions->setEtat('NON CONTACTE');
             }
@@ -304,6 +310,9 @@ class GreffierController extends AbstractController
             $entityManager->persist($mesuresInstructions);
 
             $entityManager->flush();
+            if ($reponsePartieValue) {
+                $this->notifierLesParties($mesuresInstructions, $mailService);
+            }
             return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $mesuresInstructions->getDossier()->getId()]);
         }
         return $this->render('conseiller_rapporteur/reponses_mesures_instructins.html.twig', [
@@ -336,53 +345,18 @@ class GreffierController extends AbstractController
 
             // Récupère la valeur soumise du champ (true/false)
             $reponsePartieValue = $form->get('reponsePartie')->getData();
+            // La partie est jointe pour la première fois à la modification : elle et ses avocats sont avisés.
+            $avisAEnvoyer = $reponsePartieValue && in_array($mesuresInstructions->getEtat(), [null, 'EN COURS', 'NON CONTACTE'], true);
             if ($reponsePartieValue) {
                 $mesuresInstructions->setEtat('CONTACTE');
-                /* 
-                // --- 1. Envoi aux rapporteurs (UserDossiers) ---
-                foreach ($dossier->getUserDossiers() as $userDossier) {
-                    $this->sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService);
-                }
-
-                if ($mesuresInstructions->getPartiesConcernes() == 'Requérant') {
-                    // --- 2. Envoi au requérant ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Requérant');
-
-                    // --- 3. Envoi aux conseillers du requérant ---
-                    foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } elseif ($mesuresInstructions->getPartiesConcernes() == 'Défendeur') {
-                    // --- 2. Envoi au défendeur ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Défendeur');
-
-                    // --- 3. Envoi aux conseillers du défendeur ---
-                    foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } else {
-                    // --- 2. Envoi au requérant ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Requérant');
-
-                    // --- 3. Envoi aux conseillers du requérant ---
-                    foreach ($dossier->getRequerant()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                    // --- 2. Envoi au défendeur ---
-                    $this->sendMailToR_D($dossier, $mesuresInstructions, $mailService, 'Défendeur');
-
-                    // --- 3. Envoi aux conseillers du défendeur ---
-                    foreach ($dossier->getDefendeur()->getConseiller() as $conseiller) {
-                        $this->sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService);
-                    }
-                } */
             } else {
                 $mesuresInstructions->setEtat('NON CONTACTE');
             }
             $entityManager->persist($mesuresInstructions);
             $entityManager->flush();
-
-
+            if ($avisAEnvoyer) {
+                $this->notifierLesParties($mesuresInstructions, $mailService);
+            }
 
             return $this->redirectToRoute('greffier_mesures_instructions_dossier_list', ['id' => $dossierId]);
         }
@@ -837,6 +811,49 @@ class GreffierController extends AbstractController
         }
     }
 
+    /**
+     * Notification d'une mesure par le greffier (« partie contactée ») : courriel à la partie concernée, ou aux deux,
+     * et à leurs avocats. Une partie ou un avocat sans adresse est ignoré.
+     */
+    private function notifierLesParties(MesuresInstructions $mesure, MailService $mailService): void
+    {
+        $dossier = $mesure->getDossier();
+        $parties = match ($mesure->getPartiesConcernes()) {
+            'Requérant' => ['Requérant' => $dossier->getRequerant()],
+            'Défendeur' => ['Défendeur' => $dossier->getDefendeur()],
+            default => ['Requérant' => $dossier->getRequerant(), 'Défendeur' => $dossier->getDefendeur()],
+        };
+        foreach ($parties as $qualite => $partie) {
+            if (!$partie) {
+                continue;
+            }
+            if ($partie->getEmail()) {
+                $this->sendMailToR_D($dossier, $mesure, $mailService, $qualite);
+            }
+            foreach ($partie->getConseiller() as $conseiller) {
+                if ($conseiller->getEmail()) {
+                    $this->sendMailToConseillerR_D($conseiller, $dossier, $mesure, $mailService);
+                }
+            }
+        }
+    }
+
+    /** Variables communes des courriels de mesure aux parties et à leurs avocats. */
+    private function contexteMesurePartie(Dossier $dossier, MesuresInstructions $mesure): array
+    {
+        $fin = $mesure->getTermineAt();
+
+        return [
+            'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
+            'mesureInstruction' => $mesure->getInstruction()?->getLibelle() ?? 'Mesure d\'instruction',
+            'delais' => $mesure->getInstruction()?->getDelais(),
+            'date_debut_mesure' => $mesure->getCreatedAt(),
+            'date_fin_mesure' => $fin,
+            'nombre_jour_restant' => $fin ? max(0, (int) (new DateTimeImmutable('today'))->diff($fin)->format('%r%a')) : null,
+            'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        ];
+    }
+
     private function sendMailToRapporteur($userDossier, $mesuresInstructions, $dossier, $mailService)
     {
         $mail = $userDossier->getUser()->getUserIdentifier();
@@ -867,53 +884,22 @@ class GreffierController extends AbstractController
 
     private function sendMailToR_D($dossier, $mesuresInstructions, $mailService, $type)
     {
-        if ($type == 'Requérant') {
-            $mail = $dossier->getRequerant()->getEmail();
-            $destinataire = $dossier->getRequerant()->getNomComplet();
-        } elseif ($type == 'Défendeur') {
-            $mail = $dossier->getDefendeur()->getEmail();
-            $destinataire = $dossier->getDefendeur()->getNomComplet();
-        }
+        $partie = $type === 'Défendeur' ? $dossier->getDefendeur() : $dossier->getRequerant();
+        // Personne morale : sa dénomination (le nom et les prénoms sont vides).
+        $destinataire = $partie->getType() === 'moral' && $partie->getIntitule() ? $partie->getIntitule() : $partie->getNomComplet();
 
-        $sujet = "Information mesure d'instruction du dossier";
+        $sujet = 'Mesure d\'instruction — ' . ($dossier->getReferenceDossier() ?? $dossier->getCodeSuivi());
+        $context = ['destinataire' => $destinataire] + $this->contexteMesurePartie($dossier, $mesuresInstructions);
 
-        $context = [
-            'destinataire' => $destinataire,
-            'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
-            'mesureInstruction' => $mesuresInstructions->getInstruction()->getLibelle(),
-            'delais' => $mesuresInstructions->getInstruction()->getDelais(),
-            'date_debut_mesure' => $mesuresInstructions->getCreatedAt(),
-            'date_fin_mesure' => $mesuresInstructions->getTermineAt(),
-            'nombre_jour_restant' => date_diff(
-                new DateTimeImmutable(),
-                $mesuresInstructions->getTermineAt()
-            )->days,
-            'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
-        ];
-
-        $mailService->sendEmail($mail, $sujet, 'premiere_notification_mesure/requerants_defendeurs/first-mail-user-instruction.html.twig', $context);
+        $mailService->sendEmail($partie->getEmail(), $sujet, 'premiere_notification_mesure/requerants_defendeurs/first-mail-user-instruction.html.twig', $context);
     }
 
     private function sendMailToConseillerR_D($conseiller, $dossier, $mesuresInstructions, $mailService)
     {
-        $mail = $conseiller->getEmail();
-        $sujet = "Information mesure d'instruction du dossier";
+        $sujet = 'Mesure d\'instruction — ' . ($dossier->getReferenceDossier() ?? $dossier->getCodeSuivi());
+        $context = ['destinataire' => $conseiller->fullName(), 'cabinet' => $conseiller->getNomCabinet()]
+            + $this->contexteMesurePartie($dossier, $mesuresInstructions);
 
-        $context = [
-            'destinataire' => $conseiller->fullName(),
-            'cabinet' => $conseiller->getNomCabinet(),
-            'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
-            'mesureInstruction' => $mesuresInstructions->getInstruction()->getLibelle(),
-            'delais' => $mesuresInstructions->getInstruction()->getDelais(),
-            'date_debut_mesure' => $mesuresInstructions->getCreatedAt(),
-            'date_fin_mesure' => $mesuresInstructions->getTermineAt(),
-            'nombre_jour_restant' => date_diff(
-                new DateTimeImmutable(),
-                $mesuresInstructions->getTermineAt()
-            )->days,
-            'lien' => $this->generateUrl('front_recours_status', [], UrlGeneratorInterface::ABSOLUTE_URL)
-        ];
-
-        $mailService->sendEmail($mail, $sujet, 'premiere_notification_mesure/conseille_requerants_defendeurs/first-mail-user-instruction.html.twig', $context);
+        $mailService->sendEmail($conseiller->getEmail(), $sujet, 'premiere_notification_mesure/conseille_requerants_defendeurs/first-mail-user-instruction.html.twig', $context);
     }
 }

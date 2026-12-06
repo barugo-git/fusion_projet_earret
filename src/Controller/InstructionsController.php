@@ -88,7 +88,9 @@ final class InstructionsController extends AbstractController
     {
         $this->checkAccess();
 
-        if ($this->isCsrfTokenValid('delete' . $instruction->getId(), $request->getPayload()->getString('_token'))) {
+        if ($instruction->isSysteme()) {
+            $this->addFlash('error', 'Cette mesure est utilisée par la plateforme : vous pouvez la désactiver ou changer son délai, pas la supprimer.');
+        } elseif ($this->isCsrfTokenValid('delete' . $instruction->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($instruction);
             $entityManager->flush();
         }

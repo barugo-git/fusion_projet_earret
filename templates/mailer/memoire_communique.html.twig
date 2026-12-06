@@ -1,0 +1,18 @@
+{# Communication d'un mémoire à l'autre partie et à ses avocats, pour information (MesuresDesParties::communiquerLaDefense). #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}Communication d'un mémoire{% endblock %}
+
+{% block contenu %}
+    {{ c.salutation(destinataire) }}
+    <p style="margin: 0 0 16px 0;">Le mémoire ci-dessous a été versé au dossier <strong>{{ numeroRecours }}</strong>. Il vous est communiqué pour information.</p>
+    {% set details %}
+        {{ c.ligne('Pièce', piece) }}
+        {{ c.ligne('Numéro de recours', numeroRecours) }}
+        {{ c.ligne('Versé le', date|date('d/m/Y', 'Africa/Porto-Novo')) }}
+    {% endset %}
+    {{ c.encadre(details, 'info', 'Pièce communiquée') }}
+    <p style="margin: 0 0 16px 0;">Vous pouvez le consulter sur la page de suivi du dossier, avec votre code de suivi. Aucune réponse de votre part n'est attendue : le conseiller rapporteur poursuit l'instruction.</p>
+    {{ c.bouton(lien, 'Suivre mon dossier') }}
+{% endblock %}
