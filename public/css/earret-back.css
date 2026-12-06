@@ -219,7 +219,21 @@ a.eb-tuile:hover { border-color: var(--ea-vert); color: var(--ea-encre); }
 .eb-filtre input { width: 320px; max-width: 100%; min-width: 0; flex: 0 1 auto; margin-left: 0; border-color: var(--ea-bord-champ); padding: .45rem .75rem; font-size: .9rem; background: #fff; }
 /* Flèches de tri de Velzon (.table .sort, prévu pour list.js) : en double avec celles de DataTables. */
 .eb-back table.dataTable th.sort::before,
-.eb-back table.dataTable th.sort::after { content: none; display: none; }
+.eb-back table.dataTable th.sort::after,
+.eb-back .table td.sort::before,
+.eb-back .table td.sort::after { content: none; display: none; }
+/* Tableau plus large que la carte : défilement horizontal dans son cadre (tableaux.js ajoute .eb-defile). */
+.eb-back .eb-defile { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.eb-back .eb-defile > table { margin-bottom: 0; }
+/* Les longs libellés (sections, intitulés) passent à la ligne au lieu d'élargir le tableau ; les en-têtes restent sur une ligne. */
+.eb-back .table-nowrap > tbody > tr > td { white-space: normal; }
+.eb-back .table > tbody > tr > td { min-width: 6.5rem; }
+.eb-back .table > tbody > tr > td:first-child { min-width: 0; }
+.eb-back .table > tbody > tr > td.eb-mot { white-space: nowrap; min-width: 0; }
+/* Colonne des actions toujours visible au bord droit, même quand le tableau défile. */
+.eb-back .table .eb-col-actions { position: sticky; right: 0; z-index: 1; min-width: 0; width: 1%; white-space: nowrap; text-align: center; background-color: #fff; }
+.eb-back .table > thead .eb-col-actions { background-color: #f6f5f0; }
+.eb-back .table .eb-col-actions::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: #eceae3; }
 .eb-back div.dt-container .dt-info { color: var(--ea-discret); font-size: .85rem; padding-top: .25rem; }
 .eb-back div.dt-container .dt-paging .page-link { padding: .3rem .65rem; font-size: .85rem; }
 .eb-back div.dt-container .dt-length select { width: auto; display: inline-block; margin-right: .35rem; }

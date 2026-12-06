@@ -71,7 +71,7 @@
         bloc.innerHTML = '<label class="visually-hidden" for="' + id + '">Rechercher dans le tableau</label>' +
             '<input type="search" class="form-control form-control-sm" id="' + id + '" placeholder="Rechercher dans le tableau" autocomplete="off">' +
             '<span class="eb-filtre__compte" aria-live="polite"></span>';
-        var conteneur = table.closest('.table-responsive') || table;
+        var conteneur = table.closest('.table-responsive, .eb-defile') || table;
         conteneur.parentNode.insertBefore(bloc, conteneur);
         var champ = bloc.querySelector('input');
         var compte = bloc.querySelector('.eb-filtre__compte');
@@ -87,6 +87,47 @@
                 });
             });
             compte.textContent = terme === '' ? '' : visibles + ' / ' + total + ' lignes';
+        });
+    };
+
+    var libelleSansTri = function (cellule) {
+        var libelle = sansAccent(cellule.textContent);
+        return libelle === '' || libelle === 'action' || libelle === 'actions' || libelle === '#';
+    };
+
+    // Tableau plus large que la carte : il défile dans son propre cadre au lieu de déborder de la page,
+    // et la colonne des actions reste visible à droite.
+    var defilement = function (table) {
+        if (!table.closest('.table-responsive, .eb-defile')) {
+            var parent = table.parentNode;
+            if (DT && DT.isDataTable(table)) {
+                parent.classList.add('eb-defile');
+            } else {
+                var cadre = document.createElement('div');
+                cadre.className = 'eb-defile';
+                parent.insertBefore(cadre, table);
+                cadre.appendChild(table);
+            }
+        }
+        // Valeurs d'un seul mot (références, dates, montants) : jamais coupées au tiret.
+        Array.prototype.forEach.call(table.tBodies, function (tbody) {
+            Array.prototype.forEach.call(tbody.rows, function (ligne) {
+                Array.prototype.forEach.call(ligne.cells, function (c) {
+                    var texte = c.textContent.trim();
+                    if (texte.length > 0 && texte.length <= 30 && !/\s/.test(texte)) { c.classList.add('eb-mot'); }
+                });
+            });
+        });
+        var entete = table.tHead.rows[table.tHead.rows.length - 1];
+        var derniere = entete.cells[entete.cells.length - 1];
+        if (entete.cells.length < 3 || !libelleSansTri(derniere)) { return; }
+        var n = nbColonnes(table);
+        derniere.classList.add('eb-col-actions');
+        Array.prototype.forEach.call(table.tBodies, function (tbody) {
+            Array.prototype.forEach.call(tbody.rows, function (ligne) {
+                var c = ligne.cells[ligne.cells.length - 1];
+                if (c && ligne.cells.length === n && (c.colSpan || 1) === 1) { c.classList.add('eb-col-actions'); }
+            });
         });
     };
 
@@ -110,9 +151,9 @@
         if (table.dataset.ebTableau === 'non' || table.closest('[data-eb-tableau="non"]')) { return; }
         if (!table.tHead || !table.tHead.rows.length || !table.tBodies.length) { return; } // tableau de présentation (fiche) : rien à chercher
         if (table.parentNode.closest('table')) { return; }
-        if (DT && DT.isDataTable(table)) { return; }
+        if (DT && DT.isDataTable(table)) { defilement(table); return; } // initialisé par sa page : seulement le défilement
 
-        if (!DT || !estReguliere(table)) { filtreSimple(table); return; }
+        if (!DT || !estReguliere(table)) { defilement(table); filtreSimple(table); return; }
 
         var vide = ligneVide(table.tBodies[0]);
         var langue = Object.assign({}, francais);
@@ -123,8 +164,7 @@
         var entetes = table.tHead.rows[0].cells;
         var sansTri = [];
         Array.prototype.forEach.call(entetes, function (c, i) {
-            var libelle = sansAccent(c.textContent);
-            if (libelle === '' || libelle === 'action' || libelle === 'actions' || libelle === '#') { sansTri.push(i); }
+            if (libelleSansTri(c)) { sansTri.push(i); }
         });
 
         var options = {
@@ -150,12 +190,19 @@
 
         try {
             new DT(table, options);
+            defilement(table);
         } catch (erreur) {
             if (window.console) { console.warn('Tableau non équipé par DataTables', erreur); }
             table.dataset.ebErreur = String(erreur && erreur.message || erreur);
             filtreSimple(table);
         }
     };
+
+    // Menus d'actions (…) dans un tableau qui défile : positionnés par rapport à la fenêtre,
+    // sinon le cadre de défilement les coupe.
+    if (window.bootstrap && window.bootstrap.Dropdown && window.bootstrap.Dropdown.Default) {
+        window.bootstrap.Dropdown.Default.popperConfig = function () { return { strategy: 'fixed' }; };
+    }
 
     if (DT) {
         DT.ext.errMode = function (reglages, code, message) {
