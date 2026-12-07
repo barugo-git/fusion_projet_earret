@@ -48,16 +48,32 @@ class BureauOrientationController extends AbstractController
         ]);
     }
 
-    #[Route(path: 'demande/validation/{id}', name: 'greffier_valide_demande')]
-    public function validationDemande(#[CurrentUser] User    $user, Dossier $dossier, DossierRepository $dossierRepository, MailService $mailService): Response
+    /**
+     * Enregistre un recours déposé en ligne. Le bureau d'orientation ne rejette jamais un recours :
+     * la validation est la seule suite possible. Envoyée en POST avec un jeton, et seulement
+     * pour un recours encore « NOUVEAU » (sinon on remettrait à « RECOURS » un dossier déjà avancé).
+     */
+    #[Route(path: '/demande/validation/{id}', name: 'greffier_valide_demande', methods: ['POST'])]
+    public function validationDemande(Request $request, Dossier $dossier, DossierRepository $dossierRepository, MailService $mailService): Response
     {
+        if (!$this->isCsrfTokenValid('valider-demande' . $dossier->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide, recommencez.');
+
+            return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()], Response::HTTP_SEE_OTHER);
+        }
+        if ($dossier->getEtatDossier() !== 'NOUVEAU') {
+            $this->addFlash('warning', 'Ce recours a déjà été enregistré.');
+
+            return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         $dossier->setCreatedBy($this->getUser());
         $dossier->setEtatDossier('RECOURS');
         $dossierRepository->add($dossier, true);
-        $this->addFlash('success', 'La réquete a été validée avec success');
+        $this->addFlash('success', 'Le recours a été enregistré.');
         if ($dossier->getRequerant()->getEmail()) {
             $mail = $dossier->getRequerant()->getEmail();
-            $sujet = 'Votre recours a été bien validé avec succes';
+            $sujet = 'Votre recours a été enregistré';
 
             $context = [
                 'requerent' => $dossier->getRequerant()->getPrenoms() . ' ' . $dossier->getRequerant()->getNom(),
@@ -67,27 +83,6 @@ class BureauOrientationController extends AbstractController
             ];
 
             $mailService->sendEmail($mail, $sujet, 'notification_valide.html.twig', $context);
-        }
-        return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()], Response::HTTP_SEE_OTHER);
-    }
-
-    #[Route(path: 'demande/rejet/{id}', name: 'greffier_rejet_demande')]
-    public function rejetDemande(#[CurrentUser] User    $user, Dossier $dossier, DossierRepository $dossierRepository, MailService $mailService): Response
-    {
-        $dossier->setCreatedBy($this->getUser());
-        $dossier->setEtatDossier('REJET');
-        $dossierRepository->add($dossier, true);
-        $this->addFlash('success', 'La réquete a été rejete');
-        if ($dossier->getRequerant()->getEmail()) {
-            $mail = $dossier->getRequerant()->getEmail();
-            $sujet = 'Votre recours a été bien rejeté';
-
-            $context = [
-                'requerent' => $dossier->getRequerant()->getPrenoms() . ' ' . $dossier->getRequerant()->getNom(),
-
-            ];
-
-            $mailService->sendEmail($mail, $sujet, 'notification_refus.html.twig', $context);
         }
         return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()], Response::HTTP_SEE_OTHER);
     }
