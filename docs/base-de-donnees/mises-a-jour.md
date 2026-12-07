@@ -275,8 +275,12 @@ Le mémoire en défense se compte en mois : deux mois en matière civile, commer
 pénale. La plateforme crée ces deux mesures avec ces délais quand elle en a besoin pour la première fois ; les deux
 dernières requêtes ne servent que si elles existent déjà (créées avant cette mise à jour, en jours).
 
+Le mémoire ampliatif passe aussi à deux mois (au lieu de 60 jours), à la demande du greffe : c'est la première requête
+`UPDATE` ci-dessous.
+
 ```sql
 ALTER TABLE instructions ADD unite_delai VARCHAR(5) DEFAULT 'jours' NOT NULL;
+UPDATE instructions SET delais = 2, unite_delai = 'mois' WHERE libelle = 'Production de mémoire ampliatif';
 UPDATE instructions SET delais = 2, unite_delai = 'mois' WHERE libelle = 'Production de mémoire en défense';
 UPDATE instructions SET delais = 1, unite_delai = 'mois' WHERE libelle = 'Production de mémoire en défense (matière pénale)';
 ```
@@ -290,5 +294,7 @@ SELECT libelle, delais, unite_delai FROM instructions ORDER BY libelle;
 Retour arrière :
 
 ```sql
+UPDATE instructions SET delais = 60 WHERE libelle IN ('Production de mémoire ampliatif', 'Production de mémoire en défense');
+UPDATE instructions SET delais = 30 WHERE libelle = 'Production de mémoire en défense (matière pénale)';
 ALTER TABLE instructions DROP unite_delai;
 ```
