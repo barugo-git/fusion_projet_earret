@@ -85,13 +85,16 @@
                     </section>
                 {% endif %}
 
-                {# Mémoire attendu de la partie : mesure en cours (non terminée) portant son libellé ; délai = fin de la mesure. #}
+                {# Mémoire attendu de la partie : mesures en cours (non terminées) qui l'attendent ; délai = la fin la plus
+                   lointaine (pour le défendeur mis en demeure, celle de la mise en demeure). #}
                 {% set dejaDepose = requerant ? dossier.memoireAmpliatif : dossier.memoireEnDefense %}
                 {% set dateLimite = null %}
+                {% set miseEnDemeure = false %}
                 {% for mesure in dossier.mesuresInstructions %}
-                    {% set attendue = mesure.instruction and (requerant ? mesure.instruction.libelle == constant('App\\Entity\\Instructions::MEMOIRE_AMPLIATIF') : mesure.instruction.memoireEnDefense) %}
-                    {% if attendue and not (mesure.reponses and mesure.reponses.termine) and mesure.termineAt %}
+                    {% set attendue = mesure.instruction and (requerant ? mesure.instruction.libelle == constant('App\\Entity\\Instructions::MEMOIRE_AMPLIATIF') : mesure.instruction.attendLeMemoireEnDefense) %}
+                    {% if attendue and not (mesure.reponses and mesure.reponses.termine) and mesure.termineAt and (dateLimite is null or mesure.termineAt > dateLimite) %}
                         {% set dateLimite = mesure.termineAt %}
+                        {% set miseEnDemeure = mesure.instruction.libelle == constant('App\\Entity\\Instructions::MISE_EN_DEMEURE_DEFENSE') %}
                     {% endif %}
                 {% endfor %}
                 {% if dateLimite and not dejaDepose and not dossier.finMesuresInstruction %}
@@ -111,7 +114,11 @@
                             <p>Le greffe vous a invité à produire votre mémoire ampliatif.</p>
                             <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_ampliatif', {id: dossier.id}) }}">Déposer le mémoire</a>
                         {% else %}
-                            <p>Le requérant a déposé son mémoire ampliatif. Vous pouvez y répondre par un mémoire en défense, dans le délai.</p>
+                            {% if miseEnDemeure %}
+                                <p>Le délai pour produire votre mémoire en défense est écoulé. Vous êtes mis en demeure de le produire avant la date ci-dessus ; passé cette date, l'instruction se poursuivra sans lui.</p>
+                            {% else %}
+                                <p>Le requérant a déposé son mémoire ampliatif. Vous pouvez y répondre par un mémoire en défense, dans le délai.</p>
+                            {% endif %}
                             <div class="d-flex flex-wrap gap-2">
                                 <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_en_defense', {id: dossier.id}) }}">Déposer le mémoire en défense</a>
                                 {% if dossier.urlMemoireAmpliatif %}

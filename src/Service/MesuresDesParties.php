@@ -222,12 +222,12 @@ class MesuresDesParties
         return $instruction;
     }
 
-    /** @return MesuresInstructions[] mesures de mémoire en défense, toutes matières */
+    /** @return MesuresInstructions[] mesures qui attendent le mémoire en défense (production, mise en demeure) */
     private function mesuresDeDefense(Dossier $dossier): array
     {
         return array_values(array_filter(
             $dossier->getMesuresInstructions()->toArray(),
-            fn (MesuresInstructions $m) => $m->getInstruction()?->isMemoireEnDefense() ?? false,
+            fn (MesuresInstructions $m) => $m->getInstruction()?->attendLeMemoireEnDefense() ?? false,
         ));
     }
 

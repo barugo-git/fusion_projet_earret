@@ -24,6 +24,11 @@ class Instructions
     public const MEMOIRE_EN_DEFENSE_PENAL = 'Production de mémoire en défense (matière pénale)';
     public const DELAI_MEMOIRE_EN_DEFENSE = 2;
     public const DELAI_MEMOIRE_EN_DEFENSE_PENAL = 1;
+    /**
+     * Mise en demeure du défendeur qui n'a pas produit son mémoire en défense dans le délai : prescrite par le
+     * rapporteur s'il le juge utile (le greffe « peut » l'adresser avant de poursuivre l'instruction), 30 jours.
+     */
+    public const MISE_EN_DEMEURE_DEFENSE = 'Mise en demeure pour production de mémoire en défense';
 
     public const UNITE_JOURS = 'jours';
     public const UNITE_MOIS = 'mois';
@@ -38,6 +43,7 @@ class Instructions
         self::MEMOIRE_AMPLIATIF,
         self::MEMOIRE_EN_DEFENSE,
         self::MEMOIRE_EN_DEFENSE_PENAL,
+        self::MISE_EN_DEMEURE_DEFENSE,
         self::COMMUNICATION_CONCLUSIONS,
     ];
 
@@ -46,10 +52,13 @@ class Instructions
         return in_array($this->libelle, self::SYSTEME, true);
     }
 
-    /** Production du mémoire en défense, quelle que soit la matière. */
-    public function isMemoireEnDefense(): bool
+    /**
+     * Mesure qui attend le mémoire en défense : sa production (toutes matières) ou la mise en demeure de le produire.
+     * Le dépôt du mémoire les termine toutes ; échues, elles ne retiennent pas la clôture de l'instruction.
+     */
+    public function attendLeMemoireEnDefense(): bool
     {
-        return in_array($this->libelle, [self::MEMOIRE_EN_DEFENSE, self::MEMOIRE_EN_DEFENSE_PENAL], true);
+        return in_array($this->libelle, [self::MEMOIRE_EN_DEFENSE, self::MEMOIRE_EN_DEFENSE_PENAL, self::MISE_EN_DEMEURE_DEFENSE], true);
     }
 
     #[ORM\Id]

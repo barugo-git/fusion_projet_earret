@@ -228,11 +228,11 @@ class MesuresInstructions
 
     /**
      * La mesure ne retient pas la mise en état : le mémoire en défense est facultatif, le défendeur qui n'a pas
-     * conclu dans le délai est forclos.
+     * conclu dans le délai (ou dans celui de la mise en demeure) est forclos.
      */
     public function isFacultativeEchue(): bool
     {
-        return ($this->instruction?->isMemoireEnDefense() ?? false) && $this->isDelaiExpire();
+        return ($this->instruction?->attendLeMemoireEnDefense() ?? false) && $this->isDelaiExpire();
     }
 
     /** Le délai de l'instruction en toutes lettres (« 2 mois », « 15 jours »). */

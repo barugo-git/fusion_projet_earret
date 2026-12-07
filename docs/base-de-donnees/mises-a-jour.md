@@ -298,3 +298,29 @@ UPDATE instructions SET delais = 60 WHERE libelle IN ('Production de mémoire am
 UPDATE instructions SET delais = 30 WHERE libelle = 'Production de mémoire en défense (matière pénale)';
 ALTER TABLE instructions DROP unite_delai;
 ```
+
+## 2026-12-07 — Mise en demeure du défendeur
+
+Quand le défendeur n'a pas produit son mémoire en défense dans le délai, le conseiller rapporteur peut le mettre en
+demeure de le produire dans les 30 jours. Il la prescrit comme toute mesure d'instruction, pour le défendeur. Tant
+qu'elle court, le défendeur peut encore déposer son mémoire en ligne et l'instruction ne se clôt pas ; à son échéance,
+le défendeur est forclos. Cette mesure doit exister pour figurer dans la liste du rapporteur (à appliquer après la
+mise à jour « Délais des mesures en jours ou en mois du calendrier »).
+
+```sql
+INSERT INTO instructions (id, libelle, delais, unite_delai, active)
+SELECT UNHEX('01a2502ad1aa7693b189798ab5750d2e'), 'Mise en demeure pour production de mémoire en défense', 30, 'jours', 1
+WHERE NOT EXISTS (SELECT 1 FROM instructions WHERE libelle = 'Mise en demeure pour production de mémoire en défense');
+```
+
+Vérification :
+
+```sql
+SELECT libelle, delais, unite_delai, active FROM instructions WHERE libelle LIKE 'Mise en demeure%';
+```
+
+Retour arrière (seulement si aucune mesure n'a encore été prescrite avec elle) :
+
+```sql
+DELETE FROM instructions WHERE libelle = 'Mise en demeure pour production de mémoire en défense';
+```
