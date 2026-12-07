@@ -9,15 +9,16 @@
             <section class="ea-carte ea-carte--accent">
                 <span class="ea-etat ea-etat--vert mb-3">Paiement reçu</span>
                 <h1 class="h3 mb-3">Votre consignation est payée</h1>
-                <p>Le paiement pour le dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }} est enregistré. Une preuve de paiement vous a été envoyée par email.</p>
-                <p class="{{ memoire|default(null) ? 'mb-2' : 'mb-4' }}"><strong>Ensuite :</strong> envoyez la quittance pour que le greffe valide la consignation.</p>
+                <p>Le paiement pour le dossier {{ dossier.referenceDossier ?? 'en cours d\'enregistrement' }} est enregistré : la consignation est réglée, vous n'avez pas de quittance à envoyer. Le reçu de paiement vous a été envoyé par email ; il reste consultable sur la page de suivi.</p>
                 {% if memoire|default(null) %}
-                    <p class="mb-4"><strong>Mémoire ampliatif :</strong> vous devez le produire avant le
+                    <p class="mb-4"><strong>Ensuite, le mémoire ampliatif :</strong> vous devez le produire avant le
                         {{ memoire.termineAt|date('d/m/Y', 'Africa/Porto-Novo') }}, depuis la page de suivi de votre dossier.</p>
                 {% endif %}
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ path('greffier_dossier_consignation', {id: dossier.id}) }}" class="btn btn-primary">Envoyer la quittance</a>
-                    <a href="{{ path('front_recours_status') }}" class="btn btn-light">Suivre mon dossier</a>
+                    {% if dossier.preuveConsignation %}
+                        <a href="{{ asset('uploads/' ~ dossier.preuveConsignation) }}" target="_blank" rel="noopener" class="btn btn-light">Voir le reçu (PDF)</a>
+                    {% endif %}
+                    <a href="{{ path('front_recours_status') }}" class="btn btn-primary">Suivre mon dossier</a>
                 </div>
             </section>
         </div>

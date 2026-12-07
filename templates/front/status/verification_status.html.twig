@@ -64,7 +64,7 @@
             <div class="col-lg-8 d-flex flex-column gap-4">
 
                 {# Actions attendues de la partie, en tête de page. #}
-                {% if requerant and not dossier.consignation %}
+                {% if requerant and not dossier.consignationReglee %}
                     <section class="ea-carte ea-carte--accent">
                         <h2 class="h4">Payer la consignation</h2>
                         <p>Une fois la consignation notifiée par le greffe, vous disposez de 15 jours pour la payer en ligne (Mobile Money ou carte).</p>
@@ -76,7 +76,8 @@
                     </section>
                 {% endif %}
 
-                {% if requerant and dossier.consignation and not dossier.recuConsignation %}
+                {# Quittance attendue seulement pour un paiement fait hors de la plateforme : le paiement en ligne vaut quittance. #}
+                {% if requerant and dossier.consignation and not dossier.consignationReglee %}
                     <section class="ea-carte ea-carte--accent">
                         <h2 class="h4">Envoyer la quittance de consignation</h2>
                         <p>Votre paiement est enregistré. Transmettez la quittance pour que le greffe valide la consignation.</p>
@@ -131,12 +132,22 @@
                             <span><span class="ea-frise__titre">Recours déposé</span>
                             {% if dossier.dateEnregistrement %}<span class="ea-frise__detail">{{ dossier.dateEnregistrement|date('d/m/Y') }}</span>{% endif %}</span>
                         </li>
-                        <li class="{{ dossier.recuConsignation ? 'est-fait' : (dossier.consignation ? 'est-en-cours' : 'est-en-cours') }}">
-                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.recuConsignation ? '✓' : '' }}</span>
+                        <li class="{{ dossier.consignationReglee ? 'est-fait' : 'est-en-cours' }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ dossier.consignationReglee ? '✓' : '' }}</span>
                             <span><span class="ea-frise__titre">Consignation</span>
-                            <span class="ea-frise__detail">{{ dossier.recuConsignation ? 'Validée par le greffe' : (dossier.consignation ? 'Payée, quittance attendue' : 'Non payée') }}</span></span>
+                            <span class="ea-frise__detail">
+                                {%- if dossier.payeeEnLigne -%}
+                                    Payée en ligne{% if dossier.dateConsignation %} le {{ dossier.dateConsignation|date('d/m/Y', 'Africa/Porto-Novo') }}{% endif %} · <a href="{{ asset('uploads/' ~ dossier.preuveConsignation) }}" target="_blank" rel="noopener">reçu (PDF)</a>
+                                {%- elseif dossier.recuConsignation -%}
+                                    Quittance déposée
+                                {%- elseif dossier.consignation -%}
+                                    Payée, quittance attendue
+                                {%- else -%}
+                                    Non payée
+                                {%- endif -%}
+                            </span></span>
                         </li>
-                        <li class="{{ dossier.memoireAmpliatif ? 'est-fait' : (dossier.recuConsignation ? 'est-en-cours' : 'est-a-venir') }}">
+                        <li class="{{ dossier.memoireAmpliatif ? 'est-fait' : (dossier.consignationReglee ? 'est-en-cours' : 'est-a-venir') }}">
                             <span class="ea-frise__point" aria-hidden="true">{{ dossier.memoireAmpliatif ? '✓' : '' }}</span>
                             <span><span class="ea-frise__titre">Mémoires des parties</span>
                             <span class="ea-frise__detail">Mémoire ampliatif : {{ dossier.memoireAmpliatif ? 'reçu' : 'non reçu' }} · Mémoire en défense : {{ dossier.memoireEnDefense ? 'produit' : 'non produit' }}</span></span>

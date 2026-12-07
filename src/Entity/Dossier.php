@@ -1400,6 +1400,21 @@ class Dossier
         return $this;
     }
 
+    /** Consignation payée en ligne : le paiement est confirmé par FedaPay et son reçu est conservé (preuveConsignation). */
+    public function isPayeeEnLigne(): bool
+    {
+        return (bool) $this->consignation && $this->preuveConsignation !== null;
+    }
+
+    /**
+     * La consignation est réglée : payée en ligne, ou quittance déposée pour un paiement hors plateforme. Un paiement
+     * en ligne n'attend aucune quittance.
+     */
+    public function isConsignationReglee(): bool
+    {
+        return $this->isPayeeEnLigne() || (bool) $this->RecuConsignation;
+    }
+
     public function isRecuConsignation(): ?bool
     {
         return $this->RecuConsignation;
