@@ -264,3 +264,31 @@ Retour arrière :
 ```sql
 DROP TABLE annee_judiciaire;
 ```
+
+## 2026-12-07 — Délais des mesures en jours ou en mois du calendrier
+
+Chaque mesure d'instruction a désormais une unité de délai : jours (par défaut, rien ne change pour les mesures
+existantes) ou mois du calendrier. Un délai en mois expire le même quantième du mois d'arrivée, ou le dernier jour de
+ce mois s'il n'a pas ce quantième. L'unité se choisit dans l'écran « Mesures d'instruction ».
+
+Le mémoire en défense se compte en mois : deux mois en matière civile, commerciale et sociale, un mois en matière
+pénale. La plateforme crée ces deux mesures avec ces délais quand elle en a besoin pour la première fois ; les deux
+dernières requêtes ne servent que si elles existent déjà (créées avant cette mise à jour, en jours).
+
+```sql
+ALTER TABLE instructions ADD unite_delai VARCHAR(5) DEFAULT 'jours' NOT NULL;
+UPDATE instructions SET delais = 2, unite_delai = 'mois' WHERE libelle = 'Production de mémoire en défense';
+UPDATE instructions SET delais = 1, unite_delai = 'mois' WHERE libelle = 'Production de mémoire en défense (matière pénale)';
+```
+
+Vérification :
+
+```sql
+SELECT libelle, delais, unite_delai FROM instructions ORDER BY libelle;
+```
+
+Retour arrière :
+
+```sql
+ALTER TABLE instructions DROP unite_delai;
+```

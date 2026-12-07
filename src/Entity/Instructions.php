@@ -17,12 +17,16 @@ class Instructions
     /**
      * Mémoire en défense : deux mois en matière civile, commerciale et sociale (art. 933 al. 2 du code de procédure
      * civile, commerciale, sociale, administrative et des comptes), un mois en matière pénale (loi n° 2004-20,
-     * art. 12 et 13). Délais par défaut, en jours, quand la plateforme crée l'instruction ; modifiables ensuite.
+     * art. 12 et 13). Délais par défaut, en mois du calendrier, quand la plateforme crée l'instruction ; modifiables
+     * ensuite.
      */
     public const MEMOIRE_EN_DEFENSE = 'Production de mémoire en défense';
     public const MEMOIRE_EN_DEFENSE_PENAL = 'Production de mémoire en défense (matière pénale)';
-    public const DELAI_MEMOIRE_EN_DEFENSE = 60;
-    public const DELAI_MEMOIRE_EN_DEFENSE_PENAL = 30;
+    public const DELAI_MEMOIRE_EN_DEFENSE = 2;
+    public const DELAI_MEMOIRE_EN_DEFENSE_PENAL = 1;
+
+    public const UNITE_JOURS = 'jours';
+    public const UNITE_MOIS = 'mois';
     public const COMMUNICATION_CONCLUSIONS = 'Communication des conclusions du Parquet général aux parties pour observations';
 
     /**
@@ -59,6 +63,10 @@ class Instructions
 
     #[ORM\Column(nullable: true)]
     private ?int $delais = null;
+
+    /** Unité du délai : jours, ou mois du calendrier (de quantième à quantième). */
+    #[ORM\Column(length: 5, options: ['default' => self::UNITE_JOURS])]
+    private string $uniteDelai = self::UNITE_JOURS;
 
     #[ORM\Column(nullable: true)]
     private ?bool $active = true;
@@ -101,6 +109,49 @@ class Instructions
         $this->delais = $delais;
 
         return $this;
+    }
+
+    public function getUniteDelai(): string
+    {
+        return $this->uniteDelai;
+    }
+
+    public function setUniteDelai(string $uniteDelai): static
+    {
+        $this->uniteDelai = in_array($uniteDelai, [self::UNITE_JOURS, self::UNITE_MOIS], true) ? $uniteDelai : self::UNITE_JOURS;
+
+        return $this;
+    }
+
+    /** Le délai en toutes lettres : « 2 mois », « 15 jours », « 1 jour » ; chaîne vide sans délai. */
+    public function getDelaiLibelle(): string
+    {
+        if ($this->delais === null) {
+            return '';
+        }
+        if ($this->uniteDelai === self::UNITE_MOIS) {
+            return $this->delais . ' mois';
+        }
+
+        return $this->delais . ($this->delais > 1 ? ' jours' : ' jour');
+    }
+
+    /**
+     * Fin du délai qui court à partir de $debut. Un délai en mois expire le même quantième du mois d'arrivée, ou le
+     * dernier jour de ce mois s'il n'a pas ce quantième (31 janvier + 1 mois = 28 ou 29 février).
+     */
+    public function echeance(\DateTimeInterface $debut): \DateTime
+    {
+        $fin = \DateTime::createFromInterface($debut);
+        $nombre = (int) $this->delais;
+        if ($this->uniteDelai !== self::UNITE_MOIS) {
+            return $fin->modify('+' . $nombre . ' days');
+        }
+
+        $quantieme = (int) $fin->format('j');
+        $fin->modify('first day of this month')->modify('+' . $nombre . ' months');
+
+        return $fin->setDate((int) $fin->format('Y'), (int) $fin->format('n'), min($quantieme, (int) $fin->format('t')));
     }
 
     public function isActive(): ?bool

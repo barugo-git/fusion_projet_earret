@@ -87,8 +87,8 @@ class AlerteDelaiMesureCommand extends Command
             return;
         }
 
-        $delai = $mesure->getInstruction()->getDelais();
-        $dateFinDelai = $this->calculerDateFinDelai($dateNotification, $delai);
+        // Échéance selon l'unité de l'instruction (jours, ou mois du calendrier).
+        $dateFinDelai = $mesure->getInstruction()->echeance($dateNotification);
         $joursRestants = $this->calculerJoursRestants($dateFinDelai);
 
         $alerte = [
@@ -96,7 +96,7 @@ class AlerteDelaiMesureCommand extends Command
             'reference_dossier' => $mesure->getDossier()->getReferenceDossier(),
             'type_instruction' => $mesure->getInstruction()->getLibelle(),
             'date_notification' => $dateNotification->format('d/m/Y'),
-            'delai_initial' => $delai,
+            'delai_initial' => $mesure->getInstruction()->getDelaiLibelle(),
             'jours_restants' => $joursRestants,
             'destinataires' => $this->getDestinataires($mesure)
         ];
@@ -194,7 +194,7 @@ class AlerteDelaiMesureCommand extends Command
             sprintf('Dossier : %s', $alerte['reference_dossier']),
             sprintf('Instruction : %s', $alerte['type_instruction']),
             sprintf('Date notification : %s', $alerte['date_notification']),
-            sprintf('Délai initial : %d jours', $alerte['delai_initial']),
+            sprintf('Délai initial : %s', $alerte['delai_initial']),
             $alerte['message'],
             '',
             'Destinataires :'
@@ -205,13 +205,6 @@ class AlerteDelaiMesureCommand extends Command
         }
 
         $io->$style($message);
-    }
-
-    private function calculerDateFinDelai($dateNotification, int $delai): \DateTime
-    {
-        return (new \DateTime())
-            ->setTimestamp($dateNotification->getTimestamp())
-            ->modify("+{$delai} days");
     }
 
     private function calculerJoursRestants($dateFinDelai): int

@@ -112,7 +112,6 @@ class ConseillerRapporteurController extends AbstractController
                 $entityManager->flush();
 
                 $mesureInstruction->setInstruction($instruction);
-                $delai = $nouvelleInstructionDelai;
             } else {
                 $instruction = $form->get('instruction')->getData();
                 if (!$instruction) {
@@ -123,13 +122,13 @@ class ConseillerRapporteurController extends AbstractController
                     ]);
                 }
                 $mesureInstruction->setInstruction($instruction);
-                $delai = $instruction->getDelais();
             }
 
             $mesureInstruction->setGreffier($idgreffier->getUser());
             $mesureInstruction->setDossier($dossier);
             $mesureInstruction->setCreatedAt(new \DateTime());
-            $mesureInstruction->setTermineAt((clone $mesureInstruction->getCreatedAt())->modify("+{$delai} days"));
+            // Échéance selon l'unité de l'instruction (jours, ou mois du calendrier).
+            $mesureInstruction->setTermineAt($instruction->echeance($mesureInstruction->getCreatedAt()));
             if ($this->isGranted('ROLE_CONSEILLER')) {
                 $mesureInstruction->setConseillerRapporteur($this->getUser());
             }
@@ -389,13 +388,14 @@ class ConseillerRapporteurController extends AbstractController
                 $mesure->setInstruction($instruction);
             }
 
-            $delai = $mesure->getInstruction()->getDelais() ?? self::DELAI_OBSERVATIONS_CONCLUSIONS;
             $mesure->setNature(Dossier::NATURE_COMMUNICATION_CONCLUSIONS);
             $mesure->setGreffier($greffier->getUser());
             $mesure->setDossier($dossier);
             $mesure->setConseillerRapporteur($this->getUser());
             $mesure->setCreatedAt(new \DateTime());
-            $mesure->setTermineAt((new \DateTime())->modify("+{$delai} days"));
+            $mesure->setTermineAt($mesure->getInstruction()->getDelais() !== null
+                ? $mesure->getInstruction()->echeance(new \DateTime())
+                : (new \DateTime())->modify('+' . self::DELAI_OBSERVATIONS_CONCLUSIONS . ' days'));
             $mesure->setEtat('EN COURS');
 
             $dossier->setEtatDossier('AVIS GREFFE');

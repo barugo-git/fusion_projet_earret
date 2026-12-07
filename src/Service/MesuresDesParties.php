@@ -197,7 +197,7 @@ class MesuresDesParties
             ->setObservations($observations)
             ->setEtat('EN COURS')
             ->setCreatedAt($creation)
-            ->setTermineAt((clone $creation)->modify('+' . (int) $instruction->getDelais() . ' days'));
+            ->setTermineAt($instruction->echeance($creation));
         $dossier->addMesuresInstruction($mesure);
         $this->em->persist($mesure);
 
@@ -215,7 +215,7 @@ class MesuresDesParties
             : [Instructions::MEMOIRE_EN_DEFENSE, Instructions::DELAI_MEMOIRE_EN_DEFENSE];
         $instruction = $this->instructions->findOneBy(['libelle' => $libelle]);
         if (!$instruction) {
-            $instruction = (new Instructions())->setLibelle($libelle)->setDelais($delai)->setActive(true);
+            $instruction = (new Instructions())->setLibelle($libelle)->setDelais($delai)->setUniteDelai(Instructions::UNITE_MOIS)->setActive(true);
             $this->em->persist($instruction);
         }
 

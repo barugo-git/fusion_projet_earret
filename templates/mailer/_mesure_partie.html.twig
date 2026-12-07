@@ -27,7 +27,7 @@
     {{ c.ligne('Numéro de recours', numeroRecours) }}
     {{ c.ligne('Date de début', date_debut_mesure|date('d/m/Y', 'Africa/Porto-Novo')) }}
     {% if fin %}{{ c.ligne('Date de fin', fin|date('d/m/Y', 'Africa/Porto-Novo')) }}{% endif %}
-    {% if delais ?? false %}{{ c.ligne('Délai de la mesure', delais ~ ' jours') }}{% endif %}
+    {% if delais ?? false %}{{ c.ligne('Délai de la mesure', delais) }}{% endif %}
     {% if (nombre_jour_restant ?? null) is not null %}{{ c.ligne('Il vous reste', nombre_jour_restant ~ ' jour(s)') }}{% endif %}
 {% endset %}
 {{ c.encadre(details, 'info', 'Détails de la mesure') }}

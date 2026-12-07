@@ -73,7 +73,7 @@
                             <th> Délais d'execution de la mesure</th>
                         </tr>
                         <tr>
-                            <td>{{ mesures.delais ? mesures.delais : '' }} jours</td>
+                            <td>{{ mesures.delaiLibelle }}</td>
                         </tr>
                     </table>
                 </div>
@@ -91,7 +91,7 @@
                         <hr>
                         {% if mesures.reponses.dateNotification %}
                             Notifé a la partie concernée le {{ mesures.reponses.dateNotification | date('d-m-Y') }} <br>
-                            Date limite : {{ mesures.reponses.dateNotification|date_modify("+"~ mesures.delais ~"day") | date('d-m-Y') }}
+                            Date limite : {{ mesures.instruction ? mesures.instruction.echeance(mesures.reponses.dateNotification)|date('d-m-Y') : '' }}
                         {% else %}
                             non notifé a la partie concernée
                         {% endif %}

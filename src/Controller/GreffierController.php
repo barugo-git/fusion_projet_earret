@@ -846,7 +846,7 @@ class GreffierController extends AbstractController
         return [
             'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
             'mesureInstruction' => $mesure->getInstruction()?->getLibelle() ?? 'Mesure d\'instruction',
-            'delais' => $mesure->getInstruction()?->getDelais(),
+            'delais' => $mesure->getInstruction()?->getDelaiLibelle(),
             'date_debut_mesure' => $mesure->getCreatedAt(),
             'date_fin_mesure' => $fin,
             'nombre_jour_restant' => $fin ? max(0, (int) (new DateTimeImmutable('today'))->diff($fin)->format('%r%a')) : null,
@@ -869,7 +869,7 @@ class GreffierController extends AbstractController
             'infoConseille' => $dossier->getRequerant()->getConseiller(),
             'numeroRecours' => $dossier->getReferenceDossier() ?? $dossier->getCodeSuivi(),
             'mesureInstructionLibelle' => $mesuresInstructions->getInstruction()->getLibelle(),
-            'delais' => $mesuresInstructions->getInstruction()->getDelais(),
+            'delais' => $mesuresInstructions->getInstruction()->getDelaiLibelle(),
             'date_debut_mesure' => $mesuresInstructions->getCreatedAt(),
             'date_fin_mesure' => $mesuresInstructions->getTermineAt(),
             'nombre_jour_restant' => date_diff(

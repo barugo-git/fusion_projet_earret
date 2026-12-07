@@ -235,6 +235,12 @@ class MesuresInstructions
         return ($this->instruction?->isMemoireEnDefense() ?? false) && $this->isDelaiExpire();
     }
 
+    /** Le délai de l'instruction en toutes lettres (« 2 mois », « 15 jours »). */
+    public function getDelaiLibelle(): string
+    {
+        return $this->instruction?->getDelaiLibelle() ?? '';
+    }
+
     public function getDelais(): ?int
     {
         if ($this->instruction) {
