@@ -382,7 +382,7 @@ class FrontController extends AbstractController
             $contactData = $form->getData();
             // Expéditeur fixe (adresse de la Cour) : l'adresse du visiteur sert seulement de réponse.
             $email = (new TemplatedEmail())
-                ->from(new Address('juridiction@coursupreme.bj', 'Plateforme e-Arrêt'))
+                ->from(new Address($this->getParameter('app.mail_expediteur'), 'Plateforme e-Arrêt'))
                 ->replyTo(new Address($contactData['email'], $contactData['name']))
                 ->to('juridiction@coursupreme.bj')
                 ->subject('[e-Arrêt] ' . $contactData['subject'])

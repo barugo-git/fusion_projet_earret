@@ -103,7 +103,7 @@ class SecurityController extends AbstractController
                   // if($loginLinkDetails->e)
 
                 $email = (new TemplatedEmail())
-                    ->from('moussabaka@openkanz.com')
+                    ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                     ->to(new Address($user->getEmail()))
                     //->priority(Email::PRIORITY_HIGH)
                     ->subject('Lien de connexion de  : ' . $user->getFullName())
@@ -164,7 +164,7 @@ class SecurityController extends AbstractController
             "Le compte de "  .$user->getFullName(). " a été activé avec succès!"
         );
         $email = (new TemplatedEmail())
-            ->from('moussabaka@openkanz.com')
+            ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
             ->to(new Address($user->getEmail()))
             //->priority(Email::PRIORITY_HIGH)
             ->subject('Activation de compte : ' . $user->getFullName())

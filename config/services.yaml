@@ -17,8 +17,11 @@ parameters:
     upload_consignation: '%upload_directory%/consignations'
     upload_calendrier: '%upload_directory%/calendrier'
     profile_photos_directory: '%kernel.project_dir%/public/uploads/profile_photos'
-    # Expéditeur des actes du greffe envoyés aux parties (même adresse que MailService)
-    app.mail_expediteur: 'juridiction@coursupreme.bj'
+    # Expéditeur de tous les courriels de la plateforme. Valeur par défaut ci-dessous ; à remplacer
+    # par la variable MAILER_FROM (ex. dans .env.local) quand le serveur SMTP impose son propre compte,
+    # comme Gmail, qui exige que l'expéditeur soit le compte authentifié par MAILER_DSN.
+    env(MAILER_FROM): 'juridiction@coursupreme.bj'
+    app.mail_expediteur: '%env(MAILER_FROM)%'
 
 services:
     # default configuration for services in *this* file

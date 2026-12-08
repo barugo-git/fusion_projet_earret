@@ -406,7 +406,7 @@ class GreffierController extends AbstractController
                 $smsMessage = "L'audience du  dossier : " . $dossier->getIntituleObjet() . " a été programmé le : " . $audience->getDateAudience()->format("Y-m-d") . " à " . $audience->getHeureAudience()->format("H:i:s");
                 if ($requerant_mail) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($requerant_mail))
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
                         ->priority(Email::PRIORITY_HIGH)
@@ -421,7 +421,7 @@ class GreffierController extends AbstractController
 
                 if ($defendeur_mail) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($defendeur_mail))
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
                         ->priority(Email::PRIORITY_HIGH)
@@ -437,7 +437,7 @@ class GreffierController extends AbstractController
                 foreach ($dossier->getUserDossiers() as $membre) {
                     if ($membre->getUSer()->getEmail()) {
                         $email = (new TemplatedEmail())
-                            ->from('xxxxx@fuprobenin.org')
+                            ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                             ->to(new Address($membre->getUSer()->getEmail()))
                             ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
                             ->priority(Email::PRIORITY_HIGH)
@@ -662,9 +662,6 @@ class GreffierController extends AbstractController
             $request_telephone = $dossier->getRequerant()->getTelephone();
             $defendeur_mail = $dossier->getDefendeur()->getEmail();
             $defendeur_telephone = $dossier->getDefendeur()->getTelephone();
-
-            $email = (new TemplatedEmail())
-                ->from(new Address('spprtcrsprm@gmail.com', 'Cour Suprême'));
         }
 
         return $this->render('greffe/publiercalendrier.html.twig', [
@@ -706,7 +703,7 @@ class GreffierController extends AbstractController
 
 
             $email = (new TemplatedEmail())
-                ->from(new Address('moussabaka@openkanz.com', 'Cour Suprême'))
+                ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                 ->to(new Address($requerant_mail))
                 // ->priority(Email::PRIORITY_HIGH)
                 ->subject('Arrêt du dossier : ' . $dossier->getReferenceDossier())
@@ -728,7 +725,7 @@ class GreffierController extends AbstractController
 
             /* if ($defendeuail) {
                 $email = (new TemplatedEmail())
-                    ->from('xxxxx@fuprobenin.org')
+                    ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                     ->to(new Address($defendeur_mail))
                     // ->priority(Email::PRIORITY_HIGH)
                     ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -751,7 +748,7 @@ class GreffierController extends AbstractController
             foreach ($dossier->getUserDossiers() as $membre) {
                 if ($membre->getUSer()->getEmail()) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($membre->getUSer()->getEmail()))
                         // ->priority(Email::PRIORITY_HIGH)
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())

@@ -481,7 +481,7 @@ class DossierController extends AbstractController
 
                 if ($membre->getEmail()) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($membre->getEmail()))
                         // ->priority(Email::PRIORITY_HIGH)
                         ->subject('Ajout en tant membre au dossier : ' . $dossier->getReferenceDossier())
@@ -565,7 +565,7 @@ class DossierController extends AbstractController
                 $smsMessage = "L'audience du  dossier : " . $dossier->getIntituleObjet() . " a été programmé le : " . $audience->getDateAudience()->format("Y-m-d") . " à " . $audience->getHeureAudience()->format("H:i:s");
                 if ($requerant_mail) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($requerant_mail))
                         // ->priority(Email::PRIORITY_HIGH)
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -587,7 +587,7 @@ class DossierController extends AbstractController
 
                 if ($defendeur_mail) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($defendeur_mail))
                         // ->priority(Email::PRIORITY_HIGH)
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -617,7 +617,7 @@ class DossierController extends AbstractController
                 foreach ($dossier->getUserDossiers() as $membre) {
                     if ($membre->getUSer()->getEmail()) {
                         $email = (new TemplatedEmail())
-                            ->from('xxxxx@fuprobenin.org')
+                            ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                             ->to(new Address($membre->getUSer()->getEmail()))
                             // ->priority(Email::PRIORITY_HIGH)
                             ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -713,7 +713,7 @@ class DossierController extends AbstractController
 
             /*if ($requerant_mail) {
                $email = (new TemplatedEmail())
-                   ->from('xxxxx@fuprobenin.org')
+                   ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                    ->to(new Address($requerant_mail))
                    // ->priority(Email::PRIORITY_HIGH)
                    ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -735,7 +735,7 @@ class DossierController extends AbstractController
 
            /* if ($defendeuail) {
                 $email = (new TemplatedEmail())
-                    ->from('xxxxx@fuprobenin.org')
+                    ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                     ->to(new Address($defendeur_mail))
                     // ->priority(Email::PRIORITY_HIGH)
                     ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
@@ -758,7 +758,7 @@ class DossierController extends AbstractController
             foreach ($dossier->getUserDossiers() as $membre) {
                 if ($membre->getUSer()->getEmail()) {
                     $email = (new TemplatedEmail())
-                        ->from('xxxxx@fuprobenin.org')
+                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                         ->to(new Address($membre->getUSer()->getEmail()))
                         // ->priority(Email::PRIORITY_HIGH)
                         ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())

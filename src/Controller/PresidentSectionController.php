@@ -170,7 +170,7 @@ class PresidentSectionController extends AbstractController
 
         foreach ($membres as $membre) {
             $mailer->send((new TemplatedEmail())
-                ->from(new Address('juridiction@coursupreme.bj', 'Cour Suprême'))
+                ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                 ->to(new Address($membre->getUser()->getUserIdentifier()))
                 ->subject('Alerte affectation d\'un nouveau dossier')
                 ->htmlTemplate('mailer/ajout_membre.html.twig')

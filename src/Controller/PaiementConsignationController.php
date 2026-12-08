@@ -623,7 +623,7 @@ class PaiementConsignationController extends AbstractController
         try {
             // Modèle commun des courriels ; l'ancien chemin (emails/…) n'existait pas et l'envoi échouait.
             $email = (new TemplatedEmail())
-                ->from(new Address('juridiction@coursupreme.bj', 'Cour Suprême'))
+                ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
                 ->to($dossier->getRequerant()->getEmail())
                 ->subject('Confirmation du paiement de la consignation — ' . ($dossier->getReferenceDossier() ?? $dossier->getCodeSuivi()))
                 ->htmlTemplate('mailer/confirmation_consignation.html.twig')

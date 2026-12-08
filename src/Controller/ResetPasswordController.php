@@ -165,7 +165,7 @@ class ResetPasswordController extends AbstractController
         }
 
         $email = (new TemplatedEmail())
-            ->from(new Address('secretprmpadpme2@gouv.bj', 'Cour Suprême'))
+            ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
             ->to($user->getEmail())
             ->subject('Votre demande de réinitialisation de mot de passe')
             ->htmlTemplate('reset_password/email.html.twig')
