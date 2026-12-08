@@ -366,3 +366,30 @@ Retour arrière :
 ```sql
 DROP TABLE notification_arret;
 ```
+
+## 2026-12-08 — Prononcé de l'arrêt et dépôt de la minute
+
+Le manuel (4.1.2, 4.3) prévoit : audience → délibéré → arrêt, minute déposée dans les 7 jours du prononcé. La mise en
+délibéré enregistre désormais la date de l'audience (colonne `datetime`, déjà présente mais jamais remplie) et la date
+annoncée du prononcé ; l'arrêt enregistre la date de dépôt de sa minute (sa date d'arrêt est la date du prononcé).
+
+```sql
+ALTER TABLE deliberation_dossiers ADD prononce_prevu_le DATE DEFAULT NULL COMMENT '(DC2Type:date_immutable)';
+ALTER TABLE arrets ADD deposee_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)';
+```
+
+Vérification :
+
+```sql
+SHOW COLUMNS FROM deliberation_dossiers LIKE 'prononce_prevu_le';
+SHOW COLUMNS FROM arrets LIKE 'deposee_at';
+```
+
+Les délibérés et arrêts antérieurs restent sans ces dates : ils ne comptent pas dans la mesure du délai de la minute.
+
+Retour arrière :
+
+```sql
+ALTER TABLE deliberation_dossiers DROP prononce_prevu_le;
+ALTER TABLE arrets DROP deposee_at;
+```

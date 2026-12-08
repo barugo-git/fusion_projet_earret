@@ -46,11 +46,11 @@ final class DelaisManuel
             'reference' => '4.1.2, 4.2, 4.3', 'mesure' => true,
         ],
         'arret' => [
-            'libelle' => 'Mise en forme de l\'arrêt',
-            'acteur' => 'Formation de jugement',
-            'depuis' => 'prononcé',
+            'libelle' => 'Dépôt de la minute de l\'arrêt',
+            'acteur' => 'Formation de jugement / greffe',
+            'depuis' => 'prononcé, jusqu\'au dépôt de la minute signée',
             'delai' => 'P7D', 'texte' => '7 jours après le prononcé',
-            'reference' => '4.1.2, 4.3', 'mesure' => null,
+            'reference' => '4.1.2, 4.3', 'mesure' => true,
         ],
         'notification' => [
             'libelle' => 'Notification de l\'arrêt',

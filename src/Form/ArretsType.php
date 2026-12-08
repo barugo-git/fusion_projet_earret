@@ -21,11 +21,12 @@ class ArretsType extends ApplicationType
         $builder
             ->add('numArret', TextType::class, $this->getConfiguration('Le numéro de l\'arrêt:', 'Entrez le munero de l\'arrêt'))
 
-            // Point de départ du délai de notification (15 jours).
-            ->add('dateArret', DateType::class, $this->getConfiguration('Date de l\'arrêt:', 'Saissez la date d\'arrêt',
+            // Date du prononcé : point de départ des délais de la minute (7 jours) et de la notification (15 jours).
+            ->add('dateArret', DateType::class, $this->getConfiguration('Date du prononcé de l\'arrêt :', 'Date à laquelle l\'arrêt a été prononcé',
                 [
                     'widget' => 'single_text',
-                    'constraints' => [new NotNull(message: 'Indiquez la date de l\'arrêt.')],
+                    'help' => 'Date de l\'audience où l\'arrêt a été prononcé. La minute signée est à déposer dans les 7 jours (manuel 4.1.2, 4.3).',
+                    'constraints' => [new NotNull(message: 'Indiquez la date du prononcé.')],
                 ]))
             ->add('type', ChoiceType::class, $this->getConfiguration("La nature de l'arrêt:", "Séléctioonez la nature de l'arrets ",
                 ['choices' => [

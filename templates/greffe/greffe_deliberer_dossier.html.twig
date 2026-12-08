@@ -1,36 +1,49 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Dossier{% endblock %}
+{#
+  Mise en délibéré à l'audience, ou prorogation du délibéré (GreffierController::deliberationDossier).
+  Manuel 4.1.2, 4.3 : audience → délibéré → arrêt ; minute déposée dans les 7 jours du prononcé.
+#}
+
+{% block title %}{{ prorogation ? 'Proroger le délibéré' : 'Mettre en délibéré' }}{% endblock %}
 
 {% block body %}
     <div class="row">
         <div class="col-lg-8 offset-lg-2">
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title mb-0"> Déliberation  du dossier {{ dossier.referenceDossier }}</h4>
-                </div><!-- end card header -->
-
+                    <h4 class="card-title mb-0">
+                        {{ prorogation ? 'Prorogation du délibéré' : 'Mise en délibéré' }} — dossier {{ dossier.referenceDossier }}
+                    </h4>
+                </div>
                 <div class="card-body">
+                    {% if prorogation and en_cours and en_cours.prononcePrevuLe %}
+                        <p class="text-secondary">
+                            Délibéré en cours : prononcé prévu le {{ en_cours.prononcePrevuLe|date('d/m/Y') }}.
+                            Indiquez la nouvelle date annoncée.
+                        </p>
+                    {% endif %}
                     {{ form_start(form) }}
-                    {{ form_widget(form) }}
-                    <button class="btn  btn-success la-pull-right">{{ button_label|default('Vider le dossier') }}</button>
+                    {{ form_row(form.datetime) }}
+                    {{ form_row(form.prononcePrevuLe) }}
+                    {{ form_row(form.avisDeliberation) }}
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success">{{ prorogation ? 'Proroger le délibéré' : 'Mettre en délibéré' }}</button>
+                        <a href="{{ path(prorogation ? 'greffier_deliberation_dossier_list' : 'greffier_audience_dossier') }}" class="btn btn-light">Annuler</a>
+                    </div>
                     {{ form_end(form) }}
                 </div>
             </div>
         </div>
     </div>
-
 {% endblock %}
+
 {% block javascripts %}
-
-<script src="{{ asset('libs/tinymce/js/tinymce/tinymce.min.js') }}"></script>
-<script>
-    tinymce.init({
-        selector: '#deliberation_dossiers_avisDeliberation',
-
-        plugins: ['autolink', 'codesample', 'link', 'lists',
-            'media', 'powerpaste', 'table', 'image',
-            'quickbars', 'codesample', 'help']
-    });
-</script>
+    <script src="{{ asset('libs/tinymce/js/tinymce/tinymce.min.js') }}"></script>
+    <script>
+        tinymce.init({
+            selector: '#deliberation_dossiers_avisDeliberation',
+            plugins: ['autolink', 'link', 'lists', 'table', 'help']
+        });
+    </script>
 {% endblock %}

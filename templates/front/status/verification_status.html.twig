@@ -206,7 +206,8 @@
                                 {% set dernier = arrets_deposes|last %}
                                 <span class="ea-frise__detail">Rendu{% if dernier.dateArret %} le {{ dernier.dateArret|date('d/m/Y') }}{% endif %}</span>
                             {% elseif dossier.etatDossier == 'DELIBERE' %}
-                                <span class="ea-frise__detail">Affaire mise en délibéré</span>
+                                {% set delibere = dossier.deliberationEnCours %}
+                                <span class="ea-frise__detail">Affaire mise en délibéré{% if delibere and delibere.prononcePrevuLe %} · prononcé prévu le {{ delibere.prononcePrevuLe|date('d/m/Y') }}{% endif %}</span>
                             {% endif %}</span>
                         </li>
                     </ol>

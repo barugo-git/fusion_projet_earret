@@ -47,6 +47,37 @@ class Arrets
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private $type;
 
+    /** Dépôt de la minute signée sur la plateforme ; « dateArret » est la date du prononcé. */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $deposeeAt = null;
+
+    public function getDeposeeAt(): ?\DateTimeImmutable
+    {
+        return $this->deposeeAt;
+    }
+
+    public function setDeposeeAt(?\DateTimeImmutable $deposeeAt): self
+    {
+        $this->deposeeAt = $deposeeAt;
+
+        return $this;
+    }
+
+    /** Jours écoulés entre le prononcé et le dépôt de la minute (manuel : 7 jours au plus). */
+    public function getJoursAvantDepot(): ?int
+    {
+        if (!$this->dateArret || !$this->deposeeAt) {
+            return null;
+        }
+
+        return (int) \DateTimeImmutable::createFromInterface($this->dateArret)->setTime(0, 0)->diff($this->deposeeAt->setTime(0, 0))->format('%r%a');
+    }
+
+    public function isMinuteHorsDelai(): bool
+    {
+        return ($this->getJoursAvantDepot() ?? 0) > DeliberationDossiers::DELAI_MINUTE_JOURS;
+    }
+
     /** @var Collection<int, NotificationArret> */
     #[ORM\OneToMany(targetEntity: NotificationArret::class, mappedBy: 'arret', cascade: ['persist'])]
     #[ORM\OrderBy(['id' => 'ASC'])]

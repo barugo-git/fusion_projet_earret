@@ -85,7 +85,7 @@ final class Perimetre
             self::COUR, self::GREFFE, self::CHAMBRE => array_keys(DelaisManuel::ETAPES),
             self::SECTION => ['affectation', 'instruction', 'conclusions', 'avis_audience'],
             self::RAPPORTEUR => ['instruction', 'conclusions'],
-            self::GREFFIER => ['instruction', 'avis_audience', 'notification'],
+            self::GREFFIER => ['instruction', 'avis_audience', 'arret', 'notification'],
             self::PARQUET, self::AVOCAT => ['conclusions'],
             self::ORIENTATION => ['ouverture'],
         };

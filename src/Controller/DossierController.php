@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Entity\Arrets;
+use App\Entity\DeliberationDossiers;
+use Symfony\Component\Form\FormError;
 use App\Entity\Partie;
 use App\Entity\Dossier;
 use App\Entity\Audience;
@@ -691,9 +693,25 @@ class DossierController extends AbstractController
         $form = $this->createForm(ArretsType::class, $arret);
         $form->handleRequest($request);
 
+        // Date de l'arrêt = date du prononcé : pas dans le futur, pas avant la mise en délibéré.
+        $delibere = $dossier->getDeliberationEnCours();
+        if ($form->isSubmitted() && $form->isValid() && $arret->getDateArret()) {
+            $prononce = \DateTimeImmutable::createFromInterface($arret->getDateArret())->setTime(0, 0);
+            $erreur = match (true) {
+                $prononce > new \DateTimeImmutable('today') => 'La date du prononcé ne peut pas être dans le futur.',
+                $delibere?->getDatetime() && $prononce < \DateTimeImmutable::createFromInterface($delibere->getDatetime())->setTime(0, 0)
+                    => 'Le prononcé ne peut pas précéder la mise en délibéré du ' . $delibere->getDatetime()->format('d/m/Y') . '.',
+                default => null,
+            };
+            if ($erreur) {
+                $form->get('dateArret')->addError(new FormError($erreur));
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
             $arret->setDossier($dossier);
             $arret->setCreatedBy($this->getUser());
+            $arret->setDeposeeAt(new \DateTimeImmutable());
             $arret->setArret($fileUploader->upload($form->get('arret_file')->getData(), $arret->getNumArret()));
             if ($forclusion = $form->get('forclusion_file')->getData()) {
                 $arret->setForclusion($fileUploader->upload($forclusion, $arret->getNumArret()));
@@ -710,6 +728,9 @@ class DossierController extends AbstractController
             if ($restants > 0) {
                 $this->addFlash('warning', $restants . ' destinataire' . ($restants > 1 ? 's restent' : ' reste') . ' à notifier par le greffe (adresse inconnue ou envoi en échec).');
             }
+            if ($arret->isMinuteHorsDelai()) {
+                $this->addFlash('warning', sprintf('Minute déposée %d jours après le prononcé : le manuel prévoit %d jours au plus.', $arret->getJoursAvantDepot(), DeliberationDossiers::DELAI_MINUTE_JOURS));
+            }
 
             return $this->redirectToRoute('arret_notifications', ['id' => $arret->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -718,6 +739,7 @@ class DossierController extends AbstractController
             'arret' => $arret,
             'dossier' => $dossier,
             'form' => $form,
+            'delibere' => $delibere,
         ]);
     }
 

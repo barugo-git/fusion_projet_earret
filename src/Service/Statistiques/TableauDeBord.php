@@ -4,6 +4,7 @@ namespace App\Service\Statistiques;
 
 use App\Controller\PresidentChambreController;
 use App\Entity\Acte;
+use App\Entity\DeliberationDossiers;
 use App\Entity\Dossier;
 use App\Entity\NotificationArret;
 use Doctrine\DBAL\ArrayParameterType;
@@ -202,6 +203,11 @@ class TableauDeBord
                 [$mesures, $ok] = $this->avisAudience($perimetre, $periode);
                 $ligne['mesures'] = $mesures;
                 $ligne['dans_delai'] = $mesures ? (int) round(100 * $ok / $mesures) : null;
+            } elseif ($cle === 'arret') {
+                [$durees, $ok, $ligne['en_retard']] = $this->minutesDArrets($perimetre, $periode, $ref);
+                $ligne['mesures'] = count($durees);
+                $ligne['mediane'] = $durees ? self::duree(self::mediane($durees)) : null;
+                $ligne['dans_delai'] = $durees ? (int) round(100 * $ok / count($durees)) : null;
             } elseif ($cle === 'notification') {
                 [$durees, $ok, $ligne['en_retard']] = $this->notificationsDArrets($perimetre, $periode, $ref);
                 $ligne['mesures'] = count($durees);
@@ -236,6 +242,74 @@ class TableauDeBord
         }
 
         return [count($lignes), $ok];
+    }
+
+    /**
+     * Dépôt de la minute : du prononcé (date de l'arrêt) au dépôt de la minute signée ; dans le délai si elle est
+     * déposée au plus tard le 7e jour. En retard : dossiers en délibéré sans arrêt dont le prononcé annoncé remonte
+     * à plus de 7 jours. Les arrêts déposés avant l'enregistrement de la date de dépôt ne comptent pas.
+     *
+     * @return array{0: list<float>, 1: int, 2: list<array>}
+     */
+    private function minutesDArrets(Perimetre $perimetre, Periode $periode, \DateTimeImmutable $ref): array
+    {
+        [$condition, $params] = $perimetre->condition();
+        $durees = [];
+        $ok = 0;
+        foreach ($this->db->fetchAllAssociative(
+            "SELECT a.date_arret, a.deposee_at FROM arrets a JOIN dossier d ON d.id = a.dossier_id
+              WHERE a.date_arret IS NOT NULL AND a.deposee_at IS NOT NULL AND $condition",
+            $params,
+        ) as $l) {
+            $prononce = (new \DateTimeImmutable($l['date_arret']))->setTime(0, 0);
+            $depot = new \DateTimeImmutable($l['deposee_at']);
+            if ($depot <= $ref && $periode->contient($depot)) {
+                $durees[] = max(0, $depot->getTimestamp() - $prononce->getTimestamp()) / 86400;
+                $ok += (int) $prononce->diff($depot->setTime(0, 0))->format('%r%a') <= DeliberationDossiers::DELAI_MINUTE_JOURS ? 1 : 0;
+            }
+        }
+
+        $enRetard = array_values(array_filter(
+            $this->minutesADeposer($perimetre, $ref),
+            fn ($l) => $l['hors_delai'],
+        ));
+
+        return [$durees, $ok, $enRetard];
+    }
+
+    /**
+     * Dossiers en délibéré, sans arrêt déposé, dont le prononcé annoncé est passé : minute à déposer.
+     * Hors délai au-delà du 7e jour après le prononcé annoncé (une prorogation non enregistrée apparaît ici aussi).
+     */
+    private function minutesADeposer(Perimetre $perimetre, \DateTimeImmutable $ref): array
+    {
+        [$condition, $params] = $perimetre->condition();
+        $lignes = $this->db->fetchAllAssociative(
+            "SELECT LOWER(HEX(d.id)) id, d.reference_dossier reference, dl.prononce_prevu_le prononce
+               FROM dossier d
+               JOIN deliberation_dossiers dl ON dl.dossier_id = d.id
+              WHERE d.etat_dossier = 'DELIBERE' AND dl.prononce_prevu_le IS NOT NULL AND dl.prononce_prevu_le <= :jour
+                AND NOT EXISTS (SELECT 1 FROM arrets a WHERE a.dossier_id = d.id)
+                AND NOT EXISTS (SELECT 1 FROM deliberation_dossiers dl2 WHERE dl2.dossier_id = d.id
+                                AND (dl2.datetime > dl.datetime OR (dl2.datetime = dl.datetime AND dl2.id > dl.id)))
+                AND $condition
+              ORDER BY dl.prononce_prevu_le",
+            $params + ['jour' => $ref->format('Y-m-d')],
+        );
+
+        return array_map(function ($l) use ($ref) {
+            $prononce = new \DateTimeImmutable($l['prononce']);
+            $echeance = $prononce->modify('+' . (DeliberationDossiers::DELAI_MINUTE_JOURS + 1) . ' days');
+
+            return [
+                'id' => self::uuid($l['id']),
+                'reference' => $l['reference'] ?: 'Sans référence',
+                'detail' => 'Prononcé prévu le ' . $prononce->format('d/m/Y'),
+                'depuis' => $prononce,
+                'age' => $echeance < $ref ? '+ ' . self::ecart($echeance, $ref) : self::ecart($prononce, $ref),
+                'hors_delai' => $echeance <= $ref,
+            ];
+        }, $lignes);
     }
 
     /**
@@ -307,6 +381,7 @@ class TableauDeBord
                 'a_ouvrir' => $bloc('Dossiers autorisés à ouvrir', 'Ouverture dans les 24 h (ancienneté comptée depuis l\'autorisation du président).', $liste($etape('a_ouvrir'), 'date_autorisation', 'ouverture')),
                 'actes' => $bloc('Actes en attente de votre signature', null, $this->actes([Acte::STATUT_A_SIGNER], null)),
                 'roles' => $bloc('Audiences des 15 prochains jours sans rôle envoyé', 'Le rôle et les avis d\'audience partent au moins 15 jours avant l\'audience.', $this->audiencesSansRole()),
+                'minutes' => $bloc('Arrêts prononcés : minute à déposer', 'Dépôt de la minute signée dans les 7 jours du prononcé.', $this->minutesADeposer($perimetre, $maintenant)),
                 'arrets' => $bloc('Arrêts à notifier', 'Notification aux parties et au Parquet général dans les 15 jours de l\'arrêt.', $this->arretsANotifier($perimetre, $maintenant)),
                 'mesures' => $this->blocMesures($perimetre, $maintenant, true),
             ],
@@ -331,6 +406,7 @@ class TableauDeBord
                 'mesures' => $this->blocMesures($perimetre, $maintenant, false),
                 'a_corriger' => $bloc('Actes renvoyés pour correction', 'Le greffier en chef a demandé une correction avant signature.', $this->actes([Acte::STATUT_A_CORRIGER], $perimetre)),
                 'a_envoyer' => $bloc('Actes signés à envoyer', null, $this->actes([Acte::STATUT_SIGNE], $perimetre)),
+                'minutes' => $bloc('Arrêts prononcés : minute à déposer', 'Dépôt de la minute signée dans les 7 jours du prononcé.', $this->minutesADeposer($perimetre, $maintenant)),
                 'arrets' => $bloc('Arrêts à notifier', 'Notification aux parties et au Parquet général dans les 15 jours de l\'arrêt.', $this->arretsANotifier($perimetre, $maintenant)),
                 'audiences' => $bloc('Mes prochaines audiences (30 jours)', null, $this->prochainesAudiences($perimetre)),
             ],

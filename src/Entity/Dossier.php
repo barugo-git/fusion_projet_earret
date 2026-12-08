@@ -785,6 +785,19 @@ class Dossier
         return $this->deliberation;
     }
 
+    /** Mise en délibéré en vigueur : la plus récente (une prorogation remplace la précédente). */
+    public function getDeliberationEnCours(): ?DeliberationDossiers
+    {
+        $courante = null;
+        foreach ($this->deliberation as $d) {
+            if ($courante === null || ($d->getDatetime() && (!$courante->getDatetime() || $d->getDatetime() >= $courante->getDatetime()))) {
+                $courante = $d;
+            }
+        }
+
+        return $courante;
+    }
+
     public function addDeliberation(DeliberationDossiers $deliberation): self
     {
         if (!$this->deliberation->contains($deliberation)) {

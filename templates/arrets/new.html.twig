@@ -9,6 +9,13 @@
                 </div><!-- end card header -->
 
                 <div class="card-body">
+                    {% if delibere is defined and delibere and delibere.prononcePrevuLe %}
+                        <p class="text-secondary">
+                            Mis en délibéré le {{ delibere.datetime ? delibere.datetime|date('d/m/Y') : '—' }},
+                            prononcé prévu le {{ delibere.prononcePrevuLe|date('d/m/Y') }} :
+                            minute à déposer au plus tard le {{ delibere.echeanceMinute|date_modify('-1 day')|date('d/m/Y') }}.
+                        </p>
+                    {% endif %}
                     {{ include('arrets/_form.html.twig') }}
                 </div>
             </div>

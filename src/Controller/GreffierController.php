@@ -497,25 +497,46 @@ class GreffierController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/deliberation-dossier/{id}', name: 'greffier_deliberation_dossier')]
+    /**
+     * Mise en délibéré à l'audience, avec la date annoncée du prononcé (manuel 4.1.2, 4.3) ; pour un dossier déjà en
+     * délibéré, prorogation du délibéré à une nouvelle date. La minute est attendue dans les 7 jours du prononcé.
+     */
+    #[Route(path: '/deliberation-dossier/{id}', name: 'greffier_deliberation_dossier', methods: ['GET', 'POST'])]
     #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function deliberationDossier(Request $request, Dossier $dossier, DossierRepository $dossierRepository, DeliberationDossiersRepository $deliberationDossiersRepository): Response
     {
-        $delibre = new DeliberationDossiers();
-        $form = $this->createForm(DeliberationDossiersType::class, $delibre);
+        $prorogation = $dossier->getEtatDossier() === 'DELIBERE';
+        if (!$prorogation && $dossier->getEtatDossier() !== 'AUDIENCE') {
+            $this->addFlash('error', 'Seul un dossier à l\'audience peut être mis en délibéré.');
+
+            return $this->redirectToRoute('admin_dossier_details', ['id' => $dossier->getId()]);
+        }
+
+        $delibre = (new DeliberationDossiers())->setDatetime(new \DateTime('today'));
+        $form = $this->createForm(DeliberationDossiersType::class, $delibre, ['prorogation' => $prorogation]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $dossier->setEtatDossier('DELIBERE');
-            $delibre->setDossier($dossier);
+            $dossier->setStatut($prorogation ? 'Délibéré prorogé' : 'Dossier en délibéré');
+            $dossier->addDeliberation($delibre);
             $dossierRepository->add($dossier);
             $deliberationDossiersRepository->add($delibre, true);
-            $this->addFlash('success', 'Le dossier à été deliberer avec succes');
+            $this->addFlash('success', sprintf(
+                '%s : prononcé de l\'arrêt prévu le %s, minute à déposer au plus tard le %s.',
+                $prorogation ? 'Délibéré prorogé' : 'Dossier mis en délibéré',
+                $delibre->getPrononcePrevuLe()->format('d/m/Y'),
+                $delibre->getEcheanceMinute()->modify('-1 day')->format('d/m/Y'),
+            ));
+
             return $this->redirectToRoute('greffier_deliberation_dossier_list');
         }
+
         return $this->render('greffe/greffe_deliberer_dossier.html.twig', [
             'dossier' => $dossier,
             'form' => $form->createView(),
-        ]);
+            'prorogation' => $prorogation,
+            'en_cours' => $dossier->getDeliberationEnCours(),
+        ], new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route(path: '/liste-deliberation-dossier', name: 'greffier_deliberation_dossier_list')]
