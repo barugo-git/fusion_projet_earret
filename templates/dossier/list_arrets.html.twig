@@ -40,6 +40,7 @@
                                     <th class="sort" data-sort="email">Numéro de l"arrêt</th>
                                     <th class="sort" data-sort="date">Réquerant</th>
                                     <th class="sort" data-sort="phone">Defendeur</th>
+                                    <th class="sort" data-sort="notification">Notification</th>
 
                                     <th class="sort" data-sort="status">Action</th>
                                 </tr>
@@ -49,7 +50,7 @@
                                     <tr>
                                         <td class="id"> {{ arret.dossier.referenceDossier }}
                                             - {{ arret.dossier.referenceDossier }}</td>
-                                        <td class="customer_name">{{ arret.dateArret ? arret.dateArret|date('Y-m-d H:i:s') : '' }}</td>
+                                        <td class="customer_name">{{ arret.dateArret ? arret.dateArret|date('d/m/Y') : '' }}</td>
                                         <td class="email">{{ arret.numArret }}</td>
                                         <td class="date">
                                             {% if  arret.dossier.requerant.type =='moral' %}
@@ -68,6 +69,16 @@
                                                 {{ arret.dossier.defendeur.nom ~" "~  arret.dossier.defendeur.prenoms }}
                                             {% endif %}
                                         </td>
+                                        <td class="notification">
+                                            {% set a_faire = arret.notificationsAFaire|length %}
+                                            {% if arret.notifications is empty %}
+                                                <span class="text-secondary">Non préparée</span>
+                                            {% elseif a_faire == 0 %}
+                                                <span class="text-success">Notifié ({{ arret.notifications|length }})</span>
+                                            {% else %}
+                                                <span class="{{ arret.notificationEnRetard ? 'text-danger' : 'text-warning' }}">{{ a_faire }} à notifier{{ arret.notificationEnRetard ? ' — en retard' : '' }}</span>
+                                            {% endif %}
+                                        </td>
                                         <td class="status">
                                             <div class="dropdown">
                                                 <a href="#" role="button" id="dropdownMenuLink5" data-bs-toggle="dropdown"
@@ -76,12 +87,14 @@
                                                 </a>
 
                                                 <ul class="dropdown-menu" aria-labelledby="dropdownMenuLink5">
-                                                    <li><a class="dropdown-item" href="#">Plus de détails</a></li>
-                                                    <li><a class="dropdown-item" href="/uploads/{{ asset(arret.arret) }}">Télécharger
+                                                    {% if is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF') %}
+                                                        <li><a class="dropdown-item" href="{{ path('arret_notifications', { id: arret.id }) }}">Notification et bordereau</a></li>
+                                                    {% endif %}
+                                                    <li><a class="dropdown-item" href="{{ asset('uploads/' ~ arret.arret) }}">Télécharger
                                                             l'arrêt</a></li>
                                                     {% if arret.forclusion %}
                                                         <li><a class="dropdown-item"
-                                                               href="/uploads/{{ asset(arret.forclusion) }}">Télécharger la
+                                                               href="{{ asset('uploads/' ~ arret.forclusion) }}">Télécharger la
                                                                 forclusion</a></li>
                                                     {% endif %}
 

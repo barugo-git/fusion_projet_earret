@@ -20,18 +20,26 @@ class MailService
 
     public function sendEmail(string $to, string $subject, string $emailTemplate, array $context): void
     {
-        $email = (new TemplatedEmail())
+        try {
+            $this->envoyer($to, $subject, $emailTemplate, $context);
+        } catch (TransportExceptionInterface $e) {
+            // Ici tu peux logger l'erreur si nécessaire
+        }
+    }
+
+    /**
+     * Comme sendEmail, mais l'échec d'envoi remonte à l'appelant (qui doit savoir si le courriel est parti).
+     *
+     * @throws TransportExceptionInterface
+     */
+    public function envoyer(string $to, string $subject, string $emailTemplate, array $context): void
+    {
+        $this->mailer->send((new TemplatedEmail())
             ->from(new Address($this->expediteur, 'Cour suprême'))
             ->to(new Address($to))
             ->priority(Email::PRIORITY_HIGH)
             ->subject($subject)
             ->htmlTemplate('mailer/' . $emailTemplate)
-            ->context($context);
-
-        try {
-            $this->mailer->send($email);
-        } catch (TransportExceptionInterface $e) {
-            // Ici tu peux logger l'erreur si nécessaire
-        }
+            ->context($context));
     }
 }

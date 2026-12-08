@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\ArretsRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\UuidV7 as Uuid;
 
@@ -44,6 +46,52 @@ class Arrets
 
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private $type;
+
+    /** @var Collection<int, NotificationArret> */
+    #[ORM\OneToMany(targetEntity: NotificationArret::class, mappedBy: 'arret', cascade: ['persist'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $notifications;
+
+    public function __construct()
+    {
+        $this->notifications = new ArrayCollection();
+    }
+
+    /** @return Collection<int, NotificationArret> */
+    public function getNotifications(): Collection
+    {
+        return $this->notifications;
+    }
+
+    public function addNotification(NotificationArret $notification): self
+    {
+        if (!$this->notifications->contains($notification)) {
+            $this->notifications->add($notification);
+        }
+
+        return $this;
+    }
+
+    /** @return NotificationArret[] notifications encore à faire */
+    public function getNotificationsAFaire(): array
+    {
+        return array_values($this->notifications->filter(fn (NotificationArret $n) => !$n->isNotifiee())->toArray());
+    }
+
+    /** Fin du délai de notification : 15 jours après la date de l'arrêt. */
+    public function getEcheanceNotification(): ?\DateTimeImmutable
+    {
+        return $this->dateArret
+            ? \DateTimeImmutable::createFromInterface($this->dateArret)->setTime(0, 0)->modify('+' . NotificationArret::DELAI_JOURS . ' days')
+            : null;
+    }
+
+    public function isNotificationEnRetard(?\DateTimeInterface $maintenant = null): bool
+    {
+        $echeance = $this->getEcheanceNotification();
+
+        return $echeance !== null && $this->getNotificationsAFaire() !== [] && $echeance < ($maintenant ?? new \DateTimeImmutable());
+    }
 
     public function getId(): ?Uuid
     {

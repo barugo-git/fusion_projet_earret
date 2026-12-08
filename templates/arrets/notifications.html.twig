@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+
+{#
+  Notification de l'arrêt (manuel 4.1.2, 4.2, 4.3 : aux parties et au Parquet général, 15 jours après signature,
+  bordereau et registre). NotificationArretController.
+#}
+
+{% block title %}Notification de l'arrêt{% endblock %}
+
+{% block body %}
+    {% set a_faire = arret.notificationsAFaire %}
+    {% set echeance = arret.echeanceNotification %}
+    <div class="row">
+        <div class="col-xxl-10">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                    <h4 class="card-title mb-0 me-auto">Notification de l'arrêt{% if arret.numArret %} n° {{ arret.numArret }}{% endif %}</h4>
+                    {% if arret.notifications is empty %}
+                        <span class="badge bg-secondary-subtle text-secondary">Notifications non préparées</span>
+                    {% elseif a_faire is empty %}
+                        <span class="badge bg-success-subtle text-success">Notifié à tous les destinataires</span>
+                    {% elseif arret.notificationEnRetard %}
+                        <span class="badge bg-danger-subtle text-danger">{{ a_faire|length }} à notifier — délai dépassé</span>
+                    {% else %}
+                        <span class="badge bg-warning-subtle text-warning">{{ a_faire|length }} à notifier</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-3">
+                        <dt class="col-sm-3">Dossier</dt>
+                        <dd class="col-sm-9"><a href="{{ path('admin_dossier_details', { id: dossier.id }) }}">{{ dossier.referenceDossier }}</a>{% if dossier.intituleObjet %} — {{ dossier.intituleObjet }}{% endif %}</dd>
+                        <dt class="col-sm-3">Arrêt</dt>
+                        <dd class="col-sm-9">
+                            {{ arret.type ?: 'Arrêt' }}{% if arret.dateArret %} du {{ arret.dateArret|date('d/m/Y') }}{% endif %}
+                            {% if arret.arret %} — <a href="{{ asset('uploads/' ~ arret.arret) }}" target="_blank" rel="noopener">fichier (PDF)</a>{% endif %}
+                        </dd>
+                        {% if echeance %}
+                            <dt class="col-sm-3">Délai de notification</dt>
+                            <dd class="col-sm-9">jusqu'au {{ echeance|date('d/m/Y') }} (15 jours après l'arrêt, manuel 4.1.2)</dd>
+                        {% endif %}
+                    </dl>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <a href="{{ path('arret_bordereau', { id: arret.id }) }}" class="btn btn-outline-primary" target="_blank" rel="noopener"><i class="ri-file-pdf-line" aria-hidden="true"></i> Bordereau de notification (PDF)</a>
+                        <a href="{{ path('admin_arret_list') }}" class="btn btn-light">Liste des arrêts</a>
+                    </div>
+
+                    {% if arret.notifications is empty %}
+                        <p class="text-secondary">Les notifications de cet arrêt ne sont pas encore préparées (arrêt déposé avant leur mise en place, ou dossier sans partie connue).</p>
+                        <form method="post" action="{{ path('arret_notifications_preparer', { id: arret.id }) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('preparer' ~ arret.id) }}">
+                            <button type="submit" class="btn btn-primary">Préparer et envoyer les notifications</button>
+                        </form>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <caption class="visually-hidden">Destinataires de la notification de l'arrêt</caption>
+                                <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Destinataire</th>
+                                    <th scope="col">Qualité</th>
+                                    <th scope="col">Notification</th>
+                                    <th scope="col">Enregistrer</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for n in arret.notifications %}
+                                    <tr>
+                                        <td>
+                                            {{ n.destinataire }}
+                                            <span class="d-block small text-secondary">{{ n.email ?: 'Adresse électronique inconnue' }}</span>
+                                        </td>
+                                        <td>{{ n.qualite }}</td>
+                                        <td>
+                                            {% if n.notifiee %}
+                                                <span class="text-success"><i class="ri-check-line" aria-hidden="true"></i> {{ n.mode }}, le {{ n.notifieeAt|date('d/m/Y') }}</span>
+                                                {% if n.enregistreePar %}<span class="d-block small text-secondary">par {{ n.enregistreePar.fullName }}</span>{% endif %}
+                                            {% else %}
+                                                <span class="text-warning">À notifier</span>
+                                            {% endif %}
+                                            {% if n.observation %}<span class="d-block small text-secondary">{{ n.observation }}</span>{% endif %}
+                                        </td>
+                                        <td>
+                                            {% if not n.notifiee %}
+                                                <form method="post" action="{{ path('arret_notification_enregistrer', { id: n.id }) }}" class="d-flex flex-wrap gap-2 align-items-end">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('notification' ~ n.id) }}">
+                                                    <div>
+                                                        <label class="form-label small mb-1" for="mode-{{ n.id }}">Moyen</label>
+                                                        <select class="form-select form-select-sm" id="mode-{{ n.id }}" name="mode" required>
+                                                            <option value="">Choisir…</option>
+                                                            {% for mode in modes %}<option value="{{ mode }}">{{ mode }}</option>{% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1" for="date-{{ n.id }}">Date</label>
+                                                        <input class="form-control form-control-sm" type="date" id="date-{{ n.id }}" name="date" required
+                                                               max="{{ 'now'|date('Y-m-d') }}"{% if arret.dateArret %} min="{{ arret.dateArret|date('Y-m-d') }}"{% endif %}>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1" for="obs-{{ n.id }}">Observation</label>
+                                                        <input class="form-control form-control-sm" type="text" id="obs-{{ n.id }}" name="observation" maxlength="255" placeholder="Reçu par…, n° de la lettre…">
+                                                    </div>
+                                                    <button type="submit" class="btn btn-sm btn-primary">Enregistrer</button>
+                                                </form>
+                                                {% if n.email %}
+                                                    <form method="post" action="{{ path('arret_notification_renvoyer', { id: n.id }) }}" class="mt-2">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token('renvoyer' ~ n.id) }}">
+                                                        <button type="submit" class="btn btn-sm btn-link p-0">Renvoyer le courriel</button>
+                                                    </form>
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

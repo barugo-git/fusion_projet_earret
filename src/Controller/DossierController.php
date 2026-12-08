@@ -20,6 +20,8 @@ use App\Form\AffecterUserType;
 use App\Form\DossierModifType;
 use App\Service\CodeGenerator;
 use App\Service\EnvoiCodeSuivi;
+use App\Service\NotificationDesArrets;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\AffecterSection;
 use App\Entity\AffecterStructure;
 use App\Form\AffecterSectionType;
@@ -671,16 +673,19 @@ class DossierController extends AbstractController
         ]);
     }
 
+    /**
+     * Dépôt de l'arrêt par le greffe : le dossier est vidé et l'arrêt notifié aussitôt par courriel aux parties,
+     * à leurs avocats et au Parquet général (manuel 4.1.2, 4.2, 4.3). Les destinataires sans adresse restent
+     * « à notifier » sur l'écran des notifications, où le greffe enregistre la notification faite autrement.
+     */
     #[Route(path: '/arret/{id}', name: 'admin_arret_new', methods: ['GET', 'POST'])]
     #[IsGranted(new Expression('is_granted("ROLE_GREFFIER") or is_granted("ROLE_GREFFIER_EN_CHEF")'))]
     public function arrets(
-        #[CurrentUser] User    $user,
-        Dossier      $dossier,
+        Dossier $dossier,
         Request $request,
-        ArretsRepository $arretsRepository,
         FileUploader $fileUploader,
-        MailerInterface $mailer,
-        DossierRepository $dossierRepository
+        EntityManagerInterface $em,
+        NotificationDesArrets $notifications,
     ): Response {
         $arret = new Arrets();
         $form = $this->createForm(ArretsType::class, $arret);
@@ -688,108 +693,25 @@ class DossierController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $arret->setDossier($dossier);
-            $file_arret = $form->get('arret_file')->getData();
-            $forclusion_file = $form->get('forclusion_file')->getData();
-            $forclusion = $fileUploader->upload($forclusion_file, $form->get('titrage')->getData());
-            $fichier = $fileUploader->upload($file_arret, $form->get('titrage')->getData());
+            $arret->setCreatedBy($this->getUser());
+            $arret->setArret($fileUploader->upload($form->get('arret_file')->getData(), $arret->getNumArret()));
+            if ($forclusion = $form->get('forclusion_file')->getData()) {
+                $arret->setForclusion($fileUploader->upload($forclusion, $arret->getNumArret()));
+            }
+            $dossier->setEtatDossier('ARRETS');
+            $dossier->setStatut('Dossier vidé : Arrêt disponible');
+            $em->persist($arret);
+            $em->flush();
 
-            //    $arret->setArret($fichier);
-            $arret->setForclusion($forclusion);
+            [$envoyes, $restants] = $notifications->notifier($arret, $this->getUser());
+            $em->flush();
 
-            $forclusion_arret = $form->get('forclusion_file')->getData();
-            //            $fichier2 = $fileUploader->upload($forclusion_arret, $form->get('numArret')->getData());
-            //
-            $arret->setArret($fichier);
-            $dossier->setEtatDossier("ARRETS");
-            $arretsRepository->add($arret, true);
-            // $audienceRepository->add($audience, true);
-            //     $smsMessage = "L'audience du  dossier : " . $dossier->getReferenceDossier() . " a été programmé le : " . $audience->getDateAudience()->format("Y-m-d H:i:s");
-            //            dd($smsMessage);
-            $requerant_mail = $dossier->getRequerant()->getEmail();
-            $request_telephone = $dossier->getRequerant()->getTelephone();
-            $defendeur_mail = $dossier->getDefendeur()->getEmail();
-            $defendeur_telephone = $dossier->getDefendeur()->getTelephone();
-
-
-            /*if ($requerant_mail) {
-               $email = (new TemplatedEmail())
-                   ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
-                   ->to(new Address($requerant_mail))
-                   // ->priority(Email::PRIORITY_HIGH)
-                   ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
-                   ->priority(Email::PRIORITY_HIGH)
-
-                   // path of the Twig template to render
-                   ->htmlTemplate('mailer/partie_audience.html.twig')
-
-                   // pass variables (name => value) to the template
-                   ->context([
-                       'dossier' => $dossier,
-                       'audience' => $audience,
-                       'nom' => $dossier->getRequerant()->getNom()
-
-                   ]);
-
-               $mailer->send($email);
-           }
-
-           /* if ($defendeuail) {
-                $email = (new TemplatedEmail())
-                    ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
-                    ->to(new Address($defendeur_mail))
-                    // ->priority(Email::PRIORITY_HIGH)
-                    ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
-                    ->priority(Email::PRIORITY_HIGH)
-
-                    // path of the Twig template to render
-                    ->htmlTemplate('mailer/partie_audience.html.twig')
-
-                    // pass variables (name => value) to the template
-                    ->context([
-                        'dossier' => $dossier,
-                        'audience' => $audience,
-                        'nom' => $dossier->getDefendeur()->getNom()
-
-                    ]);
-
-                $mailer->send($email);
+            $this->addFlash('success', 'L\'arrêt est enregistré. Notifié par courriel à ' . $envoyes . ' destinataire' . ($envoyes > 1 ? 's' : '') . '.');
+            if ($restants > 0) {
+                $this->addFlash('warning', $restants . ' destinataire' . ($restants > 1 ? 's restent' : ' reste') . ' à notifier par le greffe (adresse inconnue ou envoi en échec).');
             }
 
-            foreach ($dossier->getUserDossiers() as $membre) {
-                if ($membre->getUSer()->getEmail()) {
-                    $email = (new TemplatedEmail())
-                        ->from(new Address($this->getParameter('app.mail_expediteur'), 'Cour suprême'))
-                        ->to(new Address($membre->getUSer()->getEmail()))
-                        // ->priority(Email::PRIORITY_HIGH)
-                        ->subject('Programmation de l\'audience du dossier : ' . $dossier->getReferenceDossier())
-                        ->priority(Email::PRIORITY_HIGH)
-
-                        // path of the Twig template to render
-                        ->htmlTemplate('mailer/partie_audience.html.twig')
-
-                        // pass variables (name => value) to the template
-                        ->context([
-                            'dossier' => $dossier,
-                            'audience' => $audience,
-                            'nom' => $membre->getUSer()->getNom()
-
-                        ]);
-
-                    $mailer->send($email);
-              }
-            }
-
-
-            /*         if ($request_telephone) {
-                         $this->envoiSMS($smsMessage, $request_telephone);
-
-                     }
-                     if ($defendeur_telephone) {
-                         $this->envoiSMS($smsMessage, $defendeur_telephone);
-
-                     }*/
-            $this->addFlash('success', 'L\'audience du dossier : ' . $dossier->getReferenceDossier() . ' a été programmé avec succes');
-            return $this->redirectToRoute('admin_arret_list', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('arret_notifications', ['id' => $arret->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('arrets/new.html.twig', [

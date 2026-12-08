@@ -1,0 +1,29 @@
+{# Notification de l'arrêt (NotificationDesArrets) : aux parties, à leurs avocats et au Parquet général. #}
+{% extends 'mailer/_layout.html.twig' %}
+{% import 'mailer/_composants.html.twig' as c %}
+
+{% block sous_titre %}Notification d'arrêt{% endblock %}
+
+{% block contenu %}
+    {{ c.salutation(destinataire) }}
+    <p style="margin: 0 0 16px 0;">
+        Le greffe de la Cour suprême vous notifie, en votre qualité de <strong>{{ qualite|lower }}</strong>,
+        l'arrêt rendu dans le dossier <strong>{{ dossier.referenceDossier }}</strong>.
+    </p>
+    {% set contenu %}
+        {% if arret.numArret %}{{ c.ligne('Arrêt', 'n° ' ~ arret.numArret) }}{% endif %}
+        {% if arret.dateArret %}{{ c.ligne('Date de l\'arrêt', arret.dateArret|date('d/m/Y')) }}{% endif %}
+        {% if arret.type %}{{ c.ligne('Nature', arret.type) }}{% endif %}
+        {{ c.ligne('Dossier', dossier.referenceDossier) }}
+    {% endset %}
+    {{ c.encadre(contenu) }}
+    {% if arret.arret %}
+        {{ c.bouton(absolute_url(asset('uploads/' ~ arret.arret)), 'Télécharger l\'arrêt') }}
+    {% endif %}
+    {% if lien_suivi %}
+        <p style="margin: 0 0 16px 0;">
+            L'arrêt reste disponible sur la page de suivi du dossier, avec votre code de suivi :
+            <a href="{{ lien_suivi }}" style="color: #2c5292;">{{ lien_suivi }}</a>
+        </p>
+    {% endif %}
+{% endblock %}

@@ -11,6 +11,8 @@
         <a href="{{ path('admin_dossier_details', {id: l.id}) }}">{{ l.reference }}</a>
     {%- elseif l.acte is defined -%}
         <a href="{{ path(is_granted('ROLE_GREFFIER_EN_CHEF') ? 'signature_acte_show' : 'acte_show', {id: l.acte}) }}">{{ l.reference }}</a>
+    {%- elseif l.arret is defined and (is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF')) -%}
+        <a href="{{ path('arret_notifications', {id: l.arret}) }}">{{ l.reference }}</a>
     {%- elseif l.audience is defined and (is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF')) -%}
         <a href="{{ path('greffier_audience_programme', {id: l.audience}) }}">{{ l.reference }}</a>
     {%- else -%}

@@ -5,6 +5,7 @@ namespace App\Service\Statistiques;
 use App\Controller\PresidentChambreController;
 use App\Entity\Acte;
 use App\Entity\Dossier;
+use App\Entity\NotificationArret;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Uid\Uuid;
@@ -254,6 +255,7 @@ class TableauDeBord
                 'a_ouvrir' => $bloc('Dossiers autorisés à ouvrir', 'Ouverture dans les 24 h (ancienneté comptée depuis l\'autorisation du président).', $liste($etape('a_ouvrir'), 'date_autorisation', 'ouverture')),
                 'actes' => $bloc('Actes en attente de votre signature', null, $this->actes([Acte::STATUT_A_SIGNER], null)),
                 'roles' => $bloc('Audiences des 15 prochains jours sans rôle envoyé', 'Le rôle et les avis d\'audience partent au moins 15 jours avant l\'audience.', $this->audiencesSansRole()),
+                'arrets' => $bloc('Arrêts à notifier', 'Notification aux parties et au Parquet général dans les 15 jours de l\'arrêt.', $this->arretsANotifier($perimetre, $maintenant)),
                 'mesures' => $this->blocMesures($perimetre, $maintenant, true),
             ],
             Perimetre::CHAMBRE => [
@@ -277,6 +279,7 @@ class TableauDeBord
                 'mesures' => $this->blocMesures($perimetre, $maintenant, false),
                 'a_corriger' => $bloc('Actes renvoyés pour correction', 'Le greffier en chef a demandé une correction avant signature.', $this->actes([Acte::STATUT_A_CORRIGER], $perimetre)),
                 'a_envoyer' => $bloc('Actes signés à envoyer', null, $this->actes([Acte::STATUT_SIGNE], $perimetre)),
+                'arrets' => $bloc('Arrêts à notifier', 'Notification aux parties et au Parquet général dans les 15 jours de l\'arrêt.', $this->arretsANotifier($perimetre, $maintenant)),
                 'audiences' => $bloc('Mes prochaines audiences (30 jours)', null, $this->prochainesAudiences($perimetre)),
             ],
             Perimetre::ORIENTATION => [
@@ -326,6 +329,34 @@ class TableauDeBord
             'age' => null,
             'hors_delai' => false,
         ], $this->db->fetchAllAssociative($sql, $params, ['statuts' => ArrayParameterType::STRING]));
+    }
+
+    /** Arrêts dont au moins un destinataire n'est pas encore notifié, du plus ancien au plus récent. */
+    private function arretsANotifier(Perimetre $perimetre, \DateTimeImmutable $maintenant): array
+    {
+        [$condition, $params] = $perimetre->condition();
+
+        return array_map(function ($l) use ($maintenant) {
+            $date = $l['date_arret'] ? new \DateTimeImmutable($l['date_arret']) : null;
+
+            return [
+                'arret' => self::uuid($l['id']),
+                'reference' => 'Arrêt' . ($l['num_arret'] ? ' n° ' . $l['num_arret'] : '') . ($l['reference'] ? ' — ' . $l['reference'] : ''),
+                'detail' => $l['a_faire'] . ' destinataire' . ($l['a_faire'] > 1 ? 's' : '') . ' à notifier',
+                'depuis' => $date,
+                'age' => $date ? self::ecart($date, $maintenant) : null,
+                'hors_delai' => $date && $date->setTime(0, 0)->modify('+' . NotificationArret::DELAI_JOURS . ' days') < $maintenant,
+            ];
+        }, $this->db->fetchAllAssociative(
+            "SELECT LOWER(HEX(a.id)) id, a.num_arret, a.date_arret, d.reference_dossier reference, COUNT(n.id) a_faire
+               FROM arrets a
+               JOIN dossier d ON d.id = a.dossier_id
+               JOIN notification_arret n ON n.arret_id = a.id AND n.notifiee_at IS NULL
+              WHERE $condition
+              GROUP BY a.id, a.num_arret, a.date_arret, d.reference_dossier
+              ORDER BY a.date_arret",
+            $params,
+        ));
     }
 
     private function audiencesSansRole(): array

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Bordereau de notification</title>
+    {# Bordereau de notification d'un arrêt (NotificationArretController), même en-tête que les actes du greffe. #}
+    <style>
+        @page { margin: 1.4cm 1.6cm 1.6cm; }
+        body { font-family: "DejaVu Serif", serif; font-size: 9.5pt; color: #111; line-height: 1.35; }
+        .entete { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        .entete td { vertical-align: top; padding: 0; }
+        .entete .cour { width: 8cm; text-align: center; font-weight: bold; font-size: 9pt; }
+        .filet { font-weight: normal; line-height: 1; margin: 0 0 3px; letter-spacing: -1px; }
+        .entete .embleme { width: 1.9cm; margin-top: 4px; }
+        .entete .titre { text-align: center; padding-left: 0.6cm; }
+        h1 { font-size: 13pt; text-transform: uppercase; margin: 10px 0 6px; letter-spacing: .03em; }
+        .reference { margin: 0 0 2px; }
+        table.liste { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .liste th, .liste td { border: 1px solid #333; padding: 5px 6px; vertical-align: top; text-align: left; }
+        .liste th { background: #eee; font-size: 8.5pt; text-transform: uppercase; }
+        .liste .emargement { width: 4.2cm; }
+        .liste .attente { color: #8a1c1c; font-weight: bold; }
+        .petit { font-size: 8pt; color: #444; }
+        .pied { margin-top: 14px; width: 100%; }
+        .pied td { vertical-align: top; }
+        .signature { text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <table class="entete">
+        <tr>
+            <td class="cour">
+                <div>RÉPUBLIQUE DU BÉNIN</div>
+                <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                <div>COUR SUPRÊME PORTO-NOVO</div>
+                {% if dossier and dossier.structure %}
+                    <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                    <div>{{ dossier.structure.name|upper }}</div>
+                {% endif %}
+                <div class="filet">&#8213;&#8213;&#8213;&#8213;</div>
+                <div>GREFFE</div>
+                {% if logo %}<img class="embleme" src="{{ logo }}" alt="">{% endif %}
+            </td>
+            <td class="titre">
+                <h1>Bordereau de notification d'arrêt</h1>
+                <p class="reference"><strong>Arrêt{% if arret.numArret %} n° {{ arret.numArret }}{% endif %}</strong>{% if arret.dateArret %} du {{ arret.dateArret|date('d/m/Y') }}{% endif %}{% if arret.type %} — {{ arret.type }}{% endif %}</p>
+                {% if dossier %}
+                    <p class="reference">Dossier n° {{ dossier.referenceDossier }}</p>
+                    <p class="reference">
+                        {% for partie in [dossier.requerant, dossier.defendeur] %}{% if partie %}{{ partie.type == 'moral' ? partie.intitule : partie.nom ~ ' ' ~ partie.prenoms }}{% endif %}{% if loop.first %} c/ {% endif %}{% endfor %}
+                    </p>
+                {% endif %}
+                {% if arret.echeanceNotification %}<p class="reference petit">Délai de notification : jusqu'au {{ arret.echeanceNotification|date('d/m/Y') }}</p>{% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <table class="liste">
+        <thead>
+            <tr>
+                <th>N°</th>
+                <th>Destinataire</th>
+                <th>Qualité</th>
+                <th>Adresse électronique</th>
+                <th>Moyen de notification</th>
+                <th>Date</th>
+                <th>Observation</th>
+                <th class="emargement">Émargement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for n in arret.notifications %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ n.destinataire }}</td>
+                    <td>{{ n.qualite }}</td>
+                    <td>{{ n.email ?: '—' }}</td>
+                    <td>{% if n.notifiee %}{{ n.mode }}{% else %}<span class="attente">À notifier</span>{% endif %}</td>
+                    <td>{{ n.notifiee ? n.notifieeAt|date('d/m/Y') : '' }}</td>
+                    <td class="petit">{{ n.observation }}</td>
+                    <td class="emargement"></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8">Aucun destinataire.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <table class="pied">
+        <tr>
+            <td class="petit">Édité le {{ edite_le|date('d/m/Y à H:i') }} depuis la plateforme e-Arrêt.</td>
+            <td class="signature" style="width: 8cm;">Fait à Porto-Novo, le {{ edite_le|date('d/m/Y') }}<br>Le Greffier</td>
+        </tr>
+    </table>
+</body>
+</html>

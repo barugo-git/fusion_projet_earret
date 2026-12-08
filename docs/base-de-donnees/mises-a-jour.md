@@ -324,3 +324,45 @@ Retour arrière (seulement si aucune mesure n'a encore été prescrite avec elle
 ```sql
 DELETE FROM instructions WHERE libelle = 'Mise en demeure pour production de mémoire en défense';
 ```
+
+## 2026-12-08 — Notification des arrêts
+
+Le manuel (partie IV) prévoit la notification de l'arrêt aux parties et au procureur général dans les 15 jours de sa
+signature, avec bordereau et registre. Au dépôt de l'arrêt, une ligne est créée par destinataire (requérant,
+défendeur, leurs avocats, procureur général, avocat général du dossier) ; ceux dont l'adresse est connue reçoivent
+l'arrêt par courriel, les autres sont notifiés par le greffe, qui enregistre le moyen et la date.
+
+```sql
+CREATE TABLE notification_arret (
+    id INT AUTO_INCREMENT NOT NULL,
+    arret_id BINARY(16) NOT NULL COMMENT '(DC2Type:uuid)',
+    qualite VARCHAR(40) NOT NULL,
+    destinataire VARCHAR(255) NOT NULL,
+    email VARCHAR(180) DEFAULT NULL,
+    mode VARCHAR(40) DEFAULT NULL,
+    notifiee_at DATETIME DEFAULT NULL COMMENT '(DC2Type:datetime_immutable)',
+    enregistree_par_id BINARY(16) DEFAULT NULL COMMENT '(DC2Type:uuid)',
+    observation VARCHAR(255) DEFAULT NULL,
+    created_at DATETIME NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+    INDEX IDX_NOTIFICATION_ARRET_ARRET (arret_id, notifiee_at),
+    INDEX IDX_NOTIFICATION_ARRET_ENREGISTREE_PAR (enregistree_par_id),
+    PRIMARY KEY (id),
+    CONSTRAINT FK_NOTIFICATION_ARRET_ARRET FOREIGN KEY (arret_id) REFERENCES arrets (id) ON DELETE CASCADE,
+    CONSTRAINT FK_NOTIFICATION_ARRET_ENREGISTREE_PAR FOREIGN KEY (enregistree_par_id) REFERENCES `user` (id) ON DELETE SET NULL
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+```
+
+Vérification :
+
+```sql
+SHOW CREATE TABLE notification_arret;
+```
+
+Les arrêts déjà déposés avant cette mise à jour n'ont aucune ligne de notification : ils n'apparaissent pas dans
+« Arrêts à notifier ». La page de notification d'un tel arrêt propose de créer ses destinataires.
+
+Retour arrière :
+
+```sql
+DROP TABLE notification_arret;
+```
