@@ -33,6 +33,7 @@ class AffecterUserType extends ApplicationType
                     'query_builder'=>function(EntityRepository $er) {
                         return $er->createQueryBuilder('u')
                             ->where('u.titre IN (:str)')
+                            ->andWhere('u.actif = true')
                             ->setParameter('str',["GREFFIER"])
                             ;
                     }

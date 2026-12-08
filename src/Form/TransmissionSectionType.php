@@ -48,7 +48,7 @@ class TransmissionSectionType extends ApplicationType
                 'placeholder' => 'Sélectionner le président de section',
                 'constraints' => [new NotNull(message: 'Choisissez le président de section.')],
                 'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('u')
-                    ->where('u.structure = :chambre AND u.roles LIKE :role')
+                    ->where('u.structure = :chambre AND u.roles LIKE :role AND u.actif = true')
                     ->orWhere('u.id = :moi')
                     ->setParameter('chambre', $chambre->getId()->toBinary())
                     ->setParameter('role', '%"ROLE_PRESIDENT_DE_SECTION"%')

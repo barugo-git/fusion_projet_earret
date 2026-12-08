@@ -54,7 +54,7 @@ class PresidentChambreController extends AbstractController
 
         $form = $this->createForm(AutorisationOuvertureType::class, $dossier);
         $form->handleRequest($request);
-        $greffierEnChef = $userRepository->findOneBy(['titre' => 'GREFFIER EN CHEF'])?->getFullName();
+        $greffierEnChef = $userRepository->findOneBy(['titre' => 'GREFFIER EN CHEF', 'actif' => true])?->getFullName();
 
         if ($form->isSubmitted() && $form->isValid()) {
             $dossier->setEtatDossier("AUTORISATION");

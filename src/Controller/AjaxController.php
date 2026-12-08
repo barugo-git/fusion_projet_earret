@@ -113,7 +113,7 @@ class AjaxController extends AbstractController
 
         else if ($type === 'section') {
 
-            $Resultat = $userRepository->findBy(['sections' => $id,'titre'=>"CONSEILLER"]);
+            $Resultat = $userRepository->findBy(['sections' => $id, 'titre' => "CONSEILLER", 'actif' => true]);
           //  dd( $Resultat );
         }
         else{
@@ -170,8 +170,8 @@ class AjaxController extends AbstractController
             throw $this->createNotFoundException('Section not found');
         }
 
-        $conseillers = $userRepository->findBy(['sections' =>$section,'titre'=>"CONSEILLER"]);;
-        $greffiers = $userRepository->findBy(['sections' => $section,'titre'=>"GREFFIER"]);;
+        $conseillers = $userRepository->findBy(['sections' => $section, 'titre' => "CONSEILLER", 'actif' => true]);
+        $greffiers = $userRepository->findBy(['sections' => $section, 'titre' => "GREFFIER", 'actif' => true]);
 
         $response = [
             'conseillers' => [],

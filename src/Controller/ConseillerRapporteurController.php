@@ -312,7 +312,7 @@ class ConseillerRapporteurController extends AbstractController
         $affectation = new AffecterUser();
         $affectation->setDossier($dossier);
         $affectation->setExpediteur($this->getUser());
-        $affectation->setDestinataire($userRepository->findOneBy(['structure' => $dossier->getStructure(), 'titre' => ['PRESIDENT DE STRUCTURE']]));
+        $affectation->setDestinataire($userRepository->findOneBy(['structure' => $dossier->getStructure(), 'titre' => ['PRESIDENT DE STRUCTURE'], 'actif' => true]));
         $affectation->setDateAffection(new \DateTime());
         $affectation->setMotif($motif);
         $em->persist($affectation);

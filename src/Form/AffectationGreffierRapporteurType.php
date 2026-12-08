@@ -26,6 +26,8 @@ class AffectationGreffierRapporteurType extends ApplicationType
         $membres = fn (string $titre) => fn (EntityRepository $er) => $er->createQueryBuilder('u')
             ->where('u.titre = :titre')
             ->andWhere('u.structure = :chambre')
+            // Un compte désactivé ne peut plus se connecter : il ne doit pas recevoir de dossier.
+            ->andWhere('u.actif = true')
             ->setParameter('titre', $titre)
             ->setParameter('chambre', $chambre->getId()->toBinary())
             ->orderBy('u.nom', 'ASC');
