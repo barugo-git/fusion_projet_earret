@@ -45,6 +45,17 @@ class AccesPartie
         return $session->get(self::CLE_SESSION, [])[(string) $dossier->getId()] ?? null;
     }
 
+    /** @return list<string> identifiants des dossiers que la session a ouverts avec un code de suivi */
+    public function dossiersOuverts(): array
+    {
+        $requete = $this->requestStack->getCurrentRequest();
+        if (!$requete?->hasPreviousSession()) {
+            return [];
+        }
+
+        return array_map('strval', array_keys($requete->getSession()->get(self::CLE_SESSION, [])));
+    }
+
     /** Freine l'essai de codes au hasard : au plus 10 codes erronés par adresse IP et par quart d'heure. */
     public function tropDEssais(): bool
     {

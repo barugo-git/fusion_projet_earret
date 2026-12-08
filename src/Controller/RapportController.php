@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Entity\Rapport;
 use App\Entity\Dossier;
 use App\Entity\User;
+use App\Service\FichiersTeleverses;
 use App\Entity\ModeleRapport;
 use App\Repository\RapportRepository;
 use App\Repository\ModeleRapportRepository;
@@ -441,8 +442,8 @@ class RapportController extends AbstractController
         } else {
             if ($rapport->getTypeRapport() === Rapport::TYPE_FOND && $dossier->getUrlMemoireAmpliatif()) {
                 try {
-                    $pdfPath = $this->getParameter('kernel.project_dir') . '/public/uploads/' . $dossier->getUrlMemoireAmpliatif();
-                    if (file_exists($pdfPath)) {
+                    $pdfPath = (new FichiersTeleverses($this->uploadDirectory))->chemin($dossier->getUrlMemoireAmpliatif());
+                    if ($pdfPath !== null) {
                         $moyens = $this->extraireMoyensDepuisPdf($pdfPath);
                         if (!empty($moyens)) {
                             $initialData['moyens'] = $moyens;

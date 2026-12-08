@@ -59,7 +59,7 @@
                                         <td>
                                             {# Conclusions sans document joint : piecesDoc[0] faisait tomber la page en erreur 500. #}
                                             {% if dossier.piecesDoc|length > 0 %}
-                                            <a  href="{{ asset(dossier.piecesDoc|first.rapportFichier) }}"  title="Voir les conclusions du parquet" target="_blank">
+                                            <a  href="{{ fichier(dossier.piecesDoc|first.rapportFichier) }}"  title="Voir les conclusions du parquet" target="_blank">
                                                 <i class="ri-news-fill align-bottom me-2 text-muted"></i> <br>
                                                 Détails
                                             </a>

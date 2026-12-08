@@ -1091,9 +1091,10 @@ class Dossier
         return $intitule;
     }
 
+    /** Fichier du rôle d'audience, à passer à fichier() dans les gabarits (FichierController le sert). */
     public function getPathCalendrier(): ?string
     {
-        return 'https://' . $_SERVER['SERVER_NAME'] . '/uploads/calendrier/' . $this->calendrier;
+        return $this->calendrier;
     }
 
     public function getRapportCR(): ?string
@@ -1101,9 +1102,10 @@ class Dossier
         return $this->rapportCR;
     }
 
+    /** Fichier du rapport du conseiller rapporteur, à passer à fichier() dans les gabarits. */
     public function getRapportCRFichier(): ?string
     {
-        return 'https://' . $_SERVER['SERVER_NAME'] . '/uploads/piecesJointes/' . $this->rapportCR;
+        return $this->rapportCR;
     }
 
     public function setRapportCR(?string $rapportCR): static
@@ -1427,8 +1429,9 @@ class Dossier
         return $this;
     }
 
+    /** Preuve de consignation déposée par le requérant, à passer à fichier() dans les gabarits. */
     public function getPathPreuveConsignation(): ?string
     {
-        return 'https://' . $_SERVER['SERVER_NAME'] . '/uploads/consignations/' . $this->PreuveConsignationRequerant;
+        return $this->PreuveConsignationRequerant;
     }
 }

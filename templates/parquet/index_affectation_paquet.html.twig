@@ -76,7 +76,7 @@
 {#                                                            une structure</a></li>#}
                                                     {% if dossier.piecesDoc|length > 0 %}
                                                     <li><a class="dropdown-item"
-                                                           href="{{ asset(dossier.piecesDoc|first.rapportFichier) }}">Voir le rapport</a></li>
+                                                           href="{{ fichier(dossier.piecesDoc|first.rapportFichier) }}">Voir le rapport</a></li>
                                                     {% endif %}
 
                                                     <li><a class="dropdown-item"

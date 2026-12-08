@@ -28,7 +28,7 @@
                 <a href="{{ path('front_observations', {id: dossier.id}) }}" class="btn btn-primary">Déposer mes observations</a>
             {% endif %}
             {% if conclusions %}
-                <a href="{{ asset('uploads/piecesJointes/' ~ conclusions.url) }}" target="_blank" rel="noopener" class="btn btn-outline-primary">Lire les conclusions (PDF)</a>
+                <a href="{{ fichier(conclusions.url) }}" target="_blank" rel="noopener" class="btn btn-outline-primary">Lire les conclusions (PDF)</a>
             {% endif %}
         </div>
         {% if dossier.delaiObservationsEcoule and not deposees %}

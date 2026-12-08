@@ -10,7 +10,9 @@ parameters:
     sms_gateway.baseurl: '%env(resolve:SMSGATEWAY_BASEURL)%'
     sms_gateway.apikey: '%env(resolve:SMSGATEWAY_APIKEY)%'
     sms_gateway.apikeyprefix: '%env(resolve:SMSGATEWAY_APIKEYPREFIX)%'
-    upload_directory: '%kernel.project_dir%/public/uploads'
+    # Fichiers téléversés : hors du dossier public, servis par FichierController après contrôle d'accès
+    # (voir App\Service\FichiersTeleverses). Les photos de profil restent publiques.
+    upload_directory: '%kernel.project_dir%/var/uploads'
     upload_models: '%upload_directory%/models'
     upload_rapports: '%upload_directory%/rapports'
     upload_piece_jointes: '%upload_directory%/piecesJointes'

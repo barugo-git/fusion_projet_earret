@@ -19,6 +19,27 @@ images de signature et de cachet du greffe. Ce dossier :
 - doit être sauvegardé avec la base de données : un acte dont le PDF est perdu ne peut pas être régénéré à l'identique ;
 - ne doit pas être vidé lors d'un déploiement (contrairement à `var/cache/`).
 
+`var/uploads/` contient les fichiers téléversés : pièces des dossiers, mémoires, conclusions, preuves de
+consignation, rôles d'audience, arrêts, modèles et rapports. Mêmes règles que `var/storage/` : hors de `public/`,
+accessible en écriture par PHP, sauvegardé avec la base, jamais vidé. Les fichiers sont servis par l'adresse
+`/fichiers/<nom>`, qui vérifie le droit d'accès : compte connecté, partie qui a ouvert son dossier avec son code de
+suivi, ou lien signé valable 60 jours envoyé par courriel (notification de l'arrêt).
+
+Seuls restent dans `public/uploads/` le logo (`logo.jpg`) et les photos de profil (`profile_photos/`).
+
+### Déploiement de la protection des fichiers (une seule fois)
+
+Les fichiers étaient auparavant dans `public/uploads/`, ouverts à quiconque avait le lien. Après la mise à jour du
+code, les déplacer vers `var/uploads/` :
+
+```bash
+php bin/console app:fichiers:proteger            # simulation : liste ce qui sera déplacé
+php bin/console app:fichiers:proteger --executer # déplacement
+```
+
+La commande garde les sous-dossiers, ne remplace jamais un fichier déjà présent et laisse le logo et les photos de
+profil en place. Vérifier ensuite qu'une ancienne adresse (`/uploads/piecesJointes/...`) répond 404.
+
 ## Après chaque mise à jour du code ou des dépendances
 
 Vider entièrement le cache, pas seulement `cache:clear` :

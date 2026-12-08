@@ -62,7 +62,7 @@
                             {% for piece in dossier.pieces %}
                                 <li class="d-flex justify-content-between gap-3 py-2 border-bottom">
                                     <span>{{ piece.name|default('Pièce ' ~ loop.index) }}</span>
-                                    {% if piece.path|default(false) %}<a href="{{ asset(piece.path) }}" target="_blank" rel="noopener">Ouvrir</a>{% endif %}
+                                    {% if piece.path|default(false) %}<a href="{{ fichier(piece.path) }}" target="_blank" rel="noopener">Ouvrir</a>{% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

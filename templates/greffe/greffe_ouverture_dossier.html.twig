@@ -115,9 +115,9 @@
                         {% for piece in dossier.pieces %}
                             <tr>
                                 <td> {{ piece.name }}</td>
-                                <td><img src="{{ asset(piece.path) }}" alt="" width="55"></td>
+                                <td><img src="{{ fichier(piece.path) }}" alt="" width="55"></td>
                                 <td>
-                                    <a href="{{ piece.path }}" target="_blank">
+                                    <a href="{{ fichier(piece.path) }}" target="_blank">
                                         <i class="ri-eye-fill align-bottom me-2 text-muted"></i>
                                         Voir la piece
                                     </a>

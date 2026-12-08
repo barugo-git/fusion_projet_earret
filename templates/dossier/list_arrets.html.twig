@@ -90,11 +90,11 @@
                                                     {% if is_granted('ROLE_GREFFIER') or is_granted('ROLE_GREFFIER_EN_CHEF') %}
                                                         <li><a class="dropdown-item" href="{{ path('arret_notifications', { id: arret.id }) }}">Notification et bordereau</a></li>
                                                     {% endif %}
-                                                    <li><a class="dropdown-item" href="{{ asset('uploads/' ~ arret.arret) }}">Télécharger
+                                                    <li><a class="dropdown-item" href="{{ fichier(arret.arret) }}">Télécharger
                                                             l'arrêt</a></li>
                                                     {% if arret.forclusion %}
                                                         <li><a class="dropdown-item"
-                                                               href="{{ asset('uploads/' ~ arret.forclusion) }}">Télécharger la
+                                                               href="{{ fichier(arret.forclusion) }}">Télécharger la
                                                                 forclusion</a></li>
                                                     {% endif %}
 

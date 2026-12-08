@@ -70,10 +70,9 @@ class DossierPiecesJointes
         return $this;
     }
 
+    /** Fichier de la pièce, à passer à fichier() dans les gabarits (FichierController le sert). */
     public function getPath(): ?string
     {
-        //return 'https://' . $_SERVER['SERVER_NAME']. '/uploads/piecesJointes/' . $this->url;
-        return 'https://' . $_SERVER['SERVER_NAME'].':'.$_SERVER['SERVER_PORT'] . '/uploads/piecesJointes/' . $this->url;
-
+        return $this->url;
     }
 }

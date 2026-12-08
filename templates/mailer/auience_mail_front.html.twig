@@ -9,5 +9,5 @@
     <p style="margin: 0 0 16px 0;">
         L'arrêt rendu dans votre dossier <strong>{{ dossier.referenceDossier }}</strong>{% if dossier.intituleObjet %} ({{ dossier.intituleObjet }}){% endif %} est disponible.
     </p>
-    {{ c.bouton(lien ?? (arret ?? false ? absolute_url(asset('uploads/' ~ arret)) : url('front_recours_status')), 'Télécharger l\'arrêt') }}
+    {{ c.bouton(lien ?? (arret ?? false ? fichier_signe(arret) : url('front_recours_status')), 'Télécharger l\'arrêt') }}
 {% endblock %}

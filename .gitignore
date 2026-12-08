@@ -32,6 +32,13 @@ phpstan.neon
 
 /.idea
 
+###> fichiers téléversés ###
+# Rangés dans var/uploads (stockage privé, déjà ignoré). Seul le logo reste suivi dans public/uploads ;
+# les photos de profil y sont téléversées mais ne se commitent pas.
+/public/uploads/*
+!/public/uploads/logo.jpg
+###< fichiers téléversés ###
+
 ###> donnees locales ###
 /BD/
 *.sql

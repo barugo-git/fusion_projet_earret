@@ -102,11 +102,11 @@
 
                     {#                                        <ul class="dropdown-menu" aria-labelledby="dropdownMenuLink5"> #}
                     {#                                            <li><a class="dropdown-item" href="#">Plus de détails</a></li> #}
-                    {#                                            <li><a class="dropdown-item" href="/uploads/{{ asset(arret.arret) }}">Télécharger #}
+                    {#                                            <li><a class="dropdown-item" href="/uploads/{{ fichier(arret.arret) }}">Télécharger #}
                     {#                                                    l'arrêt</a></li> #}
                     {#                                            {% if arret.forclusion %} #}
                     {#                                                <li><a class="dropdown-item" #}
-                    {#                                                       href="/uploads/{{ asset(arret.forclusion) }}">Télécharger la #}
+                    {#                                                       href="/uploads/{{ fichier(arret.forclusion) }}">Télécharger la #}
                     {#                                                        forclusion</a></li> #}
                     {#                                            {% endif %} #}
 

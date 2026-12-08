@@ -83,7 +83,7 @@
                                 {% if ma_notification %}
                                     <p class="small text-secondary mb-2">Notifié le {{ ma_notification.notifieeAt|date('d/m/Y', 'Africa/Porto-Novo') }} ({{ ma_notification.mode|lower }})</p>
                                 {% endif %}
-                                <a class="btn btn-primary" href="{{ asset('uploads/' ~ a.arret) }}" target="_blank" rel="noopener">Télécharger l'arrêt (PDF)</a>
+                                <a class="btn btn-primary" href="{{ fichier(a.arret) }}" target="_blank" rel="noopener">Télécharger l'arrêt (PDF)</a>
                             </div>
                         {% endfor %}
                     </section>
@@ -148,7 +148,7 @@
                             <div class="d-flex flex-wrap gap-2">
                                 <a class="btn btn-primary" href="{{ path('greffier_dossier_memoire_en_defense', {id: dossier.id}) }}">Déposer le mémoire en défense</a>
                                 {% if dossier.urlMemoireAmpliatif %}
-                                    <a class="btn btn-light" href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Lire le mémoire ampliatif</a>
+                                    <a class="btn btn-light" href="{{ fichier(dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Lire le mémoire ampliatif</a>
                                 {% endif %}
                             </div>
                         {% endif %}
@@ -170,7 +170,7 @@
                             <span><span class="ea-frise__titre">Consignation</span>
                             <span class="ea-frise__detail">
                                 {%- if dossier.payeeEnLigne -%}
-                                    Payée en ligne{% if dossier.dateConsignation %} le {{ dossier.dateConsignation|date('d/m/Y', 'Africa/Porto-Novo') }}{% endif %} · <a href="{{ asset('uploads/' ~ dossier.preuveConsignation) }}" target="_blank" rel="noopener">reçu (PDF)</a>
+                                    Payée en ligne{% if dossier.dateConsignation %} le {{ dossier.dateConsignation|date('d/m/Y', 'Africa/Porto-Novo') }}{% endif %} · <a href="{{ fichier(dossier.preuveConsignation) }}" target="_blank" rel="noopener">reçu (PDF)</a>
                                 {%- elseif dossier.recuConsignation -%}
                                     Quittance déposée
                                 {%- elseif dossier.consignation -%}
@@ -228,10 +228,10 @@
                         <h2 class="h6 fw-semibold">Mémoires du dossier</h2>
                         <ul class="list-unstyled mb-0">
                             {% if dossier.memoireAmpliatif and dossier.urlMemoireAmpliatif %}
-                                <li><a href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Mémoire ampliatif (PDF)</a>{% if dossier.dateMemoireAmpliatif %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireAmpliatif|date('d/m/Y') }}</span>{% endif %}</li>
+                                <li><a href="{{ fichier(dossier.urlMemoireAmpliatif) }}" target="_blank" rel="noopener">Mémoire ampliatif (PDF)</a>{% if dossier.dateMemoireAmpliatif %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireAmpliatif|date('d/m/Y') }}</span>{% endif %}</li>
                             {% endif %}
                             {% if dossier.memoireEnDefense and dossier.urlMemoireEnDefense %}
-                                <li class="mt-2"><a href="{{ asset('uploads/piecesJointes/' ~ dossier.urlMemoireEnDefense) }}" target="_blank" rel="noopener">Mémoire en défense (PDF)</a>{% if dossier.dateMemoireEnDefense %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireEnDefense|date('d/m/Y') }}</span>{% endif %}</li>
+                                <li class="mt-2"><a href="{{ fichier(dossier.urlMemoireEnDefense) }}" target="_blank" rel="noopener">Mémoire en défense (PDF)</a>{% if dossier.dateMemoireEnDefense %}<span class="d-block small text-secondary">Déposé le {{ dossier.dateMemoireEnDefense|date('d/m/Y') }}</span>{% endif %}</li>
                             {% endif %}
                         </ul>
                     </section>
@@ -240,7 +240,7 @@
                 {% if dossier.calendrier and dossier.statut in ['Dossier au Rôle', 'Dossier vidé : Arrêt disponible'] %}
                     <section class="ea-carte">
                         <h2 class="h6 fw-semibold">Rôle d'audience</h2>
-                        <a href="{{ asset('uploads/' ~ dossier.calendrier) }}" target="_blank" rel="noopener">Consulter le rôle (PDF)</a>
+                        <a href="{{ fichier(dossier.calendrier) }}" target="_blank" rel="noopener">Consulter le rôle (PDF)</a>
                     </section>
                 {% endif %}
 

@@ -16,7 +16,7 @@
                 {% endif %}
                 <div class="d-flex flex-wrap gap-2">
                     {% if dossier.preuveConsignation %}
-                        <a href="{{ asset('uploads/' ~ dossier.preuveConsignation) }}" target="_blank" rel="noopener" class="btn btn-light">Voir le reçu (PDF)</a>
+                        <a href="{{ fichier(dossier.preuveConsignation) }}" target="_blank" rel="noopener" class="btn btn-light">Voir le reçu (PDF)</a>
                     {% endif %}
                     <a href="{{ path('front_recours_status') }}" class="btn btn-primary">Suivre mon dossier</a>
                 </div>

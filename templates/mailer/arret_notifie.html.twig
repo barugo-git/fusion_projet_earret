@@ -18,7 +18,7 @@
     {% endset %}
     {{ c.encadre(contenu) }}
     {% if arret.arret %}
-        {{ c.bouton(absolute_url(asset('uploads/' ~ arret.arret)), 'Télécharger l\'arrêt') }}
+        {{ c.bouton(fichier_signe(arret.arret), 'Télécharger l\'arrêt') }}
     {% endif %}
     {% if lien_suivi %}
         <p style="margin: 0 0 16px 0;">

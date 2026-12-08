@@ -68,14 +68,12 @@
                 <div class="col-12">
                     <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3">
                         <div class="d-flex gap-3">
-                            {% set pdf_path = 'uploads/consignations/' ~ paiement.preuveConsignation|split('/')|last %}
-                            <a href="{{ asset(pdf_path) }}" target="_blank" class="btn btn-danger">
+                            <a href="{{ fichier(paiement.preuveConsignation) }}" target="_blank" class="btn btn-danger">
                                 <i class="bx bx-user-check me-2"></i>  Voir la preuve PDF
                             </a>
                             
                             {% if paiement.dossier.PreuveConsignationRequerant %}
-                                {% set pdf_requerant = 'uploads/piecesJointes/' ~ paiement.dossier.PreuveConsignationRequerant|split('/')|last %}
-                                <a href="{{ asset(pdf_requerant) }}" 
+                                <a href="{{ fichier(paiement.dossier.PreuveConsignationRequerant) }}"
                                    target="_blank" 
                                    class="btn btn-success btn-lg px-4">
                                     <i class="bx bx-user-check me-2"></i> Preuve du requérant

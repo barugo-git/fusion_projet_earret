@@ -32,7 +32,7 @@
                         <dt class="col-sm-3">Arrêt</dt>
                         <dd class="col-sm-9">
                             {{ arret.type ?: 'Arrêt' }}{% if arret.dateArret %} du {{ arret.dateArret|date('d/m/Y') }}{% endif %}
-                            {% if arret.arret %} — <a href="{{ asset('uploads/' ~ arret.arret) }}" target="_blank" rel="noopener">fichier (PDF)</a>{% endif %}
+                            {% if arret.arret %} — <a href="{{ fichier(arret.arret) }}" target="_blank" rel="noopener">fichier (PDF)</a>{% endif %}
                         </dd>
                         {% if echeance %}
                             <dt class="col-sm-3">Délai de notification</dt>

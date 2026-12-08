@@ -65,6 +65,8 @@ security:
         - { path: '^/ajax/localite/', roles: PUBLIC_ACCESS }
         # Vérification d'un acte signé par le QR code qu'il porte (page publique, accès par code aléatoire)
         - { path: '^/verification-acte/', roles: PUBLIC_ACCESS }
+        # Fichiers téléversés : FichierController décide (compte connecté, partie munie de son code, lien signé)
+        - { path: '^/fichiers/', roles: PUBLIC_ACCESS }
         - { path: '^/paiement-consignation/admin', roles: ROLE_USER }
         # Paiement en ligne, depot de la preuve de consignation et du memoire ampliatif par le requerant
         # depuis la page de suivi. A proteger au lot 1 par le code de suivi.
