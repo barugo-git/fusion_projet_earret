@@ -58,7 +58,7 @@
                                             </strong></td>
                                         <td>
                                             {% if dossier.piecesDoc|length > 0 %}
-                                            <a  href="{{  dossier.piecesDoc|first.rapportFichier  }}"  title="Voir les conclusions du parquet" target="_blank">
+                                            <a  href="{{ asset(dossier.piecesDoc|first.rapportFichier) }}"  title="Voir les conclusions du parquet" target="_blank">
                                                 <i class="ri-file-copy-2-fill align-bottom me-2 text-muted"></i> <br>
                                                 Détails
                                             </a>

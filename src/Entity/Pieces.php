@@ -124,8 +124,12 @@ class Pieces
         return $this;
     }
 
+    /**
+     * Chemin public du fichier, à passer à asset() dans les gabarits. L'adresse était construite
+     * à la main ('https://' + nom du serveur) : elle perdait le port et imposait https.
+     */
     public function getRapportFichier(): ?string
     {
-        return 'https://' . $_SERVER['SERVER_NAME']. '/uploads/piecesJointes/' . $this->url;
+        return $this->url ? 'uploads/piecesJointes/' . $this->url : null;
     }
 }

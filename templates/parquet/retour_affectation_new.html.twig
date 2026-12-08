@@ -16,7 +16,7 @@
                 </div>
                 <div class="mt-5  alert  alert-border-left alert-dismissible fade show material-shadow" role="alert">
                     {% if dossier.piecesDoc|length > 0 %}
-                    <a href="{{ dossier.piecesDoc|first.rapportFichier }}" target="_blank">
+                    <a href="{{ asset(dossier.piecesDoc|first.rapportFichier) }}" target="_blank">
                         <h6> Voir le rapport de l'avocat general  </h6>
                     </a>
                     {% else %}
