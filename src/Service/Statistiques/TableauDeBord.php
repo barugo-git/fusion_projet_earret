@@ -202,6 +202,11 @@ class TableauDeBord
                 [$mesures, $ok] = $this->avisAudience($perimetre, $periode);
                 $ligne['mesures'] = $mesures;
                 $ligne['dans_delai'] = $mesures ? (int) round(100 * $ok / $mesures) : null;
+            } elseif ($cle === 'notification') {
+                [$durees, $ok, $ligne['en_retard']] = $this->notificationsDArrets($perimetre, $periode, $ref);
+                $ligne['mesures'] = count($durees);
+                $ligne['mediane'] = $durees ? self::duree(self::mediane($durees)) : null;
+                $ligne['dans_delai'] = $durees ? (int) round(100 * $ok / count($durees)) : null;
             }
             usort($ligne['en_retard'], fn ($a, $b) => $a['depuis'] <=> $b['depuis']);
             $ligne['nb_en_retard'] = count($ligne['en_retard']);
@@ -231,6 +236,53 @@ class TableauDeBord
         }
 
         return [count($lignes), $ok];
+    }
+
+    /**
+     * Notification des arrêts : un arrêt est notifié quand tous ses destinataires le sont ; sa durée va de la date de
+     * l'arrêt à la dernière notification. Les arrêts déposés avant la mise en place des notifications (aucun
+     * destinataire) ne comptent pas.
+     *
+     * @return array{0: list<float>, 1: int, 2: list<array>} [durées en jours des arrêts notifiés dans la période,
+     *                                                        nombre dans le délai, arrêts encore à notifier hors délai]
+     */
+    private function notificationsDArrets(Perimetre $perimetre, Periode $periode, \DateTimeImmutable $ref): array
+    {
+        [$condition, $params] = $perimetre->condition();
+        $lignes = $this->db->fetchAllAssociative(
+            "SELECT LOWER(HEX(a.id)) id, a.num_arret, a.date_arret, d.reference_dossier reference,
+                    MAX(n.notifiee_at) derniere, SUM(n.notifiee_at IS NULL OR n.notifiee_at > :ref) restantes
+               FROM arrets a
+               JOIN dossier d ON d.id = a.dossier_id
+               JOIN notification_arret n ON n.arret_id = a.id
+              WHERE a.date_arret IS NOT NULL AND a.date_arret <= :ref AND $condition
+              GROUP BY a.id, a.num_arret, a.date_arret, d.reference_dossier",
+            $params + ['ref' => $ref->format('Y-m-d H:i:s')],
+        );
+
+        $durees = $enRetard = [];
+        $ok = 0;
+        foreach ($lignes as $l) {
+            $debut = (new \DateTimeImmutable($l['date_arret']))->setTime(0, 0);
+            if ((int) $l['restantes'] === 0) {
+                $fin = new \DateTimeImmutable($l['derniere']);
+                if ($periode->contient($fin)) {
+                    $durees[] = max(0, $fin->getTimestamp() - $debut->getTimestamp()) / 86400;
+                    $ok += DelaisManuel::dansLeDelai('notification', $debut, $fin) ? 1 : 0;
+                }
+            } elseif (($echeance = DelaisManuel::echeance('notification', $debut)) < $ref) {
+                $enRetard[] = [
+                    'arret' => self::uuid($l['id']),
+                    'reference' => 'Arrêt' . ($l['num_arret'] ? ' n° ' . $l['num_arret'] : '') . ($l['reference'] ? ' — ' . $l['reference'] : ''),
+                    'detail' => null,
+                    'depuis' => $debut,
+                    'age' => '+ ' . self::ecart($echeance, $ref),
+                    'hors_delai' => true,
+                ];
+            }
+        }
+
+        return [$durees, $ok, $enRetard];
     }
 
     private function aTraiter(Perimetre $perimetre, array $enCours, \DateTimeImmutable $maintenant): array

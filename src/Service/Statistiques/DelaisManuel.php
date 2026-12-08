@@ -55,9 +55,9 @@ final class DelaisManuel
         'notification' => [
             'libelle' => 'Notification de l\'arrêt',
             'acteur' => 'Greffe',
-            'depuis' => 'signature de l\'arrêt',
+            'depuis' => 'date de l\'arrêt, jusqu\'au dernier destinataire notifié',
             'delai' => 'P15D', 'texte' => '15 jours',
-            'reference' => '4.1.2, 4.2, 4.3', 'mesure' => null,
+            'reference' => '4.1.2, 4.2, 4.3', 'mesure' => true,
         ],
         'publication' => [
             'libelle' => 'Publication et archivage',
