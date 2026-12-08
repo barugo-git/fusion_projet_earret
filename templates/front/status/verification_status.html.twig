@@ -47,7 +47,10 @@
     {% else %}
         {# ---------- Dossier ouvert par le code ---------- #}
         {% set requerant = qualite == 'requerant' %}
-        {% set etapeFinale = dossier.etatDossier in ['AUDIENCE', 'DELIBERE', 'ARRETS', 'FERME'] %}
+        {% set arrets_deposes = dossier.arrets|filter(a => a.arret) %}
+        {% set arret_rendu = arrets_deposes|length > 0 %}
+        {% set audience_passee = arret_rendu or dossier.etatDossier in ['DELIBERE', 'ARRETS', 'FERME'] %}
+        {% set qualite_notifiee = requerant ? constant('App\\Entity\\NotificationArret::QUALITE_REQUERANT') : constant('App\\Entity\\NotificationArret::QUALITE_DEFENDEUR') %}
 
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
@@ -62,6 +65,29 @@
 
         <div class="row g-4">
             <div class="col-lg-8 d-flex flex-column gap-4">
+
+                {# Arrêt rendu : en tête de page, avant tout le reste (manuel 4.1.2 : notification aux parties). #}
+                {% if arret_rendu %}
+                    <section class="ea-carte ea-carte--accent" aria-labelledby="titre-arret">
+                        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                            <h2 class="h4 mb-0" id="titre-arret">{{ arrets_deposes|length > 1 ? 'Arrêts disponibles' : 'Arrêt disponible' }}</h2>
+                            <span class="ea-etat ea-etat--vert">Dossier vidé</span>
+                        </div>
+                        <p>La Cour suprême a rendu sa décision dans ce dossier. Vous pouvez consulter et télécharger l'arrêt.</p>
+                        {% for a in arrets_deposes %}
+                            {% set ma_notification = a.notifications|filter(n => n.qualite == qualite_notifiee and n.notifiee)|first %}
+                            <div class="{{ not loop.first ? 'mt-3 pt-3 border-top' : '' }}">
+                                <p class="fw-semibold mb-1">
+                                    {{ a.type ?: 'Arrêt' }}{% if a.numArret %} n° {{ a.numArret }}{% endif %}{% if a.dateArret %} du {{ a.dateArret|date('d/m/Y') }}{% endif %}
+                                </p>
+                                {% if ma_notification %}
+                                    <p class="small text-secondary mb-2">Notifié le {{ ma_notification.notifieeAt|date('d/m/Y', 'Africa/Porto-Novo') }} ({{ ma_notification.mode|lower }})</p>
+                                {% endif %}
+                                <a class="btn btn-primary" href="{{ asset('uploads/' ~ a.arret) }}" target="_blank" rel="noopener">Télécharger l'arrêt (PDF)</a>
+                            </div>
+                        {% endfor %}
+                    </section>
+                {% endif %}
 
                 {# Actions attendues de la partie, en tête de page. #}
                 {% if requerant and not dossier.consignationReglee %}
@@ -168,10 +194,20 @@
                             <span class="ea-frise__point" aria-hidden="true">{{ dossier.observationsCloses ? '✓' : '' }}</span>
                             <span class="ea-frise__titre">Observations des parties</span>
                         </li>
-                        <li class="{{ etapeFinale ? 'est-fait' : 'est-a-venir' }}">
-                            <span class="ea-frise__point" aria-hidden="true">{{ etapeFinale ? '✓' : '' }}</span>
-                            <span><span class="ea-frise__titre">Mise au rôle, audience et arrêt</span>
-                            {% if etapeFinale and dossier.statut %}<span class="ea-frise__detail">{{ dossier.statut }}</span>{% endif %}</span>
+                        <li class="{{ audience_passee ? 'est-fait' : (dossier.etatDossier == 'AUDIENCE' ? 'est-en-cours' : 'est-a-venir') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ audience_passee ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Mise au rôle et audience</span>
+                            {% if dossier.etatDossier == 'AUDIENCE' and dossier.statut %}<span class="ea-frise__detail">{{ dossier.statut }}</span>{% endif %}</span>
+                        </li>
+                        <li class="{{ arret_rendu ? 'est-fait' : (dossier.etatDossier == 'DELIBERE' ? 'est-en-cours' : 'est-a-venir') }}">
+                            <span class="ea-frise__point" aria-hidden="true">{{ arret_rendu ? '✓' : '' }}</span>
+                            <span><span class="ea-frise__titre">Arrêt</span>
+                            {% if arret_rendu %}
+                                {% set dernier = arrets_deposes|last %}
+                                <span class="ea-frise__detail">Rendu{% if dernier.dateArret %} le {{ dernier.dateArret|date('d/m/Y') }}{% endif %}</span>
+                            {% elseif dossier.etatDossier == 'DELIBERE' %}
+                                <span class="ea-frise__detail">Affaire mise en délibéré</span>
+                            {% endif %}</span>
                         </li>
                     </ol>
                 </section>
