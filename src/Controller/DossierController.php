@@ -42,6 +42,7 @@ use App\Repository\DossierRepository;
 use App\Repository\AudienceRepository;
 use App\Repository\DefendeurRepository;
 use App\Repository\UserDossierRepository;
+use App\Security\Voter\DossierVoter;
 use App\Repository\AffecterUserRepository;
 use App\Repository\RepresentantRepository;
 use App\Repository\ArrondissementRepository;
@@ -139,6 +140,19 @@ class DossierController extends AbstractController
             'dossier' => $dossier,
             'form' => $form,
         ]);
+    }
+
+    /**
+     * Fiche d'un dossier réservée aux personnes qui le suivent (DossierVoter) ; les autres reviennent au tableau de bord.
+     */
+    private function refuserSiNonAutorise(Dossier $dossier): ?Response
+    {
+        if ($this->isGranted(DossierVoter::VOIR, $dossier)) {
+            return null;
+        }
+        $this->addFlash('danger', 'Vous n\'avez pas accès à ce dossier : il ne fait pas partie des dossiers que vous suivez.');
+
+        return $this->redirectToRoute('app_index');
     }
 
     /** Dossier commencé dans cette session et pas encore enregistré comme recours. */
@@ -429,6 +443,9 @@ class DossierController extends AbstractController
     #[Route(path: '/details-dossier/{id}', name: 'admin_dossier_details')]
     public function detailsDossier(#[CurrentUser] User    $user, Request $request, Dossier $dossier, MesuresInstructionsRepository $mesure, RenvoiInstructionRepository $renvoiRepository, ActeRepository $acteRepository, UserDossierRepository $userDossierRepository): Response
     {
+        if ($refus = $this->refuserSiNonAutorise($dossier)) {
+            return $refus;
+        }
         $generate_rapport = false;
         $dossier1 = new Dossier();
 
@@ -462,6 +479,10 @@ class DossierController extends AbstractController
     #[Route(path: '/affectation-dossier/{id}', name: 'admin_dossier_affections')]
     public function detailsDossierAffectation(#[CurrentUser] User    $user, Dossier $dossier): \Symfony\Component\HttpFoundation\Response
     {
+        if ($refus = $this->refuserSiNonAutorise($dossier)) {
+            return $refus;
+        }
+
         return $this->render('dossier/details_affectation_dossier.html.twig', [
             'dossier' => $dossier,
 
