@@ -17,6 +17,8 @@ use App\Repository\StructureRepository;
 use App\Repository\UserDossierRepository;
 use App\Repository\AffecterUserRepository;
 use App\Repository\UserRepository;
+use App\Service\Statistiques\Perimetre;
+use App\Service\Statistiques\SuiviDesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -250,6 +252,36 @@ class PresidentChambreController extends AbstractController
         }
 
         return $criteres + ['structure' => $this->chambreDuPresident()];
+    }
+
+    /**
+     * Suivi des dossiers en cours : étape de chaque dossier, depuis quand, et échéance du manuel.
+     * Président de chambre : les dossiers de sa chambre ; Président de la Cour : toute la Cour. Consultation seule.
+     */
+    #[Route(path: '/suivi', name: 'pc_suivi_dossiers', methods: ['GET'])]
+    public function suivi(Request $request, #[CurrentUser] User $user, SuiviDesDossiers $suivi): Response
+    {
+        $perimetre = Perimetre::pour($user);
+        if (!$perimetre || !in_array($perimetre->type, [Perimetre::CHAMBRE, Perimetre::COUR], true)) {
+            $this->addFlash('warning', 'Votre compte n\'est rattaché à aucune chambre : le suivi des dossiers n\'est pas disponible.');
+
+            return $this->redirectToRoute('app_index');
+        }
+
+        $filtres = [
+            'chambre' => $perimetre->type === Perimetre::COUR ? trim((string) $request->query->get('chambre', '')) : '',
+            'section' => trim((string) $request->query->get('section', '')),
+            'rapporteur' => trim((string) $request->query->get('rapporteur', '')),
+            'etape' => array_key_exists($etape = (string) $request->query->get('etape', ''), SuiviDesDossiers::ETAPES) ? $etape : '',
+            'retard' => $request->query->getBoolean('retard'),
+        ];
+
+        return $this->render('president/suivi.html.twig', [
+            'perimetre' => $perimetre,
+            'suivi' => $suivi->suivre($perimetre, $filtres),
+            'filtres' => $filtres,
+            'etapes' => SuiviDesDossiers::ETAPES,
+        ]);
     }
 
     /**

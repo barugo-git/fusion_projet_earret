@@ -300,6 +300,30 @@ a.eb-tuile:hover { border-color: var(--ea-vert); color: var(--ea-encre); }
 .eb-tdb-mois__libelle { font-size: .72rem; color: var(--ea-discret); white-space: nowrap; }
 .eb-tdb-legende { display: flex; gap: 16px; font-size: .82rem; color: var(--ea-discret); margin: 10px 0 0; }
 .eb-tdb-puce { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+/* ---------- Suivi des dossiers (president/suivi.html.twig) ---------- */
+.eb-suivi-etapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.eb-suivi-etape { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: #fff; border: 1px solid var(--ea-bord); border-radius: var(--ea-rayon); color: var(--ea-encre); text-decoration: none; }
+.eb-suivi-etape:hover { border-color: var(--ea-vert); color: var(--ea-encre); }
+.eb-suivi-etape--active { border-color: var(--ea-vert); box-shadow: inset 0 0 0 1px var(--ea-vert); }
+.eb-suivi-etape--vide { color: var(--ea-discret); }
+.eb-suivi-etape__nombre { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.eb-suivi-etape__libelle { font-size: .8rem; }
+.eb-suivi-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
+.eb-suivi-filtres .form-select { min-width: 190px; }
+.eb-suivi-filtres .form-label { font-size: .82rem; margin-bottom: 2px; }
+.eb-suivi-filtres__retard { padding-bottom: 4px; }
+.eb-suivi-filtres__boutons { display: flex; gap: 8px; margin-left: auto; }
+.eb-suivi-barre { display: flex; gap: 2px; width: 160px; margin-bottom: 4px; }
+.eb-suivi-barre i { flex: 1 1 0; height: 8px; border-radius: 2px; background: #ecebe4; }
+.eb-suivi-barre i.fait { background: #6f8f7c; }
+.eb-suivi-barre i.courant { background: var(--ea-vert); }
+.eb-suivi-barre i.retard { background: var(--ea-rouge); }
+.eb-suivi-table td { vertical-align: top; }
+@media (max-width: 575.98px) {
+    .eb-suivi-filtres .form-select { min-width: 0; width: 100%; }
+    .eb-suivi-filtres > div { flex: 1 1 100%; }
+    .eb-suivi-filtres__boutons { margin-left: 0; }
+}
 @media (max-width: 575.98px) {
     .eb-tdb-grille, .eb-tdb-grille--2 { grid-template-columns: 1fr; }
     .eb-tdb-periode .form-select { min-width: 0; }

@@ -151,8 +151,11 @@ class TableauDeBord
         return array_map(fn ($x) => ['libelle' => $x[0], 'valeur' => is_int($x[1]) ? number_format($x[1], 0, ',', ' ') : $x[1], 'aide' => $x[2]], $tuiles);
     }
 
-    /** Étape du dossier à la date $ref ; null s'il est sorti (arrêt, clôture), abandonné ou rejeté. */
-    private function etape(array $d, \DateTimeImmutable $ref): ?string
+    /**
+     * Étape du dossier à la date $ref ; null s'il est sorti (arrêt, clôture), abandonné ou rejeté.
+     * $d : une ligne de dossiers(). Sert aussi à l'écran de suivi des dossiers (SuiviDesDossiers).
+     */
+    public function etape(array $d, \DateTimeImmutable $ref): ?string
     {
         $avant = fn (?\DateTimeImmutable $date) => $date !== null && $date <= $ref;
         if ($avant($d['arret']) || ($d['clos'] && ($d['cloture'] === null || $avant($d['cloture']))) || in_array($d['etat'], ['ABANDONNE', 'REJET'], true)) {
@@ -615,7 +618,8 @@ class TableauDeBord
         ];
     }
 
-    private function dossiers(Perimetre $perimetre): array
+    /** Dossiers du périmètre, une ligne chacun, avec les dates de chaque étape du circuit (DateTimeImmutable ou null). */
+    public function dossiers(Perimetre $perimetre): array
     {
         [$condition, $params] = $perimetre->condition();
         $personne = fn (string $profil) => "(SELECT CONCAT_WS(' ', u.prenoms, u.nom) FROM user_dossier ud JOIN user u ON u.id = ud.user_id

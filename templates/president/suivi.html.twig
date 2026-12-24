@@ -1,0 +1,151 @@
+{% extends 'base.html.twig' %}
+
+{#
+  Suivi des dossiers en cours (président de chambre : sa chambre ; Président de la Cour : toute la Cour).
+  Données : App\Service\Statistiques\SuiviDesDossiers. Délais : manuel de procédures, partie IV.
+#}
+
+{% block title %}Suivi des dossiers{% endblock %}
+
+{% block body %}
+    {% set cour = perimetre.type == 'cour' %}
+    {% set requete = app.request.query.all %}
+
+    <div class="eb-entete-page">
+        <div>
+            <h1>Suivi des dossiers</h1>
+            <p>{{ perimetre.libelle }} · dossiers en cours au {{ 'now'|date('d/m/Y à H:i') }}</p>
+        </div>
+    </div>
+
+    {# Étapes du circuit : nombre de dossiers à chaque étape ; un clic filtre la liste. #}
+    <nav class="eb-suivi-etapes" aria-label="Filtrer par étape">
+        <a href="{{ path('pc_suivi_dossiers', requete|merge({etape: null})) }}"
+           class="eb-suivi-etape{{ filtres.etape == '' ? ' eb-suivi-etape--active' }}">
+            <span class="eb-suivi-etape__nombre">{{ suivi.total }}</span>
+            <span class="eb-suivi-etape__libelle">Tous les dossiers en cours</span>
+        </a>
+        {% for cle, libelle in etapes %}
+            <a href="{{ path('pc_suivi_dossiers', requete|merge({etape: cle})) }}"
+               class="eb-suivi-etape{{ filtres.etape == cle ? ' eb-suivi-etape--active' }}{{ suivi.par_etape[cle] == 0 ? ' eb-suivi-etape--vide' }}">
+                <span class="eb-suivi-etape__nombre">{{ suivi.par_etape[cle] }}</span>
+                <span class="eb-suivi-etape__libelle">{{ loop.index }}. {{ libelle }}</span>
+            </a>
+        {% endfor %}
+    </nav>
+
+    <form method="get" class="ea-carte eb-suivi-filtres">
+        {% if filtres.etape %}<input type="hidden" name="etape" value="{{ filtres.etape }}">{% endif %}
+        {% if cour %}
+            <div>
+                <label for="suivi-chambre" class="form-label">Chambre</label>
+                <select id="suivi-chambre" name="chambre" class="form-select form-select-sm">
+                    <option value="">Toutes</option>
+                    {% for c in suivi.chambres %}<option {{ filtres.chambre == c ? 'selected' }}>{{ c }}</option>{% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <div>
+            <label for="suivi-section" class="form-label">Section</label>
+            <select id="suivi-section" name="section" class="form-select form-select-sm">
+                <option value="">Toutes</option>
+                {% for s in suivi.sections %}<option {{ filtres.section == s ? 'selected' }}>{{ s }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="suivi-rapporteur" class="form-label">Rapporteur</label>
+            <select id="suivi-rapporteur" name="rapporteur" class="form-select form-select-sm">
+                <option value="">Tous</option>
+                {% for r in suivi.rapporteurs %}<option {{ filtres.rapporteur == r ? 'selected' }}>{{ r }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="form-check eb-suivi-filtres__retard">
+            <input class="form-check-input" type="checkbox" id="suivi-retard" name="retard" value="1" {{ filtres.retard ? 'checked' }}>
+            <label class="form-check-label" for="suivi-retard">
+                Délai dépassé seulement
+                <span class="badge {{ suivi.en_retard ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}">{{ suivi.en_retard }}</span>
+            </label>
+        </div>
+        <div class="eb-suivi-filtres__boutons">
+            <button type="submit" class="btn btn-sm btn-primary">Filtrer</button>
+            <a href="{{ path('pc_suivi_dossiers') }}" class="btn btn-sm btn-light">Réinitialiser</a>
+        </div>
+    </form>
+
+    <section class="ea-carte">
+        <p class="eb-tdb-aide">
+            {{ suivi.lignes|length }} dossier{{ suivi.lignes|length > 1 ? 's' }} affiché{{ suivi.lignes|length > 1 ? 's' }}.
+            « Échéance » : délai du manuel de procédures pour l'étape en cours (ouverture et désignation du rapporteur en 24 h,
+            instruction en 6 mois, conclusions du Parquet en 2 mois, minute dans les 7 jours du prononcé, notification dans les 15 jours).
+        </p>
+        {% if suivi.lignes is empty %}
+            <p class="eb-tdb-vide mb-0">Aucun dossier ne correspond à ces critères.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table align-middle eb-suivi-table" data-eb-export data-eb-pagination="50">
+                    <thead>
+                    <tr>
+                        <th scope="col">Dossier</th>
+                        {% if cour %}<th scope="col">Chambre</th>{% endif %}
+                        <th scope="col">Section et rapporteur</th>
+                        <th scope="col">Avancement</th>
+                        <th scope="col">À cette étape depuis</th>
+                        <th scope="col">Échéance</th>
+                        <th scope="col"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for l in suivi.lignes %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('admin_dossier_details', {id: l.id}) }}" class="fw-semibold">{{ l.reference }}</a>
+                                {% if l.parties %}<span class="d-block small text-muted">{{ l.parties }}</span>{% endif %}
+                            </td>
+                            {% if cour %}<td>{{ l.chambre ?? '—' }}</td>{% endif %}
+                            <td>
+                                {{ l.section ?? '—' }}
+                                <span class="d-block small text-muted">
+                                    {{ l.rapporteur ? 'Rapporteur : ' ~ l.rapporteur : 'Rapporteur non désigné' }}
+                                    {% if l.greffier %}<br>Greffier : {{ l.greffier }}{% endif %}
+                                </span>
+                            </td>
+                            <td data-order="{{ l.rang }}">
+                                <span class="eb-suivi-barre" role="img" aria-label="Étape {{ l.rang }} sur {{ etapes|length }} : {{ etapes[l.etape] }}">
+                                    {% for cle, libelle in etapes %}
+                                        <i class="{{ loop.index < l.rang ? 'fait' : (loop.index == l.rang ? (l.hors_delai ? 'retard' : 'courant')) }}" title="{{ libelle }}"></i>
+                                    {% endfor %}
+                                </span>
+                                <span class="d-block fw-semibold">{{ l.rang }}/{{ etapes|length }} · {{ l.etape_libelle }}</span>
+                                {% if l.detail %}<span class="d-block small text-muted">{{ l.detail }}</span>{% endif %}
+                            </td>
+                            <td data-order="{{ l.depuis ? l.depuis|date('U') : 0 }}" class="text-nowrap">
+                                {% if l.depuis %}
+                                    {{ l.depuis|date('d/m/Y') }}
+                                    <span class="d-block small text-muted">{{ l.age }}</span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td data-order="{{ l.limite ? l.limite|date('U') : 9999999999 }}" class="text-nowrap">
+                                {% if l.limite %}
+                                    <span class="{{ l.hors_delai ? 'eb-tdb-hors' }}">{{ l.limite|date(l.heure ? 'd/m/Y H:i' : 'd/m/Y') }}</span>
+                                    {% if l.hors_delai %}
+                                        <span class="d-block small eb-tdb-hors">Dépassée de {{ l.retard }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted" title="Pas de délai au manuel pour cette étape">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ path('admin_dossier_details', {id: l.id}) }}" title="Voir le dossier" aria-label="Voir le dossier {{ l.reference }}">
+                                    <i class="ri-eye-fill"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
